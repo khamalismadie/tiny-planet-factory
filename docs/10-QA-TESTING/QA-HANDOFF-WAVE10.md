@@ -11,17 +11,17 @@ Dokumen ini adalah paket serah terima untuk pengumpulan bukti **di perangkat And
 | Commit fix #8 | `index.html` — sembunyikan `#hint` pada landscape |
 | Bundle | `index-DJTYXXt9.js` |
 | Cache SW | `tpf-shell-v0-21-0` |
-| Preview HTTPS | **Belum tersedia** untuk bundle ini — Netlify Drop kena limit harian. `https://admirable-taiyaki-c6332c.netlify.app/` masih menyajikan `index-JRtwPflp.js` (stale). Pakai `dist/` lokal/deploy permanen. |
+| Preview HTTPS | **Tersedia**: `https://khamalismadie.github.io/tiny-planet-factory/` (GitHub Pages, branch `gh-pages`, status `built`). Ini preview non-produksi; produksi tetap `v0.16.0`. |
 | Produksi saat ini | v0.16.0 — jangan dipakai sebagai build uji |
 | Evidence lama | `index-BnlhvdGl.js`, `index-BiS1XGVG.js`, `index-wiHAa9uT.js`, `index-DUYnopCk.js`, `index-CdugdwDq.js`, `index-BMy85-KX.js`, dan `index-JRtwPflp.js` — **tidak berlaku** untuk build ini |
 
-Build harus di-hosting lewat HTTPS. Preferable: preview Netlify draft di atas; bisa memakai Netlify Drop untuk `dist/`, lalu buka URL hasil deploy dari perangkat.
+Build harus di-hosting lewat HTTPS. Pakai GitHub Pages di atas: origin stabil sehingga service worker dan PWA install bisa diuji berulang. Jangan pakai URL Drop lama yang masih menyajikan bundle stale.
 
 ## Verifikasi build sebelum mengukur
 
 ```bash
-curl -s https://<host>/ | grep -oE 'index-[A-Za-z0-9_-]+\.js'
-curl -s https://<host>/sw.js | grep -oE 'tpf-shell-v[0-9-]+'
+curl -s https://khamalismadie.github.io/tiny-planet-factory/ | grep -oE 'index-[A-Za-z0-9_-]+\.js'
+curl -s https://khamalismadie.github.io/tiny-planet-factory/sw.js | grep -oE 'tpf-shell-v[0-9-]+'
 ```
 
 Keduanya harus mengembalikan:
@@ -36,13 +36,13 @@ tpf-shell-v0-21-0
 Portrait, untuk #5 dan #7:
 
 ```text
-https://<host>/?debug=1&perf=1&quality=medium&qa=1&qaObjects=94&qaSeconds=180&seed=1
+https://khamalismadie.github.io/tiny-planet-factory/?debug=1&perf=1&quality=medium&qa=1&qaObjects=94&qaSeconds=180&seed=1
 ```
 
 Landscape `844×390`, untuk #8:
 
 ```text
-https://<host>/?debug=1&perf=1&quality=medium&qa=1&qaObjects=30&qaSeconds=45&seed=1
+https://khamalismadie.github.io/tiny-planet-factory/?debug=1&perf=1&quality=medium&qa=1&qaObjects=30&qaSeconds=45&seed=1
 ```
 
 Catatan: `qaObjects` maksimal `96`, `qaSeconds` maksimal `180`.

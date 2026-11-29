@@ -1,12 +1,12 @@
 # Product Backlog
 
-Status per 2026-11-25. Sumber: `docs/02-PRODUCT-STRATEGY/PRODUCT-TO-PRODUCTION.md` §3.2, `docs/10-QA-TESTING/QA-ISSUE-PLAYBOOK.md`, dan `docs/11-RELEASE-DEPLOYMENT/RELEASE.md`. Paket pengumpulan bukti untuk bundle saat ini ada di `docs/10-QA-TESTING/QA-HANDOFF-WAVE10.md`.
+Status per 2026-11-29. Sumber: `docs/02-PRODUCT-STRATEGY/PRODUCT-TO-PRODUCTION.md` §3.2, `docs/10-QA-TESTING/QA-ISSUE-PLAYBOOK.md`, dan `docs/11-RELEASE-DEPLOYMENT/RELEASE.md`. Paket pengumpulan bukti untuk bundle saat ini ada di `docs/10-QA-TESTING/QA-HANDOFF-WAVE10.md`. Preview HTTPS stabil: <https://khamalismadie.github.io/tiny-planet-factory/> (GitHub Pages, non-produksi).
 
 ## P0 — terbuka
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| #5 | QA Android nyata: p50/p95, cold start 4G, pinch/drag, context loss/restore | OPEN | Umbrella; ditutup terakhir setelah #6–#8. Perangkat Itel S686LN / Android 15 terhubung. `context-before.json` LULUS: `p95 16,8 ms`, 45 s, 94 objek, `contextLost:false`, `serviceWorker.controller:true`, boot `1143 ms`. Skenario 4G/pinch/drag dan background 30 s + restore masih wajib manual |
+| #5 | QA Android nyata: p50/p95, cold start 4G, pinch/drag, context loss/restore | OPEN | Umbrella; ditutup terakhir setelah #6–#8. Perangkat Itel S686LN / Android 15 terhubung. `context-before.json` LULUS: `p95 16,8 ms`, 45 s, 94 objek, `contextLost:false`, `serviceWorker.controller:true`, boot `1143 ms`. Skenario 4G/pinch/drag dan background 30 s + restore masih wajib manual. Preview HTTPS stabil sudah tersedia, jadi langkah manual bisa diulang tanpa origin tunnel berganti |
 | #6 | PWA install → offline boot/save/place → update | OPEN | `serviceWorker.controller:true` dan shell `tpf-shell-v0-21-0` terlihat di run #1, namun `standalone:false` di kedua run; offline/update belum diverifikasi |
 | #7 | p95 `33,4 ms → ≤ 33 ms` | OPEN — 1/2 valid | `report-p95-run1.json` LULUS: `16,8 ms`, 180 s, 94 objek, draw call 20, validator OK. Run #2 juga `16,8 ms` tetapi `pwaControllerAktif:false` karena origin tunnel berganti, jadi belum bisa dipakai sebagai bukti penutup |
 | #8 | Landscape 844×390, planet tidak tertutup panel | OPEN | Run portrait `360×678` bersih (`planetCenterVisible:true`, tanpa overlap), tapi belum ada laporan landscape dari perangkat |

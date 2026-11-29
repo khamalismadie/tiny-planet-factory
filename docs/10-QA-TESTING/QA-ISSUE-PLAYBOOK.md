@@ -2,7 +2,7 @@
 
 Dokumen ini memetakan bukti yang harus dilampirkan ke tiap issue. Ia **bukan** hasil QA dan tidak menutup issue apa pun.
 
-- Build kandidat lokal: v0.21.0 — bundle `index-DJTYXXt9.js`, SW `tpf-shell-v0-21-0`. Preview Drop terakhir <https://admirable-taiyaki-c6332c.netlify.app/> (password `My-Drop-Site`, **unclaimed**, kedaluwarsa ±1 jam) masih menyajikan `index-JRtwPflp.js` dan **stale**; deploy ulang ditolak karena limit harian Netlify Drop. Bundle terbaru belum punya preview hosted; gunakan `dist/` lokal atau deploy permanen. Produksi tidak berubah.
+- Build kandidat lokal: v0.21.0 — bundle `index-DJTYXXt9.js`, SW `tpf-shell-v0-21-0`. Preview HTTPS stabil: <https://khamalismadie.github.io/tiny-planet-factory/> (GitHub Pages, branch `gh-pages`, status `built`). Ini **bukan** produksi; produksi tetap v0.16.0. Jangan pakai URL Drop lama yang masih menyajikan `index-JRtwPflp.js`.
 - Produksi tetap v0.16.0. Jangan mencampur bukti produksi dengan bukti v0.21.0.
 - Template laporan: `docs/10-QA-TESTING/QA-EVIDENCE-TEMPLATE.json`.
 - Checklist umum: `docs/10-QA-TESTING/QA-EVIDENCE-TEMPLATE.md`.
