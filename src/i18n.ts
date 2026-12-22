@@ -106,7 +106,7 @@ export function t(key: string): string {
 
 const STATIC_TEXT: Record<string, string> = {
   '#menu-btn': 'menu', '#walk-mode-btn': 'walk', '#gallery-btn': 'gallery',
-  '#level-label': 'level', '#pause-btn': 'pause', '#telemetry-btn': 'telemetry',
+  '#pause-btn': 'pause', '#telemetry-btn': 'telemetry',
   '#dna-btn': 'dna', '#new-btn': 'newPlanet', '#build-panel h2': 'categories',
   '#stats-panel h2': 'ecosystem', '#campaign-title': 'campaign',
   '#gallery-modal h2': 'gallery', '#telemetry-modal h2': 'telemetry',
@@ -119,6 +119,8 @@ const STATIC_TEXT: Record<string, string> = {
 export function applyStaticTranslations(): void {
   document.documentElement.lang = current;
   document.title = 'Tiny Planet Factory';
+  const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (description) description.content = current === 'en' ? 'Build tiny planets, shape ecosystems, and keep them alive.' : current === 'es' ? 'Construye pequeños planetas, crea ecosistemas y mantenlos vivos.' : current === 'ja' ? '小さな惑星を作り、生態系を育てて守りましょう。' : 'Bangun planet mini, atur ekosistem, dan jaga tetap hidup.';
   for (const [selector, key] of Object.entries(STATIC_TEXT)) {
     const element = document.querySelector<HTMLElement>(selector);
     if (element) element.textContent = t(key);
@@ -133,6 +135,8 @@ export function applyStaticTranslations(): void {
     const button = document.querySelector<HTMLElement>('[data-quality="' + tier + '"]');
     if (button) button.textContent = t(tier);
   }
+  const pickerLabel = document.querySelector<HTMLElement>('.language-picker');
+  if (pickerLabel?.firstChild) pickerLabel.firstChild.textContent = t('language');
   const selector = document.getElementById('language-select') as HTMLSelectElement | null;
   if (selector) {
     selector.value = current;
