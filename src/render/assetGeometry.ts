@@ -578,7 +578,7 @@ function buildTree(variant = 0): AssetGeometry {
       widen(sphere(0.064, 6, 4, colors.dark, [0, 0.205, 0], [1.12, 1, 1]), width),
       widen(sphere(0.055, 6, 4, colors.mid, [-0.048, 0.18, 0.012], [1, 1.05, 1]), width),
       widen(sphere(0.057, 6, 4, colors.mid, [0.047, 0.183, -0.008], [1, 1.04, 1]), width),
-      widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.238, 0.012], [1.05, 0.92, 1]), width),
+      widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.254, 0.012], [1.05, 0.92, 1]), width),
     ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
   }
 
