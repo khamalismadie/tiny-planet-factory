@@ -1,5 +1,6 @@
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
-import { SPECIES_SCALE } from '../render/assetGeometry';
+import { SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
+import { supportedPlanetIds } from '../sim/eco/guilds';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
 
 const ORIGINAL_PROP_SCALES = Object.fromEntries(
@@ -14,6 +15,17 @@ export function createDebugAssetPreviewHooks(options: {
 }) {
   const orbit = options.orbit as { minDistance: number };
   return {
+    findVariantSeed(family: 'prop' | 'species', type: ObjectType | SpeciesId, targetIndex: number) {
+      for (const planet of supportedPlanetIds()) {
+        for (let seed = 1; seed <= 96; seed++) {
+          const index = family === 'prop'
+            ? propVariantIndex(type as ObjectType, seed, planet)
+            : speciesVariantIndex(type as SpeciesId, seed, planet);
+          if (index === targetIndex) return { planet, seed };
+        }
+      }
+      return null;
+    },
     setPropPreviewScale(type: ObjectType, scale: number | null) {
       OBJECT_DEFS[type].scale = scale === null
         ? ORIGINAL_PROP_SCALES[type]
