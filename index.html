@@ -254,6 +254,9 @@
         #mission { display: none; }
       }
       @media (max-width: 480px) {
+        #telemetry-btn { width: 48px; min-width: 48px; overflow: hidden; font-size: 0 !important; }
+        #telemetry-btn::after { content: "◉"; font-size: 16px; line-height: 1; }
+
         #topbar strong, #stage-label { display: none; }
         #topbar .actions { width: 100%; justify-content: space-between; }
         #stats-panel { top: 196px; width: 144px; }
