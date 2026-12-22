@@ -1,6 +1,6 @@
 export type Locale = 'id' | 'en' | 'es' | 'ja';
 
-const dictionaries = {
+const dictionaries: Record<Locale, Record<string, string>> = {
   id: {
     language: 'Bahasa', objects: 'objek', noSave: 'Belum ada planet tersimpan di perangkat ini.', menu: 'Menu', guide: 'Panduan', walk: 'Modus FPS', gallery: 'Galeri',
     pause: 'Jeda', resume: 'Lanjut', telemetry: 'Telemetri', dna: 'Planet DNA', newPlanet: 'Baru',
@@ -84,7 +84,7 @@ const dictionaries = {
     menuDescription: '小さな世界を作りましょう。水、酸素、生き物のバランスを整え、生態系を育てます。',
     selectLanguage: '言語を選択', languageChanged: '言語を更新しました。',
   },
-} satisfies Record<Locale, Record<string, string>>;
+};
 
 const STORAGE_KEY = 'tpf.locale.v1';
 let current: Locale = (() => {
