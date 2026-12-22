@@ -2,7 +2,7 @@ export type Locale = 'id' | 'en';
 
 const dictionaries = {
   id: {
-    language: 'Bahasa', menu: 'Menu', guide: 'Panduan', walk: 'Modus FPS', gallery: 'Galeri',
+    language: 'Bahasa', objects: 'objek', noSave: 'Belum ada planet tersimpan di perangkat ini.', menu: 'Menu', guide: 'Panduan', walk: 'Modus FPS', gallery: 'Galeri',
     pause: 'Jeda', resume: 'Lanjut', telemetry: 'Telemetri', dna: 'Planet DNA', newPlanet: 'Baru',
     categories: 'Kategori', ecosystem: 'Ekosistem', campaign: 'Kampanye Planet',
     optionalEvents: 'Event Opsional', weather: 'Cuaca', intensity: 'Intensitas',
@@ -24,7 +24,7 @@ const dictionaries = {
     languageChanged: 'Bahasa diperbarui.',
   },
   en: {
-    language: 'Language', menu: 'Menu', guide: 'Guide', walk: 'Walk mode', gallery: 'Gallery',
+    language: 'Language', objects: 'objects', noSave: 'No saved planet on this device.', menu: 'Menu', guide: 'Guide', walk: 'Walk mode', gallery: 'Gallery',
     pause: 'Pause', resume: 'Resume', telemetry: 'Telemetry', dna: 'Planet DNA', newPlanet: 'New',
     categories: 'Categories', ecosystem: 'Ecosystem', campaign: 'Planet Campaign',
     optionalEvents: 'Optional Events', weather: 'Weather', intensity: 'Intensity',
