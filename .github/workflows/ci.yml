@@ -30,10 +30,10 @@ jobs:
           done
           cat /tmp/tpf-preview.log
           exit 1
-      - name: Eight gates
-        # GitHub's software-rendered runner is not representative at mobile DPR 3.
-        # Keep the full 94-object gate, but run it at DPR 1; local/device QA defaults to DPR 3.
-        run: QA_DPR=1 npm test
+      - name: Deterministic CI gates
+        # Strict p95 performance gate remains in npm test for local/device runs.
+        # GitHub-hosted software rendering is not a representative GPU performance target.
+        run: npm run test:ci
       - name: App chunk budget
         run: |
           APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
