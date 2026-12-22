@@ -794,7 +794,7 @@ function buildFlower(variant = 0): AssetGeometry {
       const angle = (petal / 3) * Math.PI * 2;
       parts.push(widen(
         sphere(0.022, 6, 4, petal === 1 ? colors.petalLight : colors.petal,
-          [Math.cos(angle) * 0.012, 0.11, Math.sin(angle) * 0.012], [0.78, 1, 0.58]),
+          [Math.cos(angle) * 0.012, 0.116, Math.sin(angle) * 0.012], [0.78, 1, 0.58]),
         width,
       ));
     }
