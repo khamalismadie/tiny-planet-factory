@@ -2,8 +2,8 @@
 
 ## Status
 
-- Phase 0 — Visual baseline and audit: **automated overview capture complete; isolated gallery and human review pending**
-- Phase 1 — Vegetation overhaul: **blocked on Phase 0**
+- Phase 0 — Visual baseline and audit: **automated overview + 51-slot gallery captured; human scorecard pending**
+- Phase 1 — Vegetation overhaul: **tree builders implemented; bush/grass/flower work next**
 - Later phases — geology, wildlife, terrain/water, lighting, animation: **not authorized by this document**
 
 ## Phase 0 — Baseline
@@ -21,8 +21,16 @@
 | P0-07 | Rank visual issues | Issue log | P0/P1 items evidence-backed |
 | P0-08 | Approve Phase 1 scope | Audit sign-off | No speculative defect in scope |
 
-### Current tooling status\n\n- [x] Added `scripts/capture-art-baseline.mjs` and `npm run capture:art-baseline`.\n- [x] Automated nine-planet overview capture at desktop and mobile viewports, with active variant labels and renderer metrics in a JSON manifest.\n- [ ] Execute the capture against a local preview and inspect the resulting images.\n- [x] Added isolated gallery runner for all 51 selectable variants and mobile close-ups for all 12 vegetation variants.
-- [ ] Execute the gallery workflow and review each asset against the scorecard.\n- [ ] Run and record the baseline build/test suite.\n\n### Baseline commands
+### Current tooling status
+
+- [x] Added deterministic nine-planet overview capture and isolated 51-slot gallery capture.
+- [x] Captured 18 planet overview images, 51 individual variant images, and 12 mobile vegetation close-ups in [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927).
+- [x] Deterministic CI suite, geometry scale gate, 100 KiB app chunk budget, and whitespace check pass.
+- [x] Logged four evidence-backed vegetation issues and began tree overhaul.
+- [ ] Complete manual front/side/3-4 review and scorecard.
+- [ ] Run strict `test:qa-load` on representative local or physical hardware; GitHub software rendering is not p95 sign-off.
+
+### Baseline commands
 
 ```bash
 npm ci
