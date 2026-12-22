@@ -76,9 +76,11 @@ try {
         };
       });
       await page.evaluate(() => {
-        if (typeof window.__game.setCameraDistance === 'function') window.__game.setCameraDistance(1.65);
+        if (typeof window.__game.setCameraDistance === 'function') window.__game.setCameraDistance(1.45);
       });
-      // Let the short placement pulse animation expire before taking the screenshot.
+      await page.mouse.move(viewport.width / 2, viewport.height / 2);
+      await page.mouse.wheel(0, -900);
+      // Let camera damping and the short placement pulse animation expire.
       await page.waitForTimeout(1_200);
       const diagnostics = await page.evaluate(() => ({
         variants: typeof window.__game.variants === 'function' ? window.__game.variants() : null,
