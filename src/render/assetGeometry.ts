@@ -574,7 +574,6 @@ function buildTree(variant = 0): AssetGeometry {
       widen(cylinder(0.012, 0.019, 0.16, 8, colors.trunk, [0, 0.08, 0]), width),
       widen(cylinder(0.006, 0.009, 0.078, 6, colors.trunk, [-0.028, 0.145, 0], undefined, -0.72), width),
       widen(cylinder(0.006, 0.009, 0.074, 6, colors.trunk, [0.028, 0.15, 0.006], undefined, 0.7), width),
-      widen(cylinder(0.005, 0.008, 0.064, 6, colors.trunk, [0, 0.17, -0.018], undefined, 0.16), width),
       widen(sphere(0.064, 6, 4, colors.dark, [0, 0.205, 0], [1.12, 1, 1]), width),
       widen(sphere(0.055, 6, 4, colors.mid, [-0.048, 0.18, 0.012], [1, 1.05, 1]), width),
       widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.254, 0.012], [1.05, 0.92, 1]), width),
