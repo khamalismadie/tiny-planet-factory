@@ -75,7 +75,11 @@ try {
           types: state.objects.map((object) => object.type),
         };
       });
-      await page.waitForTimeout(350);
+      await page.evaluate(() => {
+        if (typeof window.__game.setCameraDistance === 'function') window.__game.setCameraDistance(1.65);
+      });
+      // Let the short placement pulse animation expire before taking the screenshot.
+      await page.waitForTimeout(1_200);
       const diagnostics = await page.evaluate(() => ({
         variants: typeof window.__game.variants === 'function' ? window.__game.variants() : null,
         metrics: typeof window.__game.metrics === 'function' ? window.__game.metrics() : null,
