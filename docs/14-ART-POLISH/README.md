@@ -1,6 +1,6 @@
 # Art Polish Program
 
-Status: **Planning — Phase 0 and Phase 1**
+Status: **Phase 0 capture tooling complete; Phase 1 tree overhaul in progress**
 Target branch: `docs/visual-polish-phase-0-1`
 Baseline: repository `main` at v0.21.0 (2026-12-22)
 
