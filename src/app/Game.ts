@@ -15,7 +15,7 @@ import { decodePlanetDna, encodePlanetDna, type PlanetDnaCodes } from '../sim/dn
 import { migratePlanet } from '../sim/migrate';
 import { ERAS, eraForLevel, MAX_LEVEL } from '../sim/progression';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
-import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_SCALE, SPECIES_VARIANT_LABELS } from '../render/assetGeometry';
+import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_SCALE, SPECIES_VARIANT_LABELS, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
 import { detectQuality, QUALITY, type QualitySettings, type QualityTier } from './quality';
 import { PerfMonitor } from './PerfMonitor';
 import { QaProbe, type QaReport } from './QaProbe';
@@ -682,6 +682,17 @@ export class Game {
         },
         tutorial: () => ({ ...this.tutorial.view, completed: this.tutorial.isCompleted }),
         variants: () => ({ indices: this.scene.variantIndices(), labels: this.scene.variantLabels() }),
+        findVariantSeed: (family: 'prop' | 'species', type: ObjectType | SpeciesId, targetIndex: number) => {
+          for (const planetId of supportedPlanetIds()) {
+            for (let seed = 1; seed <= 96; seed++) {
+              const index = family === 'prop'
+                ? propVariantIndex(type as ObjectType, seed, planetId)
+                : speciesVariantIndex(type as SpeciesId, seed, planetId);
+              if (index === targetIndex) return { planet: planetId, seed };
+            }
+          }
+          return null;
+        },
         eco: () => this.state.eco,
         cryo: () => this.state.eco.cryo,
         volcano: () => this.state.eco.volcano,
