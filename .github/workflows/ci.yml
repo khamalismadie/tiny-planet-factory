@@ -31,7 +31,9 @@ jobs:
           cat /tmp/tpf-preview.log
           exit 1
       - name: Eight gates
-        run: npm test
+        # GitHub's software-rendered runner is not representative at mobile DPR 3.
+        # Keep the full 94-object gate, but run it at DPR 1; local/device QA defaults to DPR 3.
+        run: QA_DPR=1 npm test
       - name: App chunk budget
         run: |
           APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
