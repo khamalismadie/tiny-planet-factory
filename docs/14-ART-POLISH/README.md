@@ -17,7 +17,7 @@ This program starts with evidence collection and vegetation. It does not authori
 - `PropRenderer` and `WildlifeRenderer` consume merged geometry through batched meshes.
 - Vertex colors, facet tint, baked contact shading, and rough materials are already part of the art direction.
 - Asset variants are selected deterministically from `seed + planetId`.
-- Current catalog: 39 prop variants + 10 wildlife variants; 43 unique builders.
+- Current code catalog (v0.21.0): 41 prop variants + 10 wildlife variants; 45 unique builders. The older v0.16.0 release note recorded the earlier 39 + 10 catalog.
 - Existing art-scale gate checks dimensions, triangle budgets, facet diversity, zero textures, spacing, hierarchy, weather ratios, and deterministic selection.
 - The current visual capture script is `npm run capture:visual -- <output.png> <seed>`; it creates a single Terra-oriented placed-object composition, not a complete nine-planet/asset-gallery audit.
 
@@ -42,7 +42,7 @@ This program starts with evidence collection and vegetation. It does not authori
 
 ## How to start
 
-1. Run the existing gates on the target branch.
+1. Run the deterministic CI suite and record the strict performance gate separately on representative hardware.
 2. Capture the baseline described in [VISUAL-AUDIT.md](./VISUAL-AUDIT.md).
 3. Complete the asset inventory and rank issues by visual impact.
 4. Implement Phase 1 in small asset-family changes.
