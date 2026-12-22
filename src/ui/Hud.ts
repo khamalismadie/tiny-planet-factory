@@ -31,14 +31,14 @@ export interface HudCallbacks {
 }
 
 const ENV_LABELS: Record<EnvKey, string> = {
-  temperature: 'Suhu',
-  water: 'Air',
-  humidity: 'Kelembapan',
-  oxygen: 'Oksigen',
-  fertility: 'Kesuburan',
-  biodiversity: 'Biodiversitas',
-  energy: 'Energi',
-  stability: 'Stabilitas',
+  temperature: t('temperature'),
+  water: t('water'),
+  humidity: t('humidity'),
+  oxygen: t('oxygen'),
+  fertility: t('fertility'),
+  biodiversity: t('biodiversity'),
+  energy: t('energy'),
+  stability: t('stability'),
 };
 
 const ENV_KEYS = Object.keys(ENV_LABELS) as EnvKey[];
@@ -83,6 +83,7 @@ export class Hud {
   private toastTimer = 0;
   private lastPlanet: PlanetState | null = null;
   private lastSelected: ObjectType | null = null;
+  private paused = false;
 
   constructor(callbacks: HudCallbacks) {
     this.callbacks = callbacks;
@@ -108,7 +109,7 @@ export class Hud {
     const statsHeading = document.querySelector<HTMLElement>('#stats-panel h2');
     if (statsHeading) statsHeading.textContent = t('ecosystem');
     const pause = this.pauseButton;
-    if (pause) pause.textContent = pause.textContent === 'Lanjut' || pause.textContent === 'Resume' ? t('resume') : t('pause');
+    if (pause) pause.textContent = this.paused ? t('resume') : t('pause');
   }
 
   private buildBuildPanel(): void {
@@ -150,9 +151,9 @@ export class Hud {
 
   private bindTopBar(): void {
     this.pauseButton.addEventListener('click', () => {
-      const paused = this.pauseButton.textContent === 'Jeda';
-      this.callbacks.onPause(paused);
-      this.pauseButton.textContent = paused ? 'Lanjut' : 'Jeda';
+      this.paused = !this.paused;
+      this.callbacks.onPause(this.paused);
+      this.pauseButton.textContent = this.paused ? t('resume') : t('pause');
     });
     document.getElementById('menu-btn')!.addEventListener('click', () => this.callbacks.onMenu());
     document.getElementById('dna-btn')!.addEventListener('click', () => this.openDna());
