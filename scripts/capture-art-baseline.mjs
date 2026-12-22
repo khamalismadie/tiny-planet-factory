@@ -56,6 +56,9 @@ try {
         metrics: typeof window.__game.metrics === 'function' ? window.__game.metrics() : null,
         camera: typeof window.__game.camera === 'function' ? window.__game.camera() : null,
       }));
+      if (!diagnostics.variants || !diagnostics.metrics) {
+        throw new Error(`Debug diagnostics unavailable for ${planet}/${viewport.name}`);
+      }
       const file = join(outputDir, `${planet}-${viewport.name}-seed-${seed}.png`);
       await page.screenshot({ path: file });
       planetResult.views.push({
