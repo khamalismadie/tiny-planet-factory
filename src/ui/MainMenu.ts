@@ -1,4 +1,4 @@
-import { QUALITY, type QualityTier } from '../app/quality';
+import type { QualityTier } from '../app/quality';
 import { t } from '../i18n';
 
 export interface PlanetChoice {
