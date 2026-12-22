@@ -9,15 +9,15 @@ const base = process.env.URL ?? 'http://127.0.0.1:4173/';
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const planets = ['terra', 'dune', 'glaciere', 'inferna', 'aquaria', 'mycelia', 'sakura', 'aurelia', 'cosmos'];
 const catalog = [
-  { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 0.95 },
-  { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 0.9 },
+  { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 1 },
+  { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 1 },
   { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.9 },
-  { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 0.7 },
-  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Volcanic', 'Crystal', 'Limestone', 'Basalt'], scale: 0.3 },
+  { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 1 },
+  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Volcanic', 'Crystal', 'Limestone', 'Basalt'], scale: 0.5 },
   { family: 'prop', type: 'ocean', labels: ['Tropical', 'Storm', 'Frozen'], scale: 0.9 },
   { family: 'prop', type: 'lake', labels: ['Clear', 'Reef', 'Crystal'], scale: 0.9 },
-  { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 0.6 },
-  { family: 'prop', type: 'bush', labels: ['Fern', 'Lavender', 'Cactus'], scale: 0.8 },
+  { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 1 },
+  { family: 'prop', type: 'bush', labels: ['Fern', 'Lavender', 'Cactus'], scale: 1 },
   { family: 'prop', type: 'flower', labels: ['Sunflower', 'Tulip', 'Lotus'], scale: 0.9 },
   { family: 'prop', type: 'deer', labels: ['Kijang', 'Antelope', 'Rusa'], scale: 0.8 },
   { family: 'prop', type: 'fox', labels: ['Rubah', 'Arctic', 'Fennec'], scale: 0.8 },
@@ -90,7 +90,7 @@ try {
     window.__game.setCameraMinDistance(1.45);
   });
   await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, -300);
+  await page.mouse.wheel(0, -900);
   await page.waitForTimeout(500);
 
   for (const item of catalog) {
@@ -120,7 +120,7 @@ try {
       }, { item, index, selected });
       await page.waitForTimeout(850);
       const file = join(outputDir, `${item.family}-${item.type}-${index}-${slug(item.labels[index])}.png`);
-      await page.screenshot({ path: file });
+      await page.locator('canvas').screenshot({ path: file });
       report.assets.push({
         family: item.family,
         type: item.type,
@@ -155,6 +155,8 @@ try {
   await mobilePage.goto(mobileUrl.toString(), { waitUntil: 'networkidle' });
   await mobilePage.waitForFunction(() => !!window.__game, { timeout: 30_000 });
   await mobilePage.evaluate(() => window.__game.setCameraMinDistance(1.45));
+  await mobilePage.mouse.move(195, 422);
+  await mobilePage.mouse.wheel(0, -900);
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
       const selected = candidates[keyFor(item.family, item.type, index)];
@@ -165,7 +167,7 @@ try {
       }, { item, index, selected });
       await mobilePage.waitForTimeout(850);
       const file = join(outputDir, `mobile-${item.type}-${index}-${slug(item.labels[index])}.png`);
-      await mobilePage.screenshot({ path: file });
+      await mobilePage.locator('canvas').screenshot({ path: file });
       report.mobileVegetation.push({
         type: item.type,
         index,
