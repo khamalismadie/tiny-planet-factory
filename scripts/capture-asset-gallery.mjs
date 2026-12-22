@@ -98,7 +98,7 @@ try {
         if (actualIndex !== index) throw new Error(`Resolver mismatch for ${item.family}/${item.type}/${index}`);
         if (item.family === 'prop') {
           window.__game.setPropPreviewScale(item.type, item.scale);
-          window.__game.place(item.type, [0, 0, 1]);
+          window.__game.place(item.type, [0, 0.38, 0.92]);
         } else {
           window.__game.previewSpecies(item.type, item.scale);
         }
@@ -155,7 +155,7 @@ try {
       await mobilePage.evaluate(({ item, index, selected }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
         window.__game.setPropPreviewScale(item.type, item.scale);
-        window.__game.place(item.type, [0, 0, 1]);
+        window.__game.place(item.type, [0, 0.38, 0.92]);
       }, { item, index, selected });
       await mobilePage.waitForTimeout(850);
       const file = join(outputDir, `mobile-${item.type}-${index}-${slug(item.labels[index])}.png`);
