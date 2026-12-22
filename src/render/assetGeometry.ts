@@ -762,20 +762,64 @@ function buildFlower(variant = 0): AssetGeometry {
     { petal: PALETTE.sunflower, petalLight: PALETTE.sunflowerLight, pollen: 0x7a4a2f },
     { petal: PALETTE.lotus, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
   ][variant] ?? { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen };
-  const w = [1, 1.04, 0.94][variant] ?? 1;
-  const parts: Part[] = [widen(cylinder(0.005, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), w)];
-  for (let i = 0; i < 5; i++) {
-    const angle = (i / 5) * Math.PI * 2;
-    parts.push(
-      widen(sphere(0.019, 6, 3, i % 2 ? colors.petalLight : colors.petal, [
-        Math.cos(angle) * 0.023,
-        0.125,
-        Math.sin(angle) * 0.023,
-      ], [1, 0.45, 1]), w),
-    );
+  const width = [1, 1.04, 0.94][variant] ?? 1;
+
+  if (variant === 0) {
+    // Sunflower: broad yellow ray petals around a distinct dark pollen disk.
+    const parts: Part[] = [
+      widen(cylinder(0.0045, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leaf, [-0.015, 0.035, 0], [1.1, 0.8, 0.65], -0.4, -0.72), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leafLight, [0.015, 0.04, 0.004], [1.1, 0.8, 0.65], 0.4, 0.72), width),
+    ];
+    for (let petal = 0; petal < 7; petal++) {
+      const angle = (petal / 7) * Math.PI * 2;
+      parts.push(widen(
+        sphere(0.02, 5, 3, petal % 2 ? colors.petalLight : colors.petal,
+          [Math.cos(angle) * 0.026, 0.125, Math.sin(angle) * 0.026], [1, 0.48, 0.72]),
+        width,
+      ));
+    }
+    parts.push(widen(sphere(0.02, 6, 3, colors.pollen, [0, 0.132, 0]), width));
+    return defineAsset(parts, 0.004, { radius: 0.024, color: PALETTE.shadowSoil });
   }
-  parts.push(widen(sphere(0.012, 6, 4, colors.pollen, [0, 0.132, 0]), w));
-  return defineAsset(parts, 0.004, { radius: 0.022, color: PALETTE.shadowSoil });
+
+  if (variant === 1) {
+    // Tulip: three overlapping upright petals form a closed cup.
+    const parts: Part[] = [
+      widen(cylinder(0.0045, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), width),
+      widen(cone(0.009, 0.042, 4, PALETTE.leaf, [-0.014, 0.035, 0], [1.15, 0.8, 0.65], -0.35, -0.78), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leafLight, [0.014, 0.038, 0.004], [1.15, 0.8, 0.65], 0.35, 0.78), width),
+    ];
+    for (let petal = 0; petal < 3; petal++) {
+      const angle = (petal / 3) * Math.PI * 2;
+      parts.push(widen(
+        sphere(0.022, 6, 4, petal === 1 ? colors.petalLight : colors.petal,
+          [Math.cos(angle) * 0.012, 0.11, Math.sin(angle) * 0.012], [0.78, 1, 0.58]),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.025, color: PALETTE.shadowSoil });
+  }
+
+  // Lotus: two flat, layered rings of petals around a small raised center.
+  const parts: Part[] = [
+    widen(cylinder(0.004, 0.0055, 0.09, 6, PALETTE.stem, [0, 0.045, 0]), width),
+  ];
+  for (let petal = 0; petal < 4; petal++) {
+    const angle = (petal / 4) * Math.PI * 2;
+    parts.push(widen(
+      bevelCone(0.022, 0.05, 6, petal % 2 ? colors.petalLight : colors.petal,
+        [Math.cos(angle) * 0.026, 0.115, Math.sin(angle) * 0.026], [0.9, 0.78, 0.72], angle, 0.72),
+      width,
+    ));
+    parts.push(widen(
+      bevelCone(0.018, 0.042, 6, colors.petalLight,
+        [Math.cos(angle + 0.78) * 0.014, 0.128, Math.sin(angle + 0.78) * 0.014], [0.9, 0.76, 0.68], angle + 0.78, 0.82),
+      width,
+    ));
+  }
+  parts.push(widen(sphere(0.012, 6, 3, colors.pollen, [0, 0.136, 0]), width));
+  return defineAsset(parts, 0.004, { radius: 0.025, color: PALETTE.shadowSoil });
 }
 
 function buildDeer(variant = 0): AssetGeometry {
