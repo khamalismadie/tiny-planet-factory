@@ -144,7 +144,7 @@ export class Hud {
     for (const key of ENV_KEYS) {
       const row = document.createElement('div');
       row.className = 'stat';
-      row.innerHTML = `<div class="row"><span>${ENV_LABELS[key]}</span><span data-value="${key}">0</span></div><div class="bar"><i data-bar="${key}"></i></div>`;
+      row.innerHTML = `<div class="row"><span>${t(key)}</span><span data-value="${key}">0</span></div><div class="bar"><i data-bar="${key}"></i></div>`;
       this.statsRoot.appendChild(row);
     }
   }
@@ -288,7 +288,7 @@ export class Hud {
 
     if (!planet.events) planet.events = {};
     this.eventsRoot.innerHTML =
-      '<strong>Event Opsional</strong>' +
+      `<strong>${t('optionalEvents')}</strong>` +
       EVENT_DEFS.map((event) => {
         const progress = planet.events[event.id] ?? { status: 'active', progress: 0 };
         const done = progress.status === 'complete';
@@ -364,7 +364,7 @@ export class Hud {
     const parts = Object.entries(def.effects)
       .filter(([, value]) => typeof value === 'number' && Math.abs(value) > 0.0001)
       .map(([key, value]) => {
-        const label = ENV_LABELS[key as EnvKey] ?? key;
+        const label = t(key);
         const sign = (value as number) > 0 ? '+' : '';
         return `${label} ${sign}${(value as number).toFixed(2)}`;
       });
