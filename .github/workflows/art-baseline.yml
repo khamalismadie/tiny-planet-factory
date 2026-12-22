@@ -1,0 +1,51 @@
+name: Art Baseline Capture
+
+on:
+  pull_request:
+    paths:
+      - "src/render/**"
+      - "src/app/**"
+      - "scripts/capture-art-baseline.mjs"
+      - ".github/workflows/art-baseline.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: Build app
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/tpf-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/tpf-preview.log
+          exit 1
+      - name: Capture nine-planet baseline
+        run: npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
+      - name: Upload baseline screenshots and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-planet-factory-art-baseline
+          path: qa-evidence/visual-polish/baseline/
+          if-no-files-found: error
+          retention-days: 14
