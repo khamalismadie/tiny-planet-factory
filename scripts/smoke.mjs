@@ -290,7 +290,7 @@ const checks = {
   missionUiUpdated: /Misi/.test(grownDom.mission) && !/terkunci/.test(grownDom.mission),
   weatherUiUpdated: /Cuaca:/.test(grownDom.weather) && /Intensitas/.test(grownDom.weather),
   eventsUiUpdated: grownDom.events.includes('Event Opsional') && grownDom.events.includes('Hujan Pertama'),
-  ecosystemUiUpdated: grownDom.ecosystem.includes('Vegetasi') && grownDom.ecosystem.includes('Satwa'),
+  ecosystemUiUpdated: grownDom.ecosystem.includes('Tumbuhan') && grownDom.ecosystem.includes('Satwa'),
   wildlifeAgentsPresent: grownFauna.agents > 0 && grownFauna.discovered.length > 0,
   wildlifeUiUpdated: grownDom.ecosystem.includes('Fauna'),
   ecoDebugHooks: ecoProbe.hasHook && ecoProbe.populations === 12 && ecoProbe.score !== null,
