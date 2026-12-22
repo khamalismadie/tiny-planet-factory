@@ -114,7 +114,7 @@ for (const c of [
     topbarOverflow: (() => {
       const rail = document.querySelector('#topbar .actions');
       const rect = rail.getBoundingClientRect();
-      return rect.left < -1 || rect.right > innerWidth + 1 || rail.scrollWidth < rail.clientWidth;
+      return rect.left < -1 || rect.right > innerWidth + 1;
     })(),
     bodyUnlocked: !document.body.classList.contains('menu-open'),
     levelLabel: document.getElementById('level-label')?.textContent ?? '',
