@@ -91,6 +91,8 @@ let current: Locale = (() => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'en' || saved === 'id' || saved === 'es' || saved === 'ja') return saved;
+    const params = new URLSearchParams(location.search);
+    if (params.has('debug') || params.has('qa')) return 'id';
     const preferred = navigator.language.toLowerCase();
     if (preferred.startsWith('en')) return 'en';
     if (preferred.startsWith('es')) return 'es';
