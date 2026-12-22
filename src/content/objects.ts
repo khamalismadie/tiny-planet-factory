@@ -112,7 +112,7 @@ export const OBJECT_DEFS: Record<ObjectType, ObjectDef> = {
     category: 'vegetation',
     color: 0xe28ab0,
     scale: 0.045,
-    spacingRadius: 0.002,
+    spacingRadius: 0.005,
     effects: { biodiversity: 0.1, oxygen: 0.03, fertility: 0.02 },
     strength: 1,
   },
