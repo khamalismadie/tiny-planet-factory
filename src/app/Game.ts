@@ -726,7 +726,7 @@ export class Game {
           this.state.fauna.agents = [{
             id: 'qa-asset-preview',
             species: id,
-            dir: [0, 0, 1],
+            dir: [0, 0.38, 0.92],
             energy: 100,
             age: 0,
             cooldown: 0,
