@@ -76,10 +76,10 @@ try {
         };
       });
       await page.evaluate(() => {
-        if (typeof window.__game.setCameraDistance === 'function') window.__game.setCameraDistance(1.45);
+        if (typeof window.__game.setCameraMinDistance === 'function') window.__game.setCameraMinDistance(1.45);
       });
       await page.mouse.move(viewport.width / 2, viewport.height / 2);
-      await page.mouse.wheel(0, -900);
+      await page.mouse.wheel(0, -300);
       // Let camera damping and the short placement pulse animation expire.
       await page.waitForTimeout(1_200);
       const diagnostics = await page.evaluate(() => ({
