@@ -29,13 +29,14 @@ for (const c of [
     const sheet = document.querySelector('.menu-sheet').getBoundingClientRect();
     const menuSheet = document.querySelector('.menu-sheet');
     const buttons = [...menuSheet.querySelectorAll('.planet-chip, .menu-actions button, .menu-close')];
+    // offsetLeft is relative to offsetParent, not necessarily parentElement.
+    // Compare viewport-space rectangles so nested grid/flex layouts are measured correctly.
     const buttonsInside = buttons.every((button) => {
-      let node = button;
-      while (node && node !== menuSheet) {
-        if (node.offsetLeft < -1 || node.offsetLeft + node.offsetWidth > node.parentElement.clientWidth + 1) return false;
-        node = node.parentElement;
-      }
-      return node === menuSheet;
+      const rect = button.getBoundingClientRect();
+      return rect.left >= sheet.left - 1
+        && rect.top >= sheet.top - 1
+        && rect.right <= sheet.right + 1
+        && rect.bottom <= sheet.bottom + 1;
     });
     return {
       fits: sheet.top >= 0 && sheet.bottom <= innerHeight && sheet.left >= 0 && sheet.right <= innerWidth,
