@@ -26,8 +26,10 @@ const topbarOverflow = await page.evaluate(() => {
   const width = window.innerWidth;
   return ['#topbar', '#topbar .actions'].filter((selector) => {
     const element = document.querySelector(selector);
-    return !element || element.getBoundingClientRect().right > width + 1 || element.getBoundingClientRect().left < -1;
-  });
+    if (!element) return selector;
+    const rect = element.getBoundingClientRect();
+    return rect.right > width + 1 || rect.left < -1 ? selector : null;
+  }).filter(Boolean);
 });
 const topbarActionsScrollable = await page.evaluate(() => {
   const actions = document.querySelector('#topbar .actions');
