@@ -63,7 +63,7 @@ export interface QaReport {
   frames: number;
   p50ms: number;
   p95ms: number;
-  mainThreadWorkP95ms: number;
+  gameUpdateP95ms: number;
   fps: number;
   bootMs: number;
   quality: {
@@ -111,7 +111,7 @@ function percentile(sorted: number[], p: number): number {
 
 export class QaProbe {
   private readonly samples: number[] = [];
-  private readonly mainThreadWorkSamples: number[] = [];
+  private readonly gameUpdateSamples: number[] = [];
   private readonly startedAt = performance.now();
   private finishedAt = 0;
   private installPromptSeen = false;
@@ -128,7 +128,7 @@ export class QaProbe {
   add(frameMs: number, mainThreadWorkMs = 0): void {
     if (this.finishedAt) return;
     this.samples.push(frameMs);
-    this.mainThreadWorkSamples.push(mainThreadWorkMs);
+    this.gameUpdateSamples.push(mainThreadWorkMs);
   }
 
   tick(now: number): QaReport | null {
@@ -139,7 +139,7 @@ export class QaProbe {
 
   report(): QaReport {
     const sorted = [...this.samples].sort((a, b) => a - b);
-    const workSorted = [...this.mainThreadWorkSamples].sort((a, b) => a - b);
+    const workSorted = [...this.gameUpdateSamples].sort((a, b) => a - b);
     const p50ms = percentile(sorted, 0.5);
     const nav = navigator as Navigator & { deviceMemory?: number };
     const ctx = this.context();
@@ -151,7 +151,7 @@ export class QaProbe {
       frames: sorted.length,
       p50ms: Number(p50ms.toFixed(2)),
       p95ms: Number(percentile(sorted, 0.95).toFixed(2)),
-      mainThreadWorkP95ms: Number(percentile(workSorted, 0.95).toFixed(2)),
+      gameUpdateP95ms: Number(percentile(workSorted, 0.95).toFixed(2)),
       fps: Number((p50ms > 0 ? 1000 / p50ms : 0).toFixed(1)),
       bootMs: Math.round(ctx.bootMs),
       quality: {
