@@ -593,7 +593,7 @@ function buildTree(variant = 0): AssetGeometry {
     ];
     for (const [index, tier] of tiers.entries()) {
       parts.push(widen(bevelCone(tier.radius, tier.height, 8, tier.color, [0, tier.y, 0]), width));
-      if (index < 3) {
+      if (index === 0) {
         const branchY = tier.y + 0.025;
         const branchLength = tier.radius * 1.35;
         parts.push(
