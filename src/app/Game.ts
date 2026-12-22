@@ -706,8 +706,6 @@ export class Game {
           OBJECT_DEFS[type].scale = scale === null
             ? ORIGINAL_PROP_SCALES[type]
             : Math.max(0.01, Math.min(1, scale));
-          // Debug-only gallery lighting/growth state makes small plant silhouettes inspectable.
-          if (scale !== null) this.state.environment.oxygen = 78;
           this.refreshScene();
         },
         previewSpecies: (id: SpeciesId, scale: number | null) => {
