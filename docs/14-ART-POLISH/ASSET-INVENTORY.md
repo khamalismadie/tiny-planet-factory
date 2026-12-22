@@ -12,7 +12,7 @@ This inventory reflects the catalog documented in `docs/05-ENGINEERING-BLUEPRINT
 | sand | Dune, Coastal, Volcanic | 3 | Surface profile, color separation | Pending |
 | rock | Granite, Sandstone, Obsidian | 3 | Facet shape, stratification, silhouette | Pending |
 | hill | Forest, Rocky, Mossy | 3 | Terrain massing, slope transitions | Pending |
-| mountain | Alpine, Volcanic, Crystal | 3 | Peak profile, layers, snow/lava/crystal read | Pending |
+| mountain | Alpine, Volcanic, Crystal, Limestone, Basalt | 5 | Peak profile, layers, snow/lava/crystal read | Pending |
 | ocean | Tropical, Storm, Frozen | 3 | Shoreline read, surface identity | Pending |
 | lake | Clear, Reef, Crystal | 3 | Water identity, color depth, edge | Pending |
 | tree | Oak, Pine, Sakura | 3 | Trunk/branch/canopy structure | Pending |
@@ -23,7 +23,7 @@ This inventory reflects the catalog documented in `docs/05-ENGINEERING-BLUEPRINT
 | bird | Burung, Parrot, Swallow | 3 | Wing, beak, tail silhouette | Pending |
 | fish | Reef, Koi | 2 | Body, fin, tail silhouette | Pending |
 | insect | Beetle, Butterfly | 2 | Segments, antennae, wing read | Pending |
-| **Total** | | **49** | **43 unique builders** | **Pending** |
+| **Total** | | **51 selectable slots (41 prop + 10 wildlife)** | **45 unique builders** | **Pending** |
 
 ## Phase 1 vegetation audit rows
 
