@@ -577,7 +577,6 @@ function buildTree(variant = 0): AssetGeometry {
       widen(cylinder(0.005, 0.008, 0.064, 6, colors.trunk, [0, 0.17, -0.018], undefined, 0.16), width),
       widen(sphere(0.064, 6, 4, colors.dark, [0, 0.205, 0], [1.12, 1, 1]), width),
       widen(sphere(0.055, 6, 4, colors.mid, [-0.048, 0.18, 0.012], [1, 1.05, 1]), width),
-      widen(sphere(0.057, 6, 4, colors.mid, [0.047, 0.183, -0.008], [1, 1.04, 1]), width),
       widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.254, 0.012], [1.05, 0.92, 1]), width),
     ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
   }
@@ -616,7 +615,6 @@ function buildTree(variant = 0): AssetGeometry {
     widen(sphere(0.046, 6, 4, colors.dark, [-0.055, 0.19, 0.008], [1.08, 0.92, 1]), width),
     widen(sphere(0.049, 6, 4, colors.mid, [0.052, 0.2, 0.012], [1.1, 0.96, 1]), width),
     widen(sphere(0.043, 6, 4, colors.light, [0.004, 0.25, -0.012], [1.05, 0.94, 1]), width),
-    widen(sphere(0.038, 6, 4, colors.mid, [-0.008, 0.16, -0.045], [1, 0.95, 1]), width),
   ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
 }
 
