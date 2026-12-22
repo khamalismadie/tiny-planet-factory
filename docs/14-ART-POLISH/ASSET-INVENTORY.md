@@ -15,7 +15,7 @@ This inventory reflects the catalog documented in `docs/05-ENGINEERING-BLUEPRINT
 | mountain | Alpine, Volcanic, Crystal, Limestone, Basalt | 5 | Peak profile, layers, snow/lava/crystal read | Pending |
 | ocean | Tropical, Storm, Frozen | 3 | Shoreline read, surface identity | Pending |
 | lake | Clear, Reef, Crystal | 3 | Water identity, color depth, edge | Pending |
-| tree | Oak, Pine, Sakura | 3 | Trunk/branch/canopy structure | Pending |
+| tree | Oak, Pine, Sakura | 3 | Trunk/branch/canopy structure | Builder updated; visual review pending |
 | bush | Fern, Lavender, Cactus | 3 | Species-specific silhouette | Pending |
 | flower | Sunflower, Tulip, Lotus | 3 | Petal form, stem, readability | Pending |
 | deer | Kijang, Antelope, Rusa | 3 | Anatomy, legs, neck, head | Pending |
@@ -29,9 +29,9 @@ This inventory reflects the catalog documented in `docs/05-ENGINEERING-BLUEPRINT
 
 | ID | Type | Variant | Required checks | Priority | Status |
 |---|---|---|---|---|---|
-| VEG-01 | tree | Oak | trunk taper, branch hierarchy, canopy clusters, contact | P1 | Pending |
-| VEG-02 | tree | Pine | tier rhythm, branch silhouette, top profile | P1 | Pending |
-| VEG-03 | tree | Sakura | branching, blossom clusters, crown color balance | P1 | Pending |
+| VEG-01 | tree | Oak | trunk taper, branch hierarchy, canopy clusters, contact | P1 | Implemented; review pending |
+| VEG-02 | tree | Pine | tier rhythm, branch silhouette, top profile | P1 | Implemented; review pending |
+| VEG-03 | tree | Sakura | branching, blossom clusters, crown color balance | P1 | Implemented; review pending |
 | VEG-04 | bush | Fern | frond/radial leaf read, base mass | P1 | Pending |
 | VEG-05 | bush | Lavender | stem grouping, flower spikes, vertical rhythm | P1 | Pending |
 | VEG-06 | bush | Cactus | pad/arm structure, spine readability, base contact | P1 | Pending |
