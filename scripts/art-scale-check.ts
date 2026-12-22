@@ -133,6 +133,7 @@ const order = [
 for (const [bigger, smaller] of order) {
   assert(props[bigger].height > props[smaller].height, `${bigger} harus lebih tinggi dari ${smaller}`);
 }
+console.log('HEIGHT_EQUALITY', props.rock.height, props.flower.height);
 assert(Math.abs(props.rock.height - props.flower.height) < 1e-4, 'batu dan bunga harus setara');
 assert(props.fox.height > props.flower.height, 'rubah harus lebih tinggi dari bunga');
 
