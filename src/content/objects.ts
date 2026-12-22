@@ -22,7 +22,7 @@ export const OBJECT_DEFS: Record<ObjectType, ObjectDef> = {
     category: 'terrain',
     color: 0x8fc15c,
     scale: 0.045,
-    spacingRadius: 0.002,
+    spacingRadius: 0.006,
     effects: { oxygen: 0.035, fertility: 0.05, water: -0.01 },
     strength: 1,
   },
