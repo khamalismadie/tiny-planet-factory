@@ -24,7 +24,16 @@ const boot = await page.evaluate(() => window.__game.metrics());
 const perfVisible = await page.evaluate(() => document.getElementById('perf')?.classList.contains('show') ?? false);
 const topbarOverflow = await page.evaluate(() => {
   const width = window.innerWidth;
-  return [...document.querySelectorAll('#topbar button')].filter((button) => button.getBoundingClientRect().right > width + 1).map((button) => button.textContent?.trim());
+  return ['#topbar', '#topbar .actions'].filter((selector) => {
+    const element = document.querySelector(selector);
+    return !element || element.getBoundingClientRect().right > width + 1 || element.getBoundingClientRect().left < -1;
+  });
+});
+const topbarActionsScrollable = await page.evaluate(() => {
+  const actions = document.querySelector('#topbar .actions');
+  if (!actions) return false;
+  const style = getComputedStyle(actions);
+  return style.overflowX === 'auto' && actions.scrollWidth >= actions.clientWidth;
 });
 
 // Synthetic two-finger pinch through CDP (Playwright has no native pinch helper).
@@ -81,6 +90,7 @@ const checks = {
   qualityOverride: boot.qualityTier === 'medium',
   perfOverlayVisible: perfVisible,
   topbarNoOverflow: topbarOverflow.length === 0,
+  topbarActionsScrollable,
   perfOverlayHasStats: /FPS/.test(perfText ?? '') && /Quality/.test(perfText ?? ''),
   pinchChangesZoom: Math.abs(distanceAfter - distanceBefore) > 0.02,
   qualityDowngrade: low.qualityTier === 'low',
