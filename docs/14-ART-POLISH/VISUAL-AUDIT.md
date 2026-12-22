@@ -49,7 +49,24 @@ The script currently:
 
 Important limitation: this is a useful smoke composition, **not** a complete asset gallery, not a nine-planet capture suite, and not a substitute for real-device review. Do not interpret one screenshot as coverage of all 51 selectable variants.
 
-## Automated planet overview capture\n\nThe Phase 0 branch adds `npm run capture:art-baseline` (`scripts/capture-art-baseline.mjs`). Start the Vite preview, then run:\n\n```bash\nnpm run build\nnpm run preview -- --host 127.0.0.1\n# In another terminal\nnpm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337\n```\n\nSet `URL` when the preview is not at `http://127.0.0.1:4173/`. The runner captures all nine supported planets at 1280×800 DPR 1 and 390×844 DPR 2, with `debug=1`, `menu=0`, `quality=medium`, and a fixed seed. It writes PNGs plus `manifest-seed-<seed>.json`, including browser version, active variant labels, renderer metrics, camera diagnostics, and page errors. It creates a new output directory but does not delete or overwrite prior evidence; use a fresh directory for each run.\n\nThis automates **planet overviews only**. It does not generate isolated front/side/3-4 asset views or prove that all 49 variants were visually inspected. The manifest records the active variant per planet; compare it against `ASSET-INVENTORY.md` and manually complete the isolated asset gallery.\n\n## Capture matrix
+## Automated baseline and isolated asset gallery
+
+The Phase 0 branch provides two commands:
+
+```bash
+npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
+npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
+```
+
+Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest capture is [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927).
+
+The overview runner captures nine planets at 1280×800 DPR 1 and 390×844 DPR 2, with a fixed seed and a deterministic composition of 13 object types. It writes 18 PNGs and a manifest containing browser version, active variant labels, renderer metrics, camera diagnostics, placement counts, and page errors.
+
+The isolated gallery runner captures all **51 selectable slots** (41 prop + 10 wildlife) as individual screenshots, plus 12 mobile close-ups for the vegetation variants. It searches deterministic planet/seed combinations to expose each slot. Preview scaling and camera framing are debug-only presentation aids; they do not alter production asset dimensions or gameplay. The manifest records the selected planet, seed, variant index, label, and image path.
+
+Current coverage limitation: each isolated variant has one desktop angle; the 12 vegetation variants also have one mobile close-up. Manual front/side/3-4 review and the scorecard remain required. The gallery is visual evidence, not an automatic quality score.
+
+## Capture matrix
 
 ### A. Planet overview
 
@@ -162,3 +179,15 @@ Do not commit generated screenshots unless they are intentionally curated review
 - [ ] Baseline build and test results are recorded.
 - [ ] No visual defect is described as confirmed without evidence.
 - [ ] Phase 1 scope is limited to evidence-backed vegetation improvements.
+
+## Evidence-backed issue log
+
+Evidence: [isolated gallery and overview artifact — run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927). Compare with the earlier pre-overhaul gallery in [run #22](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51118104239).
+
+| ID | Asset family | Observed issue | Priority | Status |
+|---|---|---|---|---|
+| ART-VEG-01 | Trees | Earlier Oak/Pine/Sakura builders shared the same stacked conical crown language; they lacked clearly different species silhouettes. | P1 | Rebuilt in this branch; visual review pending |
+| ART-VEG-02 | Bushes | Fern/Lavender/Cactus share a three-sphere cluster; fronds, flower spikes, and cactus arms are not distinct. | P1 | Open |
+| ART-VEG-03 | Grass | Meadow/Golden/Reed use near-identical three-blade tufts; species read depends mostly on color. | P1 | Open |
+| ART-VEG-04 | Flowers | Sunflower/Tulip/Lotus share a small five-petal radial flower form; signature silhouettes are not distinct. | P1 | Open |
+
