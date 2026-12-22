@@ -1,4 +1,5 @@
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
+import { mountLanguagePicker } from '../i18n';
 import { advancedSnapshot } from '../sim/advanced';
 import { ensureEventState } from '../content/missions';
 import { OBJECT_DEFS, OBJECT_ORDER, UNLOCK_LEVEL } from '../content/objects';
@@ -148,6 +149,7 @@ export class Game {
     this.buildScene();
     this.buildHud();
     this.buildMenu();
+    mountLanguagePicker();
     this.setupCampaignPanel(params.has('campaign'));
     this.setupEcopediaPanel();
     this.buildInput();
@@ -610,6 +612,7 @@ export class Game {
       }
     }
     this.app.ticker.add((ticker) => {
+      const frameWorkStart = performance.now();
       this.scene.updateCamera();
       this.walkUpdate(ticker.deltaMS / 1000);
       this.scene.update(ticker.deltaMS / 1000);
@@ -633,8 +636,9 @@ export class Game {
         this.telemetry.record('session_start', bootData);
         this.telemetry.record('objective_shown', this.telemetryContext());
       }
+      const gameUpdateMs = performance.now() - frameWorkStart;
       this.perf.add(ticker.deltaMS);
-      this.qa?.add(ticker.deltaMS);
+      this.qa?.add(ticker.deltaMS, gameUpdateMs);
       const qaReport = this.qa?.tick(performance.now());
       if (qaReport) this.finishQa(qaReport);
       this.frameCount++;

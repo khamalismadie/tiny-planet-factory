@@ -13,6 +13,7 @@ for (const c of [
 ]) {
   const context = await browser.newContext({ viewport: c.viewport, deviceScaleFactor: 1, hasTouch: c.mobile, isMobile: c.mobile });
   const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('tpf.locale.v1', 'id'));
   const errors = [];
   const navigations = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -26,13 +27,19 @@ for (const c of [
 
   const menu = await page.evaluate(() => {
     const sheet = document.querySelector('.menu-sheet').getBoundingClientRect();
-    const buttons = [...document.querySelectorAll('.planet-chip, .menu-actions button, .menu-close')].map((button) => {
-      const r = button.getBoundingClientRect();
-      return r.left >= sheet.left - 1 && r.right <= sheet.right + 1 && r.top >= sheet.top - 1 && r.bottom <= sheet.bottom + 1;
+    const menuSheet = document.querySelector('.menu-sheet');
+    const buttons = [...menuSheet.querySelectorAll('.planet-chip, .menu-actions button, .menu-close')];
+    const buttonsInside = buttons.every((button) => {
+      let node = button;
+      while (node && node !== menuSheet) {
+        if (node.offsetLeft < -1 || node.offsetLeft + node.offsetWidth > node.parentElement.clientWidth + 1) return false;
+        node = node.parentElement;
+      }
+      return node === menuSheet;
     });
     return {
       fits: sheet.top >= 0 && sheet.bottom <= innerHeight && sheet.left >= 0 && sheet.right <= innerWidth,
-      buttonsInside: buttons.every(Boolean),
+      buttonsInside,
       focused: document.activeElement?.id,
       bodyLocked: document.body.classList.contains('menu-open'),
     };
@@ -41,6 +48,19 @@ for (const c of [
   check(`${c.name}: menu buttons inside sheet`, menu.buttonsInside);
   check(`${c.name}: continue focused`, menu.focused === 'menu-continue');
   check(`${c.name}: body locked`, menu.bodyLocked);
+
+  const languageOptions = await page.locator('#language-select option').evaluateAll((options) => options.map((option) => option.value));
+  check(`${c.name}: four language options`, ['id', 'en', 'es', 'ja'].every((locale) => languageOptions.includes(locale)));
+  for (const [locale, expected] of [['en', 'Walk mode'], ['es', 'Modo paseo'], ['ja', 'ウォークモード'], ['id', 'Modus FPS']]) {
+    await page.selectOption('#language-select', locale);
+    const languageState = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      label: document.getElementById('walk-mode-btn')?.textContent ?? '',
+      saved: localStorage.getItem('tpf.locale.v1'),
+    }));
+    check(`${c.name}: ${locale} language label`, languageState.lang === locale && languageState.label === expected);
+    check(`${c.name}: ${locale} language persists`, languageState.saved === locale);
+  }
 
   const planets = await page.evaluate(() => ({
     count: document.querySelectorAll('.planet-chip').length,
@@ -91,7 +111,11 @@ for (const c of [
   await page.waitForFunction(() => document.getElementById('main-menu').classList.contains('hidden'));
   await page.waitForTimeout(350);
   const game = await page.evaluate(() => ({
-    topbarOverflow: [...document.querySelectorAll('#topbar button')].some((button) => button.getBoundingClientRect().right > innerWidth + 1),
+    topbarOverflow: (() => {
+      const rail = document.querySelector('#topbar .actions');
+      const rect = rail.getBoundingClientRect();
+      return rect.left < -1 || rect.right > innerWidth + 1;
+    })(),
     bodyUnlocked: !document.body.classList.contains('menu-open'),
     levelLabel: document.getElementById('level-label')?.textContent ?? '',
     campaignHidden: document.getElementById('campaign-modal')?.classList.contains('hidden'),

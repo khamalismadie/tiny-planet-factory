@@ -258,7 +258,8 @@
         #telemetry-btn::after { content: "◉"; font-size: 16px; line-height: 1; }
 
         #topbar strong, #stage-label { display: none; }
-        #topbar .actions { width: 100%; justify-content: space-between; }
+        #topbar .actions { width: auto; min-width: 0; flex: 1 1 0; overflow-x: auto; overflow-y: hidden; justify-content: flex-start; margin-left: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+        #topbar .actions button { flex: 0 0 auto; }
         #stats-panel { top: 196px; width: 144px; }
         .main-menu { padding: 12px; }
         .menu-sheet { grid-template-columns: 1fr; gap: 14px; padding: 18px 18px 18px 24px; max-height: calc(100vh - 24px); overflow-y: auto; border-radius: 14px; }
@@ -460,6 +461,10 @@
         #objective-strip .objective-mission { display: none; }
         #inventory { left: 10px; right: 10px; max-width: none; }
       }
+
+      .language-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+      .language-picker select { min-height: 40px; min-width: 148px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper-shade); color: var(--ink); font: inherit; }
+      .language-picker select:focus-visible { outline: 3px solid var(--planet-primary); outline-offset: 2px; }
     </style>
   </head>
   <body>
