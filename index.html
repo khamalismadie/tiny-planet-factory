@@ -254,6 +254,9 @@
         #mission { display: none; }
       }
       @media (max-width: 480px) {
+        #telemetry-btn { width: 48px; min-width: 48px; overflow: hidden; font-size: 0 !important; }
+        #telemetry-btn::after { content: "◉"; font-size: 16px; line-height: 1; }
+
         #topbar strong, #stage-label { display: none; }
         #topbar .actions { width: 100%; justify-content: space-between; }
         #stats-panel { top: 196px; width: 144px; }
@@ -275,6 +278,188 @@
         .objective-mission { margin-left: 0; width: 100%; text-align: left; }
       }
       @media (max-height: 500px) { #object-info { display: none !important; } }
+
+      /* Phase 1 HUD refresh: align the DOM overlay with the premium toy-planet art direction. */
+      :root {
+        color-scheme: dark;
+        --night: #0d1117;
+        --paper: rgba(16, 22, 30, .94);
+        --paper-shade: rgba(25, 34, 46, .96);
+        --ink: #e8eef6;
+        --muted: #9fb0c2;
+        --stage-text: #e8eef6;
+        --good: #6fd39b;
+        --warn: #ffb454;
+        --line: rgba(159, 176, 194, .22);
+      }
+      button {
+        color: var(--ink);
+        background: rgba(25, 34, 46, .96);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--planet-primary);
+        background: rgba(42, 58, 70, .98);
+      }
+      button:active:not(:disabled) { transform: translateY(1px); }
+      button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+      button.active {
+        color: #eafff2;
+        background: rgba(111, 211, 155, .14);
+        border-color: var(--mint);
+        box-shadow: inset 3px 0 0 var(--mint);
+      }
+      .panel {
+        background: rgba(16, 22, 30, .88);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 12px 34px rgba(0, 0, 0, .28);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+      }
+      .panel::before { width: 3px; opacity: .9; }
+      #topbar { padding: 5px 10px; gap: 10px; }
+      #topbar strong { color: var(--ink); border-bottom-width: 2px; }
+      #planet-name, #stats-panel h2, #build-panel h2 { color: var(--muted); }
+      #stage-label, .objective-stage { color: var(--warn); }
+      #build-panel h2, #stats-panel h2 { letter-spacing: .04em; text-transform: uppercase; }
+      .category > span { color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+      .category button { background: rgba(25, 34, 46, .72); }
+      .category button.active, #object-list button.active {
+        background: rgba(111, 211, 155, .16);
+        border-color: var(--mint);
+        color: #eafff2;
+      }
+      .stat .row { color: var(--muted); }
+      .stat .row [data-value] { color: var(--ink); font-weight: 700; }
+      .bar { background: rgba(255, 255, 255, .07); border: 1px solid rgba(159, 176, 194, .16); }
+      .bar > i { background: var(--planet-primary); box-shadow: none; }
+      #mission, #ecosystem, #eco-detail { border-color: var(--line); }
+      #mission strong, #weather strong, #events strong { color: var(--mint); }
+      #ecosystem, #weather, #events, #eco-detail { color: var(--muted); }
+      #inventory { padding: 8px; }
+      #object-list { scrollbar-width: thin; scrollbar-color: rgba(159, 176, 194, .45) transparent; }
+      #object-list button { background: rgba(25, 34, 46, .96); }
+      #objective-strip {
+        background: rgba(16, 22, 30, .94);
+        border-color: rgba(255, 201, 77, .35);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+      }
+      .objective-goal { color: var(--ink); }
+      .objective-mission { color: var(--muted); }
+      .objective-mission.done { color: var(--mint); }
+      .tutorial-focus { outline-color: var(--mint); }
+      .modal { background: rgba(3, 7, 12, .78); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+      .modal .card, .menu-sheet {
+        background: rgba(16, 22, 30, .98);
+        border: 1px solid var(--line);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .48);
+      }
+      .modal .card::before, .menu-sheet::before { width: 4px; }
+      .modal input, .modal textarea {
+        color: var(--ink);
+        background: rgba(25, 34, 46, .96);
+        border: 1px solid var(--line);
+      }
+      .modal h2, .menu-sheet h1, .menu-action-title, .menu-section-head > span { color: var(--ink); }
+      .modal p, .dna-label, .menu-lede, #menu-planet-caption, .menu-action-note { color: var(--muted) !important; }
+      .menu-action, .planet-chip, .quality-switch button, .guide-map > div {
+        color: var(--ink);
+        background: rgba(25, 34, 46, .88);
+        border: 1px solid var(--line);
+      }
+      .menu-action.primary { border-color: var(--mint); box-shadow: inset 3px 0 0 var(--mint); }
+      .menu-action.quiet { box-shadow: inset 3px 0 0 var(--planet-water); }
+      .planet-chip.active { background: rgba(111, 211, 155, .14); border-color: var(--mint); }
+      .menu-quality { border-color: var(--line); }
+      .menu-quality, .quality-switch button, .menu-corner { color: var(--muted); }
+      .guide-section { border-color: var(--line); }
+      .guide-section summary, .guide-map span { color: var(--mint); }
+      .guide-section p, .guide-section li, .guide-map p { color: var(--muted); }
+      .ecopedia-section, .ecopedia-item { border-color: var(--line); }
+      .ecopedia-section { background: rgba(25, 34, 46, .78); }
+      .ecopedia-section h3, .ecopedia-item strong { color: var(--mint); }
+      .ecopedia-item { color: var(--muted); }
+      .ecopedia-bar { background: rgba(255, 255, 255, .07); border-color: var(--line); }
+      .ecopedia-bar > i { background: var(--mint); }
+      .ecopedia-pill { border-color: var(--line); color: var(--muted); }
+      .ecopedia-pill.ok { color: var(--mint); border-color: var(--mint); }
+      #toast { border: 1px solid var(--line); background: rgba(16, 22, 30, .98); }
+      #toast.warn { border-color: var(--warn); color: var(--warn); }
+      @media (max-width: 820px) {
+        #build-panel, #stats-panel { background: rgba(16, 22, 30, .92); }
+        #build-panel { max-height: 112px; }
+        #stats-panel { width: 162px; }
+        #objective-strip { max-width: calc(100% - 16px); }
+        #inventory { max-width: calc(100% - 16px); }
+      }
+      @media (max-width: 480px) {
+        #topbar { left: 8px; right: 8px; }
+        #stats-panel { width: 144px; }
+        #inventory { left: 8px; right: 8px; max-width: none; }
+        #objective-strip { width: calc(100% - 16px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button { transition: none; }
+        button:active:not(:disabled) { transform: none; }
+      }
+      /* Phase 1 mobile pass: keep controls reachable and prevent HUD collisions. */
+      @media (max-width: 820px) {
+        #topbar .actions {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow-x: auto;
+          overflow-y: hidden;
+          justify-content: flex-start;
+          scrollbar-width: none;
+          overscroll-behavior-x: contain;
+        }
+        #topbar .actions::-webkit-scrollbar, #categories::-webkit-scrollbar { display: none; }
+        #topbar .actions button { flex: 0 0 auto; }
+        #build-panel {
+          height: 82px;
+          max-height: 82px;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+        #categories {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: max-content;
+          min-width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
+          overscroll-behavior-x: contain;
+        }
+        #build-panel .category {
+          display: flex;
+          align-items: center;
+          flex: 0 0 auto;
+          gap: 6px;
+          margin: 0;
+        }
+        #build-panel .category .items { flex-wrap: nowrap; gap: 5px; }
+        #build-panel .category button { flex: 0 0 auto; min-height: 44px; }
+      }
+      @media (max-height: 500px) and (max-width: 820px) {
+        #build-panel { top: 66px; height: 74px; max-height: 74px; }
+        #stats-panel { top: 150px; bottom: 76px; }
+        #objective-strip {
+          left: 10px;
+          right: auto;
+          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+          transform: none;
+          width: min(62vw, 520px);
+          min-height: 44px;
+          align-items: flex-start;
+        }
+        #objective-strip .objective-mission { display: none; }
+        #inventory { left: 10px; right: 10px; max-width: none; }
+      }
     </style>
   </head>
   <body>

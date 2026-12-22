@@ -15,10 +15,25 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build test app
+        run: npm run build
+      - name: Start Vite preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/tpf-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Vite preview is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/tpf-preview.log
+          echo "Vite preview did not become ready"
+          exit 1
       - name: Eight gates
         run: npm test
-      - name: Build
-        run: npm run build
       - name: App chunk budget
         run: |
           APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
