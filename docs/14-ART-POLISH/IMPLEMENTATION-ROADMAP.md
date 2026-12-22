@@ -2,7 +2,7 @@
 
 ## Status
 
-- Phase 0 — Visual baseline and audit: **not started**
+- Phase 0 — Visual baseline and audit: **tooling prepared; capture and human review pending**
 - Phase 1 — Vegetation overhaul: **blocked on Phase 0**
 - Later phases — geology, wildlife, terrain/water, lighting, animation: **not authorized by this document**
 
@@ -21,7 +21,7 @@
 | P0-07 | Rank visual issues | Issue log | P0/P1 items evidence-backed |
 | P0-08 | Approve Phase 1 scope | Audit sign-off | No speculative defect in scope |
 
-### Baseline commands
+### Current tooling status\n\n- [x] Added `scripts/capture-art-baseline.mjs` and `npm run capture:art-baseline`.\n- [x] Automated nine-planet overview capture at desktop and mobile viewports, with active variant labels and renderer metrics in a JSON manifest.\n- [ ] Execute the capture against a local preview and inspect the resulting images.\n- [ ] Complete isolated gallery coverage for all 49 selectable variants; overview captures do not satisfy this gate.\n- [ ] Run and record the baseline build/test suite.\n\n### Baseline commands
 
 ```bash
 npm ci
