@@ -2,7 +2,7 @@
 
 ## Status
 
-- Phase 0 — Visual baseline and audit: **tooling prepared; capture and human review pending**
+- Phase 0 — Visual baseline and audit: **automated overview capture complete; isolated gallery and human review pending**
 - Phase 1 — Vegetation overhaul: **blocked on Phase 0**
 - Later phases — geology, wildlife, terrain/water, lighting, animation: **not authorized by this document**
 
