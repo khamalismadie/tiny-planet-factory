@@ -270,7 +270,7 @@
         .planet-chip { justify-content: center; padding: 5px; font-size: 10px; }
         .planet-chip.active::after { display: none; }
         .planet-chip .planet-dot { width: 16px; height: 16px; }
-        .menu-action { min-height: 44px; padding: 7px 10px; }
+        .menu-action { min-height: 48px; padding: 7px 10px; }
         .menu-action.quiet { min-height: 40px; }
         .menu-action.quiet .menu-action-note { display: none; }
         .menu-corner, .menu-orbit { display: none; }
@@ -444,7 +444,7 @@
           margin: 0;
         }
         #build-panel .category .items { flex-wrap: nowrap; gap: 5px; }
-        #build-panel .category button { flex: 0 0 auto; min-height: 44px; }
+        #build-panel .category button { flex: 0 0 auto; min-height: 48px; }
       }
       @media (max-height: 500px) and (max-width: 820px) {
         #build-panel { top: 66px; height: 74px; max-height: 74px; }
@@ -455,7 +455,7 @@
           bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
           transform: none;
           width: min(62vw, 520px);
-          min-height: 44px;
+          min-height: 48px;
           align-items: flex-start;
         }
         #objective-strip .objective-mission { display: none; }
@@ -523,7 +523,7 @@
       @media (max-width: 480px) {
         #topbar { height: 52px; }
         #topbar .actions { gap: 5px; padding: 1px 0; }
-        #topbar .actions button { min-height: 44px; min-width: 44px; padding: 7px 9px; }
+        #topbar .actions button { min-height: 48px; min-width: 44px; padding: 7px 9px; }
         #build-panel { top: 72px; height: 78px; max-height: 78px; }
         #stats-panel {
           top: 160px;
@@ -532,14 +532,14 @@
         }
         #objective-strip {
           bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
-          min-height: 44px;
+          min-height: 48px;
           padding: 7px 9px;
           gap: 6px;
           font-size: 10px;
         }
         #inventory { padding: 7px; }
         #object-list { gap: 5px; }
-        #object-list button { min-height: 44px; padding: 7px 9px; }
+        #object-list button { min-height: 48px; padding: 7px 9px; }
         #toast { top: calc(max(72px, env(safe-area-inset-top) + 62px)); }
         .modal .card { width: 100%; padding: 16px 14px; }
         .modal .row { gap: 6px; }
@@ -554,7 +554,7 @@
         #topbar { height: 46px; }
         #build-panel { top: 58px; height: 68px; max-height: 68px; }
         #stats-panel { top: 136px; max-height: min(36vh, 170px); }
-        #objective-strip { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px); }
+        #objective-strip { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 84px); }
         #inventory { bottom: max(8px, env(safe-area-inset-bottom)); }
         #toast { top: 54px; }
       }
