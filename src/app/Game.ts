@@ -698,6 +698,11 @@ export class Game {
           const definition = config?.species.find((entry) => entry.id === id);
           return config && definition ? scoreHabitat(definition, habitatContextFor(this.state, config)) : null;
         },
+        setCameraDistance: (distance: number) => {
+          const orbit = this.scene.orbit as unknown as { minDistance: number; distance: number };
+          orbit.minDistance = 1.45;
+          orbit.distance = Math.max(1.45, Math.min(9, distance));
+        },
         metrics: () => this.metrics(),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
         telemetry: () => this.telemetry.exportJson(),
