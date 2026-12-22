@@ -629,11 +629,11 @@ function buildBush(variant = 0): AssetGeometry {
       const x = Math.cos(angle);
       const z = Math.sin(angle);
       parts.push(widen(
-        cone(0.014, 0.13, 4, frond % 2 ? PALETTE.leafLight : PALETTE.leaf, [x * 0.018, 0.083, z * 0.018], [0.78, 1, 0.62], angle, x * 0.34),
+        cone(0.014, 0.164, 4, frond % 2 ? PALETTE.leafLight : PALETTE.leaf, [x * 0.018, 0.083, z * 0.018], [0.78, 1, 0.62], angle, x * 0.34),
         width,
       ));
-      for (let leaflet = 0; leaflet < 4; leaflet++) {
-        const t = leaflet / 3;
+      for (let leaflet = 0; leaflet < 3; leaflet++) {
+        const t = leaflet / 2;
         const y = 0.045 + t * 0.064;
         const radius = 0.025 + t * 0.018;
         for (const side of [-1, 1]) {
