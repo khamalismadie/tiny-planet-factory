@@ -47,7 +47,7 @@ The script currently:
 - places a fixed composition of ocean, trees, bushes, grass, flowers, rocks, lake, hill, mountain, deer, fox, and bird;
 - captures one screenshot and prints scene metrics.
 
-Important limitation: this is a useful smoke composition, **not** a complete asset gallery, not a nine-planet capture suite, and not a substitute for real-device review. Do not interpret one screenshot as coverage of all 49 variants.
+Important limitation: this is a useful smoke composition, **not** a complete asset gallery, not a nine-planet capture suite, and not a substitute for real-device review. Do not interpret one screenshot as coverage of all 51 selectable variants.
 
 ## Automated planet overview capture\n\nThe Phase 0 branch adds `npm run capture:art-baseline` (`scripts/capture-art-baseline.mjs`). Start the Vite preview, then run:\n\n```bash\nnpm run build\nnpm run preview -- --host 127.0.0.1\n# In another terminal\nnpm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337\n```\n\nSet `URL` when the preview is not at `http://127.0.0.1:4173/`. The runner captures all nine supported planets at 1280×800 DPR 1 and 390×844 DPR 2, with `debug=1`, `menu=0`, `quality=medium`, and a fixed seed. It writes PNGs plus `manifest-seed-<seed>.json`, including browser version, active variant labels, renderer metrics, camera diagnostics, and page errors. It creates a new output directory but does not delete or overwrite prior evidence; use a fresh directory for each run.\n\nThis automates **planet overviews only**. It does not generate isolated front/side/3-4 asset views or prove that all 49 variants were visually inspected. The manifest records the active variant per planet; compare it against `ASSET-INVENTORY.md` and manually complete the isolated asset gallery.\n\n## Capture matrix
 
@@ -155,7 +155,7 @@ Do not commit generated screenshots unless they are intentionally curated review
 ## Phase 0 exit criteria
 
 - [ ] All nine planet overview captures exist or have a documented tooling limitation.
-- [ ] All 49 variants have an inventory row and visual status.
+- [ ] All 51 selectable variants have an inventory row and visual status.
 - [ ] At least front/side/3-4 evidence exists for each vegetation variant.
 - [ ] Desktop and mobile readability are reviewed.
 - [ ] Each P0/P1 issue has evidence and a concrete proposed fix.
