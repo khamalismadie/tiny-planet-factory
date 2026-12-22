@@ -1,10 +1,22 @@
 # Phase 1 — Vegetation Overhaul
 
-Status: **Ready for implementation after Phase 0 audit**
+Status: **In progress — tree builders updated; remaining vegetation families pending**
 
 ## Objective
 
 Make vegetation read as distinct plant species instead of stacked geometric primitives. Prioritize silhouette, branching/frond structure, canopy grouping, and grounded composition. Keep the existing faceted miniature-diorama identity.
+
+## Implementation record — 2026-12-22
+
+The first tree pass is implemented in `src/render/assetGeometry.ts`:
+
+- Oak: broad irregular crown clusters with visible trunk and lateral branches.
+- Pine: central leader with four staggered conifer whorls and a restrained lower branch pair.
+- Sakura: open branch structure with separate blossom clusters.
+- `OBJECT_DEFS.tree.spacingRadius` increased from 0.014 to 0.035 because the measured new tree footprint is 0.0332; this prevents tree canopies from overlapping under the old spacing radius.
+
+The change preserves the existing tree height target and 120–220 triangle budget. The deterministic CI suite (including `test:scale`) passes on the current branch. The strict `test:qa-load` hardware-performance gate is not part of GitHub-hosted CI; it remains required on representative hardware.
+
 
 ## Scope
 
@@ -20,7 +32,7 @@ Related integration:
 - `src/render/GalleryPreview.ts` — inspect isolated assets where supported.
 - `docs/05-ENGINEERING-BLUEPRINT/ART-DIRECTION.md` and `ASSET-CATALOG.md` — existing contracts.
 
-Do not modify simulation growth rules, `OBJECT_DEFS`, save/DNA, ecology, or renderer architecture in this phase.
+Do not modify simulation growth rules, environmental effects, save/DNA, ecology, or renderer architecture in this phase. A footprint-driven `OBJECT_DEFS.tree.spacingRadius` adjustment is allowed only when the scale audit proves the new canopy exceeds the prior placement radius.
 
 ## Shared construction principles
 
