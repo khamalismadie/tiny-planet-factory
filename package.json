@@ -16,6 +16,7 @@
     "test:layout": "node scripts/layout-audit.mjs",
     "capture:visual": "node scripts/capture-visual.mjs",
     "capture:art-baseline": "node scripts/capture-art-baseline.mjs",
+    "capture:asset-gallery": "node scripts/capture-asset-gallery.mjs",
     "audit:layout": "node scripts/layout-audit.mjs",
     "qa:evidence": "node scripts/qa-evidence.mjs",
     "qa:evidence:batch": "node scripts/qa-evidence-batch.mjs",
