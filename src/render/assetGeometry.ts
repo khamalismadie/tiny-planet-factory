@@ -678,7 +678,7 @@ function buildBush(variant = 0): AssetGeometry {
 
   // Cactus: one ribbed column, two raised arms, and small pale spines.
   const parts: Part[] = [
-    widen(cylinder(0.021, 0.026, 0.145, 8, 0x4f965b, [0, 0.0725, 0]), width),
+    widen(cylinder(0.021, 0.026, 0.165, 8, 0x4f965b, [0, 0.0825, 0]), width),
     widen(cylinder(0.015, 0.019, 0.072, 6, 0x43884f, [-0.037, 0.09, 0], undefined, -1.22), width),
     widen(cylinder(0.014, 0.018, 0.067, 6, 0x5aa267, [0.038, 0.105, 0.004], undefined, 1.18), width),
   ];
