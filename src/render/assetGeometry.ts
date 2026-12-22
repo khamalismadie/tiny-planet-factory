@@ -589,7 +589,7 @@ function buildTree(variant = 0): AssetGeometry {
       { y: 0.105, radius: 0.082, height: 0.115, color: colors.dark },
       { y: 0.165, radius: 0.068, height: 0.105, color: colors.dark },
       { y: 0.225, radius: 0.052, height: 0.09, color: colors.mid },
-      { y: 0.278, radius: 0.036, height: 0.075, color: colors.light },
+      { y: 0.275, radius: 0.036, height: 0.075, color: colors.light },
     ];
     for (const [index, tier] of tiers.entries()) {
       parts.push(widen(bevelCone(tier.radius, tier.height, 8, tier.color, [0, tier.y, 0]), width));
