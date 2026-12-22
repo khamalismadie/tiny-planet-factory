@@ -617,17 +617,83 @@ function buildTree(variant = 0): AssetGeometry {
 }
 
 function buildBush(variant = 0): AssetGeometry {
-  const colors = [
-    [PALETTE.leaf, PALETTE.leafLight, PALETTE.leafDark],
-    [PALETTE.lavender, PALETTE.lavenderLight, PALETTE.leafDark],
-    [PALETTE.moss, PALETTE.leafLight, PALETTE.leafDark],
-  ][variant] ?? [PALETTE.leaf, PALETTE.leafLight, PALETTE.leafDark];
-  const w = [1, 0.9, 0.82][variant] ?? 1;
-  return defineAsset([
-    widen(sphere(0.06, 9, 6, colors[0], [-0.035, 0.075, 0], [1, 1.25, 1]), w),
-    widen(sphere(0.065, 8, 5, colors[1], [0.035, 0.082, 0.015], [1, 1.31, 1]), w),
-    widen(sphere(0.05, 8, 5, colors[2], [0, 0.095, -0.035], [1, 1.3, 1]), w),
-  ], 0.004, { radius: 0.055, color: PALETTE.shadowCanopy });
+  const width = [1, 0.9, 0.82][variant] ?? 1;
+
+  if (variant === 0) {
+    // Fern: a low radial crown of long fronds with paired leaflets.
+    const parts: Part[] = [
+      widen(cylinder(0.009, 0.014, 0.035, 6, PALETTE.leafDark, [0, 0.018, 0]), width),
+    ];
+    for (let frond = 0; frond < 5; frond++) {
+      const angle = (frond / 5) * Math.PI * 2;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+      parts.push(widen(
+        cone(0.014, 0.13, 4, frond % 2 ? PALETTE.leafLight : PALETTE.leaf, [x * 0.018, 0.083, z * 0.018], [0.78, 1, 0.62], angle, x * 0.34),
+        width,
+      ));
+      for (let leaflet = 0; leaflet < 4; leaflet++) {
+        const t = leaflet / 3;
+        const y = 0.045 + t * 0.064;
+        const radius = 0.025 + t * 0.018;
+        for (const side of [-1, 1]) {
+          parts.push(widen(
+            cone(0.0055, 0.022, 3, leaflet % 2 ? PALETTE.leaf : PALETTE.leafLight,
+              [x * radius - z * side * 0.009, y, z * radius + x * side * 0.009],
+              [1.25, 0.72, 0.62], angle, side * 0.88),
+            width,
+          ));
+        }
+      }
+    }
+    return defineAsset(parts, 0.004, { radius: 0.055, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Lavender: upright stems with segmented purple flower spikes and low leaves.
+    const parts: Part[] = [];
+    for (let stem = 0; stem < 5; stem++) {
+      const angle = (stem / 5) * Math.PI * 2;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+      const lean = (stem % 2 ? 1 : -1) * 0.12;
+      parts.push(widen(
+        cylinder(0.0035, 0.005, 0.125, 4, PALETTE.leafDark, [x * 0.018, 0.062, z * 0.018], undefined, lean),
+        width,
+      ));
+      for (let cluster = 0; cluster < 3; cluster++) {
+        parts.push(widen(
+          cone(0.008, 0.026, 4, cluster % 2 ? PALETTE.lavenderLight : PALETTE.lavender,
+            [x * 0.018, 0.105 + cluster * 0.014, z * 0.018], [0.9, 1, 0.9], angle, lean),
+          width,
+        ));
+      }
+      parts.push(widen(
+        cone(0.009, 0.04, 4, PALETTE.leaf, [x * 0.02, 0.045, z * 0.02], [1.15, 0.8, 0.7], angle, -0.82),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
+  }
+
+  // Cactus: one ribbed column, two raised arms, and small pale spines.
+  const parts: Part[] = [
+    widen(cylinder(0.021, 0.026, 0.145, 8, 0x4f965b, [0, 0.0725, 0]), width),
+    widen(cylinder(0.015, 0.019, 0.072, 6, 0x43884f, [-0.037, 0.09, 0], undefined, -1.22), width),
+    widen(cylinder(0.014, 0.018, 0.067, 6, 0x5aa267, [0.038, 0.105, 0.004], undefined, 1.18), width),
+  ];
+  for (let spine = 0; spine < 8; spine++) {
+    const angle = (spine / 8) * Math.PI * 2;
+    const x = Math.cos(angle);
+    const z = Math.sin(angle);
+    for (const y of [0.035, 0.075]) {
+      parts.push(widen(
+        cone(0.0028, 0.014, 3, 0xe8dfc4, [x * 0.024, y, z * 0.024], undefined, angle, x * 0.45),
+        width,
+      ));
+    }
+  }
+  return defineAsset(parts, 0.004, { radius: 0.052, color: PALETTE.shadowCanopy });
 }
 
 function buildFlower(variant = 0): AssetGeometry {
