@@ -399,12 +399,72 @@ function buildGrass(variant = 0): AssetGeometry {
     [0xb5a24e, 0xd0bb63, 0x8f8a43],
     [0x5f9b74, 0x8fc09a, 0x487f63],
   ][variant] ?? [0x7fb44e, 0x9acb62, 0x6fa543];
-  const w = [1, 0.88, 1.04][variant] ?? 1;
-  return defineAsset([
-    widen(cone(0.012, 0.1, 4, colors[0], [-0.018, 0.05, 0], undefined, undefined, 0.22), w),
-    widen(cone(0.012, 0.11, 4, colors[1], [0.018, 0.055, 0.008], undefined, undefined, -0.2), w),
-    widen(cone(0.011, 0.09, 4, colors[2], [0, 0.045, -0.02], undefined, undefined, 0.12), w),
-  ], 0.004, { radius: 0.008, color: PALETTE.shadowCanopy });
+  const width = [1, 0.88, 1.04][variant] ?? 1;
+
+  if (variant === 0) {
+    // Meadow: a loose, multi-directional tuft of five soft blades.
+    const parts: Part[] = [];
+    const blades = [
+      { x: -0.025, z: 0, h: 0.1, lean: -0.28 },
+      { x: 0.022, z: 0.008, h: 0.11, lean: 0.24 },
+      { x: 0, z: -0.022, h: 0.095, lean: 0.08 },
+      { x: -0.008, z: 0.022, h: 0.085, lean: -0.42 },
+      { x: 0.03, z: -0.018, h: 0.09, lean: 0.36 },
+    ];
+    for (const [index, blade] of blades.entries()) {
+      parts.push(widen(
+        cone(0.012, blade.h, 4, colors[index % colors.length],
+          [blade.x, blade.h / 2, blade.z], [0.82, 1, 0.72], index * 1.2, blade.lean),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.008, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Golden grass: dry blades swept consistently by wind, with small seed heads.
+    const parts: Part[] = [];
+    const blades = [
+      { x: -0.026, z: 0, h: 0.105, lean: 0.72 },
+      { x: -0.008, z: 0.018, h: 0.09, lean: 0.58 },
+      { x: 0.014, z: -0.012, h: 0.11, lean: 0.82 },
+      { x: 0.03, z: 0.012, h: 0.08, lean: 0.66 },
+    ];
+    for (const [index, blade] of blades.entries()) {
+      parts.push(widen(
+        cone(0.011, blade.h, 4, colors[index % colors.length],
+          [blade.x, blade.h / 2, blade.z], [0.76, 1, 0.68], -0.35, blade.lean),
+        width,
+      ));
+      parts.push(widen(
+        cone(0.0055, 0.018, 3, 0xd7c16e,
+          [blade.x + 0.012, blade.h - 0.004, blade.z], undefined, -0.35, blade.lean),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.008, color: PALETTE.shadowSoil });
+  }
+
+  // Reed: three upright stalks with distinct seed heads, rather than short grass blades.
+  const parts: Part[] = [];
+  const stalks = [
+    { x: -0.024, z: 0, h: 0.1, lean: -0.08 },
+    { x: 0.006, z: 0.018, h: 0.11, lean: 0.04 },
+    { x: 0.027, z: -0.014, h: 0.095, lean: 0.12 },
+  ];
+  for (const [index, stalk] of stalks.entries()) {
+    parts.push(widen(
+      cylinder(0.0025, 0.0035, stalk.h, 4, colors[index % colors.length],
+        [stalk.x, stalk.h / 2, stalk.z], undefined, stalk.lean),
+      width,
+    ));
+    parts.push(widen(
+      cone(0.006, 0.02, 4, index === 1 ? PALETTE.sunflower : PALETTE.sunflowerLight,
+        [stalk.x, stalk.h - 0.004, stalk.z], [0.8, 1, 0.8], 0, stalk.lean),
+      width,
+    ));
+  }
+  return defineAsset(parts, 0.004, { radius: 0.009, color: PALETTE.shadowCanopy });
 }
 
 function buildSand(variant = 0): AssetGeometry {
