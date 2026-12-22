@@ -86,6 +86,10 @@ export function applyStaticTranslations(): void {
   if (qualityLabel) qualityLabel.textContent = t('quality');
   const planetLabel = document.querySelector<HTMLElement>('.menu-section-head > span');
   if (planetLabel) planetLabel.textContent = t('chooseWorld');
+  for (const tier of ['low', 'medium', 'high']) {
+    const button = document.querySelector<HTMLElement>('[data-quality="' + tier + '"]');
+    if (button) button.textContent = t(tier);
+  }
   const selector = document.getElementById('language-select') as HTMLSelectElement | null;
   if (selector) {
     selector.value = current;
