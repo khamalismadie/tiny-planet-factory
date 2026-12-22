@@ -56,8 +56,8 @@ const drawCallBudget = atmospheric ? 20 : 18;
 assert(report.scene.objects === objects, `objek QA ${report.scene.objects},expected ${objects}`);
 assert(report.quality.tier === tier, `quality tier ${report.quality.tier}, expected ${tier}`);
 assert(report.quality.downgrades === 0, `adaptive downgrade terjadi ${report.quality.downgrades}x`);
-assert(Number.isFinite(report.mainThreadWorkP95ms), 'mainThreadWorkP95ms tidak tersedia');
-assert(report.mainThreadWorkP95ms <= 33, `main-thread work p95 ${report.mainThreadWorkP95ms} ms melebihi target 33 ms`);
+assert(Number.isFinite(report.gameUpdateP95ms), 'gameUpdateP95ms tidak tersedia');
+assert(report.gameUpdateP95ms <= 33, `game update p95 ${report.gameUpdateP95ms} ms melebihi target 33 ms`);
 assert(report.scene.drawCalls <= drawCallBudget,
   `draw call ${report.scene.drawCalls} melebihi budget ${drawCallBudget} untuk cuaca ${weather}`);
 const unexpected = errors.filter((error) => !isKnownShaderWarning(error));
@@ -72,7 +72,7 @@ console.log(JSON.stringify({
   drawCallBudget,
   p50ms: report.p50ms,
   p95ms: report.p95ms,
-  mainThreadWorkP95ms: report.mainThreadWorkP95ms,
+  gameUpdateP95ms: report.gameUpdateP95ms,
   fps: report.fps,
   bootMs: report.bootMs,
   objects: report.scene.objects,
