@@ -13,6 +13,7 @@ for (const c of [
 ]) {
   const context = await browser.newContext({ viewport: c.viewport, deviceScaleFactor: 1, hasTouch: c.mobile, isMobile: c.mobile });
   const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('tpf.locale.v1', 'id'));
   const errors = [];
   const navigations = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -41,6 +42,19 @@ for (const c of [
   check(`${c.name}: menu buttons inside sheet`, menu.buttonsInside);
   check(`${c.name}: continue focused`, menu.focused === 'menu-continue');
   check(`${c.name}: body locked`, menu.bodyLocked);
+
+  const languageOptions = await page.locator('#language-select option').evaluateAll((options) => options.map((option) => option.value));
+  check(`${c.name}: four language options`, ['id', 'en', 'es', 'ja'].every((locale) => languageOptions.includes(locale)));
+  for (const [locale, expected] of [['en', 'Walk mode'], ['es', 'Modo paseo'], ['ja', 'ウォークモード'], ['id', 'Modus FPS']]) {
+    await page.selectOption('#language-select', locale);
+    const languageState = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      label: document.getElementById('walk-mode-btn')?.textContent ?? '',
+      saved: localStorage.getItem('tpf.locale.v1'),
+    }));
+    check(`${c.name}: ${locale} language label`, languageState.lang === locale && languageState.label === expected);
+    check(`${c.name}: ${locale} language persists`, languageState.saved === locale);
+  }
 
   const planets = await page.evaluate(() => ({
     count: document.querySelectorAll('.planet-chip').length,
