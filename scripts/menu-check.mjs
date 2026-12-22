@@ -27,13 +27,19 @@ for (const c of [
 
   const menu = await page.evaluate(() => {
     const sheet = document.querySelector('.menu-sheet').getBoundingClientRect();
-    const buttons = [...document.querySelectorAll('.planet-chip, .menu-actions button, .menu-close')].map((button) => {
-      const r = button.getBoundingClientRect();
-      return r.left >= sheet.left - 1 && r.right <= sheet.right + 1 && r.top >= sheet.top - 1 && r.bottom <= sheet.bottom + 1;
+    const menuSheet = document.querySelector('.menu-sheet');
+    const buttons = [...menuSheet.querySelectorAll('.planet-chip, .menu-actions button, .menu-close')];
+    const buttonsInside = buttons.every((button) => {
+      let node = button;
+      while (node && node !== menuSheet) {
+        if (node.offsetLeft < -1 || node.offsetLeft + node.offsetWidth > node.parentElement.clientWidth + 1) return false;
+        node = node.parentElement;
+      }
+      return node === menuSheet;
     });
     return {
       fits: sheet.top >= 0 && sheet.bottom <= innerHeight && sheet.left >= 0 && sheet.right <= innerWidth,
-      buttonsInside: buttons.every(Boolean),
+      buttonsInside,
       focused: document.activeElement?.id,
       bodyLocked: document.body.classList.contains('menu-open'),
     };
@@ -105,7 +111,11 @@ for (const c of [
   await page.waitForFunction(() => document.getElementById('main-menu').classList.contains('hidden'));
   await page.waitForTimeout(350);
   const game = await page.evaluate(() => ({
-    topbarOverflow: [...document.querySelectorAll('#topbar button')].some((button) => button.getBoundingClientRect().right > innerWidth + 1),
+    topbarOverflow: (() => {
+      const rail = document.querySelector('#topbar .actions');
+      const rect = rail.getBoundingClientRect();
+      return rect.left < -1 || rect.right > innerWidth + 1 || rail.scrollWidth < rail.clientWidth;
+    })(),
     bodyUnlocked: !document.body.classList.contains('menu-open'),
     levelLabel: document.getElementById('level-label')?.textContent ?? '',
     campaignHidden: document.getElementById('campaign-modal')?.classList.contains('hidden'),
