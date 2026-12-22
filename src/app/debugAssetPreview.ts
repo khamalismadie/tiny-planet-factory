@@ -39,7 +39,7 @@ export function createDebugAssetPreviewHooks(options: {
       options.getState().fauna.agents = [{
         id: 'qa-asset-preview',
         species: id,
-        dir: [0, 0.9, 0.4],
+        dir: [0, 0.75, 0.66],
         energy: 100,
         age: 0,
         cooldown: 0,
