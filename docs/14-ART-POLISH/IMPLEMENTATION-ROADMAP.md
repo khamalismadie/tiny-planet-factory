@@ -16,12 +16,12 @@
 | P0-02 | Run existing build and tests | Baseline QA log | All current gates reported |
 | P0-03 | Capture existing deterministic composition | Baseline screenshot + metrics | Same seed reproducible |
 | P0-04 | Capture nine planet overviews | Planet contact sheet | All planet IDs represented |
-| P0-05 | Inspect all 49 variants | Asset evidence + inventory | Every variant has status |
+| P0-05 | Inspect all 51 selectable variants | Asset evidence + inventory | Every variant has status |
 | P0-06 | Inspect vegetation at 390px and close-up | Vegetation scorecard | 12 variants reviewed |
 | P0-07 | Rank visual issues | Issue log | P0/P1 items evidence-backed |
 | P0-08 | Approve Phase 1 scope | Audit sign-off | No speculative defect in scope |
 
-### Current tooling status\n\n- [x] Added `scripts/capture-art-baseline.mjs` and `npm run capture:art-baseline`.\n- [x] Automated nine-planet overview capture at desktop and mobile viewports, with active variant labels and renderer metrics in a JSON manifest.\n- [ ] Execute the capture against a local preview and inspect the resulting images.\n- [ ] Complete isolated gallery coverage for all 49 selectable variants; overview captures do not satisfy this gate.\n- [ ] Run and record the baseline build/test suite.\n\n### Baseline commands
+### Current tooling status\n\n- [x] Added `scripts/capture-art-baseline.mjs` and `npm run capture:art-baseline`.\n- [x] Automated nine-planet overview capture at desktop and mobile viewports, with active variant labels and renderer metrics in a JSON manifest.\n- [ ] Execute the capture against a local preview and inspect the resulting images.\n- [ ] Complete isolated gallery coverage for all 51 selectable variants; overview captures do not satisfy this gate.\n- [ ] Run and record the baseline build/test suite.\n\n### Baseline commands
 
 ```bash
 npm ci
