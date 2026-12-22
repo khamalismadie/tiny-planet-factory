@@ -700,8 +700,7 @@ export class Game {
         },
         setCameraDistance: (distance: number) => {
           const orbit = this.scene.orbit as unknown as { minDistance: number; distance: number };
-          orbit.minDistance = 1.45;
-          orbit.distance = Math.max(1.45, Math.min(9, distance));
+          orbit.minDistance = Math.max(1.45, Math.min(9, distance));
         },
         metrics: () => this.metrics(),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
