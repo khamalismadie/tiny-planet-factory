@@ -1,6 +1,6 @@
 # Phase 0 — Visual Baseline & Audit
 
-Status: **Automated overview captures available; human visual audit and isolated gallery pending**
+Status: **Automated overview and 51-slot gallery captured; human scorecard and multi-angle review pending**
 
 ## Objective
 
@@ -89,15 +89,16 @@ If the current capture API cannot set a view or planet deterministically, docume
 ### B. Asset gallery
 
 Run `npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery` against the local preview. The runner searches deterministic planet/seed combinations to expose every selectable slot, then captures one isolated asset at a time against the planet background, with:
-- front, side, and 3/4 view;
-- same apparent asset height in frame;
+- one isolated desktop angle per variant;
+- 12 additional mobile close-ups for vegetation;
 - contact plane visible;
+- manual front/side/3-4 review remains a human audit task;
 - asset type, variant label, seed, and planet recorded.
 
 Coverage required:
 - 13 prop types: grass, sand, rock, hill, mountain, ocean, lake, tree, bush, flower, deer, fox, bird.
 - Five wildlife guilds: deer, fox, bird, fish, insect.
-- All 49 selectable variants, not just builder index zero.
+- All 51 selectable variants, not just builder index zero.
 
 If the current gallery does not expose all variants or angles, record that as an audit-tooling gap. Phase 0 may add a small debug-only capture harness in a later approved task; do not add production UI solely for screenshots.
 
@@ -171,12 +172,13 @@ Do not commit generated screenshots unless they are intentionally curated review
 
 ## Phase 0 exit criteria
 
-- [ ] All nine planet overview captures exist or have a documented tooling limitation.
-- [ ] All 51 selectable variants have an inventory row and visual status.
+- [x] All nine planet overview captures exist.
+- [x] All 51 selectable variants have an inventory row and a generated screenshot; visual scoring remains pending.
 - [ ] At least front/side/3-4 evidence exists for each vegetation variant.
 - [ ] Desktop and mobile readability are reviewed.
 - [ ] Each P0/P1 issue has evidence and a concrete proposed fix.
-- [ ] Baseline build and test results are recorded.
+- [x] Deterministic build and CI test results are recorded.
+- [ ] Strict performance gate is recorded on representative hardware.
 - [ ] No visual defect is described as confirmed without evidence.
 - [ ] Phase 1 scope is limited to evidence-backed vegetation improvements.
 
