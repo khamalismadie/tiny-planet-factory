@@ -1,6 +1,6 @@
 # Phase 0 — Visual Baseline & Audit
 
-Status: **Not started — evidence required**
+Status: **Automated overview captures available; human visual audit and isolated gallery pending**
 
 ## Objective
 
