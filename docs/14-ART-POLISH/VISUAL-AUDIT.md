@@ -71,7 +71,7 @@ If the current capture API cannot set a view or planet deterministically, docume
 
 ### B. Asset gallery
 
-Use the existing gallery/variant resolver where possible. Capture one isolated asset at a time against a neutral background, with:
+Run `npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery` against the local preview. The runner searches deterministic planet/seed combinations to expose every selectable slot, then captures one isolated asset at a time against the planet background, with:
 - front, side, and 3/4 view;
 - same apparent asset height in frame;
 - contact plane visible;
