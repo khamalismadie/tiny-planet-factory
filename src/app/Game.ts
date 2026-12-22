@@ -636,9 +636,9 @@ export class Game {
         this.telemetry.record('session_start', bootData);
         this.telemetry.record('objective_shown', this.telemetryContext());
       }
-      const mainThreadWorkMs = performance.now() - frameWorkStart;
+      const gameUpdateMs = performance.now() - frameWorkStart;
       this.perf.add(ticker.deltaMS);
-      this.qa?.add(ticker.deltaMS, mainThreadWorkMs);
+      this.qa?.add(ticker.deltaMS, gameUpdateMs);
       const qaReport = this.qa?.tick(performance.now());
       if (qaReport) this.finishQa(qaReport);
       this.frameCount++;
