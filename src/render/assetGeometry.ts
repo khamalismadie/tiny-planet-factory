@@ -664,7 +664,7 @@ function buildBush(variant = 0): AssetGeometry {
       for (let cluster = 0; cluster < 3; cluster++) {
         parts.push(widen(
           cone(0.008, 0.026, 4, cluster % 2 ? PALETTE.lavenderLight : PALETTE.lavender,
-            [x * 0.018, 0.105 + cluster * 0.014, z * 0.018], [0.9, 1, 0.9], angle, lean),
+            [x * 0.018, 0.105 + cluster * 0.023, z * 0.018], [0.9, 1, 0.9], angle, lean),
           width,
         ));
       }
