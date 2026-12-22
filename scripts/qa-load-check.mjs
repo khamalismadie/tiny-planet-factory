@@ -12,7 +12,7 @@ function assert(condition, message) {
   if (!condition) throw new Error(`FAIL: ${message}`);
 }
 
-const browser = await chromium.launch({ headless: true, args: [] });
+const browser = await chromium.launch({ headless: true, args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
 const context = await browser.newContext({
   viewport: { width: 360, height: 678 },
   deviceScaleFactor: 3,
