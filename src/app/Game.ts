@@ -1,4 +1,5 @@
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
+import { mountLanguagePicker } from '../i18n';
 import { advancedSnapshot } from '../sim/advanced';
 import { ensureEventState } from '../content/missions';
 import { OBJECT_DEFS, OBJECT_ORDER, UNLOCK_LEVEL } from '../content/objects';
@@ -148,6 +149,7 @@ export class Game {
     this.buildScene();
     this.buildHud();
     this.buildMenu();
+    mountLanguagePicker();
     this.setupCampaignPanel(params.has('campaign'));
     this.setupEcopediaPanel();
     this.buildInput();
