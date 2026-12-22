@@ -32,7 +32,7 @@ export interface MainMenuCallbacks {
 }
 
 const TIERS: QualityTier[] = ['low', 'medium', 'high'];
-const localeObjects = (): string => t('language') === 'Language' ? 'objects' : 'objek';
+const localeObjects = (): string => t('objects');
 
 export class MainMenu {
   private readonly root = document.getElementById('main-menu')!;
@@ -101,7 +101,7 @@ export class MainMenu {
     this.continueButton.querySelector('.menu-action-title')!.textContent = info.hasSave ? t('continue') : t('start');
     this.saveNote.textContent = info.hasSave
       ? `${info.planetName} · ${info.stageLabel} · ${info.objects} ${localeObjects()} · tick ${info.tick}`
-      : (t('noSave') || (t('language') === 'Language' ? 'No saved planet on this device.' : 'Belum ada planet tersimpan di perangkat ini.'));
+      : t('noSave');
     this.renderPlanets(info.planets);
     this.setQuality(info.quality);
   }
