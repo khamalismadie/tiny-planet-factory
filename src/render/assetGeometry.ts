@@ -779,7 +779,7 @@ function buildFlower(variant = 0): AssetGeometry {
         width,
       ));
     }
-    parts.push(widen(sphere(0.02, 6, 3, colors.pollen, [0, 0.132, 0]), width));
+    parts.push(widen(sphere(0.02, 6, 3, colors.pollen, [0, 0.129, 0]), width));
     return defineAsset(parts, 0.004, { radius: 0.024, color: PALETTE.shadowSoil });
   }
 
