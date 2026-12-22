@@ -71,6 +71,7 @@ console.log(JSON.stringify({
   drawCallBudget,
   p50ms: report.p50ms,
   p95ms: report.p95ms,
+  mainThreadWorkP95ms: report.mainThreadWorkP95ms,
   fps: report.fps,
   bootMs: report.bootMs,
   objects: report.scene.objects,
