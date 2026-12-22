@@ -566,14 +566,57 @@ function buildTree(variant = 0): AssetGeometry {
     { trunk: PALETTE.bark, dark: PALETTE.leafPine, mid: PALETTE.leafDark, light: PALETTE.leafPine },
     { trunk: 0x7a5a45, dark: PALETTE.leafSakura, mid: PALETTE.leafSakuraLight, light: PALETTE.petalLight },
   ][variant] ?? { trunk: PALETTE.bark, dark: PALETTE.leafDark, mid: PALETTE.leaf, light: PALETTE.leafLight };
-  const w = [1, 0.86, 1.05][variant] ?? 1;
+  const width = [1, 0.86, 1.05][variant] ?? 1;
+
+  if (variant === 0) {
+    // Oak: broad, irregular deciduous crown supported by visible lateral branches.
+    return defineAsset([
+      widen(cylinder(0.012, 0.019, 0.16, 8, colors.trunk, [0, 0.08, 0]), width),
+      widen(cylinder(0.006, 0.009, 0.078, 6, colors.trunk, [-0.028, 0.145, 0], undefined, -0.72), width),
+      widen(cylinder(0.006, 0.009, 0.074, 6, colors.trunk, [0.028, 0.15, 0.006], undefined, 0.7), width),
+      widen(cylinder(0.005, 0.008, 0.064, 6, colors.trunk, [0, 0.17, -0.018], undefined, 0.16), width),
+      widen(sphere(0.064, 6, 4, colors.dark, [0, 0.205, 0], [1.12, 1, 1]), width),
+      widen(sphere(0.055, 6, 4, colors.mid, [-0.048, 0.18, 0.012], [1, 1.05, 1]), width),
+      widen(sphere(0.057, 6, 4, colors.mid, [0.047, 0.183, -0.008], [1, 1.04, 1]), width),
+      widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.238, 0.012], [1.05, 0.92, 1]), width),
+    ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Pine: a clear leader with four staggered whorls rather than a generic stacked crown.
+    const parts: Part[] = [
+      widen(cylinder(0.008, 0.014, 0.29, 8, colors.trunk, [0, 0.145, 0]), width),
+    ];
+    const tiers = [
+      { y: 0.105, radius: 0.082, height: 0.115, color: colors.dark },
+      { y: 0.165, radius: 0.068, height: 0.105, color: colors.dark },
+      { y: 0.225, radius: 0.052, height: 0.09, color: colors.mid },
+      { y: 0.278, radius: 0.036, height: 0.075, color: colors.light },
+    ];
+    for (const [index, tier] of tiers.entries()) {
+      parts.push(widen(bevelCone(tier.radius, tier.height, 8, tier.color, [0, tier.y, 0]), width));
+      if (index < 3) {
+        const branchY = tier.y + 0.025;
+        const branchLength = tier.radius * 1.35;
+        parts.push(
+          widen(cylinder(0.004, 0.006, branchLength, 6, colors.trunk, [-tier.radius * 0.12, branchY, 0], undefined, -1.08), width),
+          widen(cylinder(0.004, 0.006, branchLength, 6, colors.trunk, [tier.radius * 0.12, branchY + 0.006, 0], undefined, 1.08), width),
+        );
+      }
+    }
+    return defineAsset(parts, 0.004, { radius: 0.048, color: PALETTE.shadowCanopy });
+  }
+
+  // Sakura: open branch structure with separate blossom clusters, not a conical evergreen crown.
   return defineAsset([
-    widen(cylinder(0.016, 0.022, 0.114, 8, colors.trunk, [0, 0.057, 0]), w),
-    widen(cylinder(0.008, 0.011, 0.052, 6, colors.trunk, [-0.032, 0.108, 0], undefined, 0.6), w),
-    widen(cylinder(0.008, 0.011, 0.052, 6, colors.trunk, [0.032, 0.114, 0.008], undefined, -0.6), w),
-    widen(bevelCone(0.08, 0.152, 8, colors.dark, [0, 0.12, 0]), w),
-    widen(bevelCone(0.065, 0.139, 8, colors.mid, [0, 0.183, 0], undefined, 0.24), w),
-    widen(bevelCone(0.048, 0.12, 7, colors.light, [0, 0.24, 0], undefined, -0.31), w),
+    widen(cylinder(0.011, 0.017, 0.17, 8, colors.trunk, [0, 0.085, 0]), width),
+    widen(cylinder(0.006, 0.008, 0.085, 6, colors.trunk, [-0.025, 0.15, 0], undefined, -0.7), width),
+    widen(cylinder(0.006, 0.008, 0.082, 6, colors.trunk, [0.026, 0.158, 0.004], undefined, 0.72), width),
+    widen(cylinder(0.005, 0.007, 0.07, 6, colors.trunk, [0.004, 0.18, -0.02], undefined, 0.12), width),
+    widen(sphere(0.046, 6, 4, colors.dark, [-0.055, 0.19, 0.008], [1.08, 0.92, 1]), width),
+    widen(sphere(0.049, 6, 4, colors.mid, [0.052, 0.2, 0.012], [1.1, 0.96, 1]), width),
+    widen(sphere(0.043, 6, 4, colors.light, [0.004, 0.25, -0.012], [1.05, 0.94, 1]), width),
+    widen(sphere(0.038, 6, 4, colors.mid, [-0.008, 0.16, -0.045], [1, 0.95, 1]), width),
   ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
 }
 
