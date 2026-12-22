@@ -60,26 +60,19 @@ try {
   target.searchParams.set('planet', 'terra');
   target.searchParams.set('seed', '1');
   await page.goto(target.toString(), { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function' && typeof window.__game.previewSpecies === 'function', { timeout: 30_000 });
+  await page.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function', { timeout: 30_000 });
 
-  const candidates = await page.evaluate(({ planets, catalog, expected }) => {
+  const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
-    search:
-    for (const planet of planets) {
-      for (let seed = 1; seed <= 32; seed++) {
-        window.__game.setPlanet(planet, seed);
-        const variants = window.__game.variants();
-        for (const item of catalog) {
-          const indices = item.family === 'prop' ? variants.indices.props : variants.indices.species;
-          const index = indices[item.type];
-          const key = `${item.family}:${item.type}:${index}`;
-          if (!(key in found)) found[key] = { planet, seed };
-        }
-        if (Object.keys(found).length >= expected) break search;
+    for (const item of catalog) {
+      for (let index = 0; index < item.labels.length; index++) {
+        const key = `${item.family}:${item.type}:${index}`;
+        const match = window.__game.findVariantSeed(item.family, item.type, index);
+        if (match) found[key] = match;
       }
     }
     return found;
-  }, { planets, catalog, expected });
+  }, { catalog });
 
   if (Object.keys(candidates).length !== expected) {
     throw new Error(`Variant resolver exposed ${Object.keys(candidates).length}/${expected} selectable slots to the gallery`);
