@@ -1,4 +1,4 @@
-export type Locale = 'id' | 'en';
+export type Locale = 'id' | 'en' | 'es' | 'ja';
 
 const dictionaries = {
   id: {
@@ -45,14 +45,57 @@ const dictionaries = {
     selectLanguage: 'Select language',
     languageChanged: 'Language updated.',
   },
+  es: {
+    language: 'Idioma', objects: 'objetos', noSave: 'No hay planetas guardados en este dispositivo.', menu: 'Menú', guide: 'Guía', walk: 'Modo paseo', gallery: 'Galería',
+    pause: 'Pausar', resume: 'Continuar', telemetry: 'Telemetría', dna: 'ADN del planeta', newPlanet: 'Nuevo',
+    categories: 'Categorías', ecosystem: 'Ecosistema', campaign: 'Campaña planetaria',
+    optionalEvents: 'Eventos opcionales', weather: 'Clima', intensity: 'Intensidad',
+    mission: 'Misión', completed: 'Misión completada', locked: 'Bloqueado',
+    stage: 'Etapa', level: 'Nivel', quality: 'Calidad gráfica', low: 'Baja',
+    medium: 'Media', high: 'Alta', chooseWorld: 'Elige un mundo',
+    continue: 'Continuar', start: 'Empezar a construir', newWorld: 'Nuevo planeta',
+    openDna: 'Abrir ADN del planeta', compendium: 'Ecopedía', howTo: 'Cómo jugar',
+    backToPlanet: 'Volver al planeta', surface: 'Terreno', terrain: 'Terreno', geography: 'Relieve',
+    water: 'Agua', vegetation: 'Vegetación', wildlife: 'Fauna', temperature: 'Temperatura',
+    humidity: 'Humedad', oxygen: 'Oxígeno', fertility: 'Fertilidad', biodiversity: 'Biodiversidad',
+    energy: 'Energía', stability: 'Estabilidad', grass: 'Hierba', sand: 'Arena', rock: 'Roca',
+    hill: 'Colina', mountain: 'Montaña', ocean: 'Océano', lake: 'Lago', tree: 'Árbol',
+    bush: 'Arbusto', flower: 'Flor', deer: 'Ciervo', fox: 'Zorro', bird: 'Ave',
+    hint: 'Arrastra: girar · Desplazar/pellizcar: zoom · Toca la superficie: colocar objeto · Mantén pulsado: información',
+    menuDescription: 'Construye un pequeño mundo. Equilibra el agua, el oxígeno y la fauna para que su ecosistema prospere.',
+    selectLanguage: 'Seleccionar idioma', languageChanged: 'Idioma actualizado.',
+  },
+  ja: {
+    language: '言語', objects: '個', noSave: 'この端末には保存された惑星がありません。', menu: 'メニュー', guide: 'ガイド', walk: 'ウォークモード', gallery: 'ギャラリー',
+    pause: '一時停止', resume: '再開', telemetry: 'テレメトリー', dna: '惑星DNA', newPlanet: '新規',
+    categories: 'カテゴリー', ecosystem: '生態系', campaign: '惑星キャンペーン',
+    optionalEvents: 'オプションイベント', weather: '天気', intensity: '強度',
+    mission: 'ミッション', completed: 'ミッション完了', locked: 'ロック中',
+    stage: 'ステージ', level: 'レベル', quality: '画質', low: '低', medium: '中', high: '高',
+    chooseWorld: '世界を選択', continue: '続ける', start: '建設を始める', newWorld: '新しい惑星',
+    openDna: '惑星DNAを開く', compendium: 'エコペディア', howTo: '遊び方',
+    backToPlanet: '惑星に戻る', surface: '地形', terrain: '地形', geography: '地形',
+    water: '水', vegetation: '植物', wildlife: '野生動物', temperature: '気温',
+    humidity: '湿度', oxygen: '酸素', fertility: '肥沃度', biodiversity: '生物多様性',
+    energy: 'エネルギー', stability: '安定性', grass: '草', sand: '砂', rock: '岩',
+    hill: '丘', mountain: '山', ocean: '海', lake: '湖', tree: '木', bush: '茂み',
+    flower: '花', deer: 'シカ', fox: 'キツネ', bird: '鳥',
+    hint: 'ドラッグ：回転 · スクロール／ピンチ：ズーム · 地表をタップ：配置 · 長押し：情報',
+    menuDescription: '小さな世界を作りましょう。水、酸素、生き物のバランスを整え、生態系を育てます。',
+    selectLanguage: '言語を選択', languageChanged: '言語を更新しました。',
+  },
 } satisfies Record<Locale, Record<string, string>>;
 
 const STORAGE_KEY = 'tpf.locale.v1';
 let current: Locale = (() => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'id') return saved;
-    return navigator.language.toLowerCase().startsWith('en') ? 'en' : 'id';
+    if (saved === 'en' || saved === 'id' || saved === 'es' || saved === 'ja') return saved;
+    const preferred = navigator.language.toLowerCase();
+    if (preferred.startsWith('en')) return 'en';
+    if (preferred.startsWith('es')) return 'es';
+    if (preferred.startsWith('ja')) return 'ja';
+    return 'id';
   } catch { return 'id'; }
 })();
 
@@ -113,7 +156,7 @@ export function mountLanguagePicker(): void {
   label.textContent = t('language');
   const select = document.createElement('select');
   select.id = 'language-select';
-  select.innerHTML = '<option value="id">Bahasa Indonesia</option><option value="en">English</option>';
+  select.innerHTML = '<option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="es">Español</option><option value="ja">日本語</option>';
   select.value = current;
   select.addEventListener('change', () => setLocale(select.value as Locale));
   label.appendChild(select);
