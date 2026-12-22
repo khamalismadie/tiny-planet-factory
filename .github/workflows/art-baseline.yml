@@ -6,6 +6,7 @@ on:
       - "src/render/**"
       - "src/app/**"
       - "scripts/capture-art-baseline.mjs"
+      - "scripts/capture-asset-gallery.mjs"
       - ".github/workflows/art-baseline.yml"
       - "package.json"
       - "package-lock.json"
@@ -42,10 +43,12 @@ jobs:
           exit 1
       - name: Capture nine-planet baseline
         run: npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
-      - name: Upload baseline screenshots and manifest
+      - name: Capture isolated selectable asset gallery
+        run: npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
+      - name: Upload baseline and isolated asset gallery
         uses: actions/upload-artifact@v4
         with:
           name: tiny-planet-factory-art-baseline
-          path: qa-evidence/visual-polish/baseline/
+          path: qa-evidence/visual-polish/
           if-no-files-found: error
           retention-days: 14
