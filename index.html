@@ -402,6 +402,61 @@
         button { transition: none; }
         button:active:not(:disabled) { transform: none; }
       }
+      /* Phase 1 mobile pass: keep controls reachable and prevent HUD collisions. */
+      @media (max-width: 820px) {
+        #topbar .actions {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow-x: auto;
+          overflow-y: hidden;
+          justify-content: flex-start;
+          scrollbar-width: none;
+          overscroll-behavior-x: contain;
+        }
+        #topbar .actions::-webkit-scrollbar, #categories::-webkit-scrollbar { display: none; }
+        #topbar .actions button { flex: 0 0 auto; }
+        #build-panel {
+          height: 82px;
+          max-height: 82px;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+        #categories {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: max-content;
+          min-width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
+          overscroll-behavior-x: contain;
+        }
+        #build-panel .category {
+          display: flex;
+          align-items: center;
+          flex: 0 0 auto;
+          gap: 6px;
+          margin: 0;
+        }
+        #build-panel .category .items { flex-wrap: nowrap; gap: 5px; }
+        #build-panel .category button { flex: 0 0 auto; min-height: 44px; }
+      }
+      @media (max-height: 500px) and (max-width: 820px) {
+        #build-panel { top: 66px; height: 74px; max-height: 74px; }
+        #stats-panel { top: 150px; bottom: 76px; }
+        #objective-strip {
+          left: 10px;
+          right: auto;
+          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+          transform: none;
+          width: min(62vw, 520px);
+          min-height: 44px;
+          align-items: flex-start;
+        }
+        #objective-strip .objective-mission { display: none; }
+        #inventory { left: 10px; right: 10px; max-width: none; }
+      }
     </style>
   </head>
   <body>
