@@ -51,6 +51,31 @@ try {
       await page.waitForFunction(() => !!window.__game, { timeout: 30_000 });
       await page.waitForTimeout(900);
 
+      const sceneSetup = await page.evaluate(() => {
+        const placements = [
+          ['tree', [-0.56, 0.12, 0.82]],
+          ['bush', [-0.22, -0.48, 0.85]],
+          ['flower', [0.22, 0.48, 0.85]],
+          ['grass', [0.58, -0.18, 0.79]],
+          ['rock', [0.72, 0.34, 0.61]],
+          ['hill', [-0.72, -0.28, 0.63]],
+          ['mountain', [-0.08, -0.72, 0.69]],
+          ['ocean', [0.12, -0.22, 0.97]],
+          ['lake', [-0.38, 0.62, 0.69]],
+          ['deer', [0.42, 0.12, 0.90]],
+          ['fox', [-0.42, 0.22, 0.88]],
+          ['bird', [0.38, -0.58, 0.72]],
+          ['sand', [0.76, -0.12, 0.63]],
+        ];
+        for (const [type, direction] of placements) window.__game.place(type, direction);
+        const state = window.__game.state();
+        return {
+          requestedObjects: placements.length,
+          placedObjects: state.objects.length,
+          types: state.objects.map((object) => object.type),
+        };
+      });
+      await page.waitForTimeout(350);
       const diagnostics = await page.evaluate(() => ({
         variants: typeof window.__game.variants === 'function' ? window.__game.variants() : null,
         metrics: typeof window.__game.metrics === 'function' ? window.__game.metrics() : null,
@@ -58,6 +83,9 @@ try {
       }));
       if (!diagnostics.variants || !diagnostics.metrics) {
         throw new Error(`Debug diagnostics unavailable for ${planet}/${viewport.name}`);
+      }
+      if (sceneSetup.placedObjects < 9) {
+        throw new Error(`Only ${sceneSetup.placedObjects}/${sceneSetup.requestedObjects} baseline objects placed for ${planet}`);
       }
       const file = join(outputDir, `${planet}-${viewport.name}-seed-${seed}.png`);
       await page.screenshot({ path: file });
@@ -67,6 +95,7 @@ try {
         height: viewport.height,
         deviceScaleFactor: viewport.deviceScaleFactor,
         screenshot: file,
+        sceneSetup,
         pageErrors,
       });
       if (viewport.name === 'desktop') {
