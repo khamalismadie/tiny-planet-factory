@@ -1,4 +1,5 @@
 import { QUALITY, type QualityTier } from '../app/quality';
+import { t } from '../i18n';
 
 export interface PlanetChoice {
   id: string;
@@ -31,6 +32,7 @@ export interface MainMenuCallbacks {
 }
 
 const TIERS: QualityTier[] = ['low', 'medium', 'high'];
+const localeObjects = (): string => t('language') === 'Language' ? 'objects' : 'objek';
 
 export class MainMenu {
   private readonly root = document.getElementById('main-menu')!;
@@ -46,6 +48,7 @@ export class MainMenu {
   private readonly ecopediaModal = document.getElementById('ecopedia-modal')!;
   private readonly ecopediaClose = document.getElementById('ecopedia-close') as HTMLButtonElement;
   private readonly ecopediaButton = document.getElementById('menu-ecopedia') as HTMLButtonElement;
+  private lastInfo: MainMenuInfo | null = null;
   private readonly qualityButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-quality]'),
   );
@@ -69,6 +72,7 @@ export class MainMenu {
     this.ecopediaModal.addEventListener('click', (event) => {
       if (event.target === this.ecopediaModal) this.closeEcopedia();
     });
+    window.addEventListener('tpf:localechange', () => { if (this.lastInfo) this.update(this.lastInfo); });
     for (const button of this.qualityButtons) {
       button.addEventListener('click', () => this.callbacks.onQuality(button.dataset.quality as QualityTier));
     }
@@ -93,10 +97,11 @@ export class MainMenu {
   }
 
   update(info: MainMenuInfo): void {
-    this.continueButton.querySelector('.menu-action-title')!.textContent = info.hasSave ? 'Lanjutkan' : 'Mulai merakit';
+    this.lastInfo = info;
+    this.continueButton.querySelector('.menu-action-title')!.textContent = info.hasSave ? t('continue') : t('start');
     this.saveNote.textContent = info.hasSave
-      ? `${info.planetName} · ${info.stageLabel} · ${info.objects} objek · tick ${info.tick}`
-      : 'Belum ada planet tersimpan di perangkat ini.';
+      ? `${info.planetName} · ${info.stageLabel} · ${info.objects} ${localeObjects()} · tick ${info.tick}`
+      : (t('noSave') || (t('language') === 'Language' ? 'No saved planet on this device.' : 'Belum ada planet tersimpan di perangkat ini.'));
     this.renderPlanets(info.planets);
     this.setQuality(info.quality);
   }
@@ -110,13 +115,13 @@ export class MainMenu {
   }
 
   setQuality(tier: QualityTier): void {
-    this.qualityNote.textContent = QUALITY[tier].label;
+    this.qualityNote.textContent = t(tier);
     for (const button of this.qualityButtons) {
       const active = button.dataset.quality === tier;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    if (!TIERS.includes(tier)) this.qualityNote.textContent = QUALITY.medium.label;
+    if (!TIERS.includes(tier)) this.qualityNote.textContent = t('medium');
   }
 
   private renderPlanets(planets: PlanetChoice[]): void {
