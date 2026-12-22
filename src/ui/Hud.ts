@@ -275,16 +275,16 @@ export class Hud {
     const extinctLabels = (fauna?.extinct ?? []).map((id) => SPECIES_DEFS[id].label).join(', ');
     this.ecosystem.innerHTML =
       `<strong>${t('ecosystem')}</strong><br>` +
-      `Vegetasi ${Math.round(eco.vegetation)} · Satwa ${Math.round(eco.wildlife)}<br>` +
-      `Populasi ${eco.population} · Kesehatan ${eco.health}<br>` +
-      `Fauna ${fauna?.agents.length ?? 0} agen · ${fauna?.discovered.length ?? 0} spesies ditemukan` +
-      (extinctLabels ? `<br>Punah: ${extinctLabels}` : '');
+      `${t('vegetation')} ${Math.round(eco.vegetation)} · ${t('wildlife')} ${Math.round(eco.wildlife)}<br>` +
+      `${t('population')} ${eco.population} · ${t('health')} ${eco.health}<br>` +
+      `${t('fauna')} ${fauna?.agents.length ?? 0} ${t('agents')} · ${fauna?.discovered.length ?? 0} ${t('speciesFound')}` +
+      (extinctLabels ? `<br>${t('extinct')}: ${extinctLabels}` : '');
     this.renderEcoDetail(planet);
 
     const weather = WEATHER_DEFS[planet.weather.type];
     this.weatherRoot.innerHTML =
-      `<strong>${t('weather')}: ${weather.label}</strong><br>` +
-      `${t('intensity')} ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} ticks remaining`;
+      `<strong>${t('weather')}: ${t(weather.type)}</strong><br>` +
+      `${t('intensity')} ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} ${t('ticksRemaining')}`;
 
     if (!planet.events) planet.events = {};
     this.eventsRoot.innerHTML =
@@ -321,7 +321,7 @@ export class Hud {
       const type = button.dataset.type as ObjectType;
       const locked = !planet.progression.unlockedObjects.includes(type);
       button.disabled = locked;
-      button.title = locked ? `Terbuka di level ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
+      button.title = locked ? `${t('unlockedAt')} ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
       button.classList.toggle('active', !locked && selected === type);
     }
     for (const button of this.objectList.querySelectorAll<HTMLButtonElement>('[data-object]')) {
@@ -378,7 +378,7 @@ export class Hud {
           })
       : [];
     const effectText = [...parts, ...eco].join(' · ');
-    return effectText ? `${def.label} · efek/tick: ${effectText}` : def.label;
+    return effectText ? `${t(type)} · ${t('effectsPerTick')}: ${effectText}` : t(type);
   }
 
   private renderEcoDetail(planet: PlanetState): void {
