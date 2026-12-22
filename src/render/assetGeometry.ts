@@ -438,7 +438,7 @@ function buildGrass(variant = 0): AssetGeometry {
       ));
       parts.push(widen(
         cone(0.0055, 0.018, 3, 0xd7c16e,
-          [blade.x + 0.012, blade.h - 0.004, blade.z], undefined, -0.35, blade.lean),
+          [blade.x + 0.012, blade.h - 0.01, blade.z], undefined, -0.35, blade.lean),
         width,
       ));
     }
@@ -454,13 +454,13 @@ function buildGrass(variant = 0): AssetGeometry {
   ];
   for (const [index, stalk] of stalks.entries()) {
     parts.push(widen(
-      cylinder(0.0025, 0.0035, stalk.h, 4, colors[index % colors.length],
+      cylinder(0.0025, 0.0035, stalk.h, 3, colors[index % colors.length],
         [stalk.x, stalk.h / 2, stalk.z], undefined, stalk.lean),
       width,
     ));
     parts.push(widen(
       cone(0.006, 0.02, 4, index === 1 ? PALETTE.sunflower : PALETTE.sunflowerLight,
-        [stalk.x, stalk.h - 0.004, stalk.z], [0.8, 1, 0.8], 0, stalk.lean),
+        [stalk.x, stalk.h - 0.01, stalk.z], [0.8, 1, 0.8], 0, stalk.lean),
       width,
     ));
   }
