@@ -1,6 +1,6 @@
 # Low-Poly Asset Catalog — Tiny Planet Factory
 
-> **Status v0.16.0:** 49 pilihan varian prosedural sudah diimplementasikan. Katalog 1.000 aset dari user adalah **referensi desain**, bukan asset pack produksi.
+> **Historical status v0.16.0:** 49 pilihan varian prosedural (39 prop + 10 fauna) dicatat pada rilis tersebut. Pada kode v0.21.0, katalog bertambah menjadi **51 slot pilihan** (41 prop + 10 fauna) dengan **45 builder unik**. Katalog 1.000 aset dari user adalah **referensi desain**, bukan asset pack produksi.
 
 ## 1. Keputusan produksi
 
@@ -17,7 +17,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 
 ## 2. Varian yang sudah aktif
 
-### Prop — 39 varian
+### Prop — 41 varian (current code v0.21.0)
 
 | Tipe | Varian |
 |---|---|
@@ -25,7 +25,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `sand` | Dune, Coastal, Volcanic |
 | `rock` | Granite, Sandstone, Obsidian |
 | `hill` | Forest, Rocky, Mossy |
-| `mountain` | Alpine, Volcanic, Crystal |
+| `mountain` | Alpine, Volcanic, Crystal, Limestone, Basalt |
 | `ocean` | Tropical, Storm, Frozen |
 | `lake` | Clear, Reef, Crystal |
 | `tree` | Oak, Pine, Sakura |
@@ -45,7 +45,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `fish` | Reef, Koi |
 | `insect` | Beetle, Butterfly |
 
-Total **49 pilihan varian** dengan **43 builder unik**.
+Total **51 slot pilihan** (41 prop + 10 fauna) dengan **45 builder unik** pada kode v0.21.0. Deer/fox/bird prop dan species memakai builder yang sama.
 
 ## 3. Bias planet
 
