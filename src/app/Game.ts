@@ -15,7 +15,7 @@ import { decodePlanetDna, encodePlanetDna, type PlanetDnaCodes } from '../sim/dn
 import { migratePlanet } from '../sim/migrate';
 import { ERAS, eraForLevel, MAX_LEVEL } from '../sim/progression';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
-import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_VARIANT_LABELS } from '../render/assetGeometry';
+import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_SCALE, SPECIES_VARIANT_LABELS } from '../render/assetGeometry';
 import { detectQuality, QUALITY, type QualitySettings, type QualityTier } from './quality';
 import { PerfMonitor } from './PerfMonitor';
 import { QaProbe, type QaReport } from './QaProbe';
@@ -29,6 +29,10 @@ import { registerPwa } from '../pwa/register';
 import { Telemetry } from '../telemetry';
 
 const colorHex = (value: number): string => `#${value.toString(16).padStart(6, '0')}`;
+const ORIGINAL_PROP_SCALES = Object.fromEntries(
+  OBJECT_ORDER.map((type) => [type, OBJECT_DEFS[type].scale]),
+) as Record<ObjectType, number>;
+const ORIGINAL_SPECIES_SCALES = { ...SPECIES_SCALE };
 
 export class Game {
   private readonly app: Application;
@@ -697,6 +701,27 @@ export class Game {
           const config = ecosystemConfigOf(this.state);
           const definition = config?.species.find((entry) => entry.id === id);
           return config && definition ? scoreHabitat(definition, habitatContextFor(this.state, config)) : null;
+        },
+        setPropPreviewScale: (type: ObjectType, scale: number | null) => {
+          OBJECT_DEFS[type].scale = scale === null
+            ? ORIGINAL_PROP_SCALES[type]
+            : Math.max(0.01, Math.min(1, scale));
+          this.refreshScene();
+        },
+        previewSpecies: (id: SpeciesId, scale: number | null) => {
+          SPECIES_SCALE[id] = scale === null
+            ? ORIGINAL_SPECIES_SCALES[id]
+            : Math.max(0.01, Math.min(1, scale));
+          this.state.fauna.agents = [{
+            id: 'qa-asset-preview',
+            species: id,
+            dir: [0, 0, 1],
+            energy: 100,
+            age: 0,
+            cooldown: 0,
+            generation: 1,
+          }];
+          this.refreshScene();
         },
         setCameraMinDistance: (distance: number) => {
           const orbit = this.scene.orbit as unknown as { minDistance: number; distance: number };
