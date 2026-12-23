@@ -122,7 +122,7 @@ try {
           await page.waitForFunction(({ azimuth, polar }) => {
             const camera = window.__game.camera();
             const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
-            return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.08;
+            return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.08 && Math.abs(camera.distance - 1.8) <= 0.12;
           }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 30_000, polling: 100 });
         } catch (error) {
           const actual = await page.evaluate(() => window.__game.camera());
@@ -155,10 +155,8 @@ try {
     { id: 'major-landforms', types: ['mountain', 'hill', 'tree', 'bush'] },
     { id: 'small-elements', types: ['deer', 'fox', 'rock', 'bird'] },
   ];
-  // Keep scale lineups at a repeatable viewing angle. Camera distance is
-  // intentionally diagnostic-only here: the orbit controller may clamp or
-  // damp zoom after the long gallery sweep, while the visual comparison only
-  // requires a shared azimuth and polar angle.
+  // Scale lineups must use a close, repeatable camera distance as well as
+  // matching angles; otherwise production-size objects become too small to compare.
   for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
@@ -171,7 +169,7 @@ try {
       await page.waitForFunction(() => {
         const camera = window.__game.camera();
         const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
-        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08;
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 2.2) <= 0.12;
       }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
