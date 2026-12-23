@@ -11,7 +11,7 @@ const ORIGINAL_SPECIES_SCALES = { ...SPECIES_SCALE };
 
 export function createDebugAssetPreviewHooks(options: {
   getState: () => PlanetState;
-  refreshScene: () => void;
+  refreshScene: (includeProceduralFlora?: boolean) => void;
   setPreviewMountainVariant: (index: number | null) => void;
   orbit: unknown;
   camera: {
@@ -60,7 +60,7 @@ export function createDebugAssetPreviewHooks(options: {
         scale: 1,
         rotation: 0,
       });
-      options.refreshScene();
+      options.refreshScene(false);
     },
     previewPropLineup(types: ObjectType[]) {
       const state = options.getState();
@@ -81,13 +81,13 @@ export function createDebugAssetPreviewHooks(options: {
           rotation: 0,
         });
       });
-      options.refreshScene();
+      options.refreshScene(false);
     },
     setPropPreviewScale(type: ObjectType, scale: number | null) {
       OBJECT_DEFS[type].scale = scale === null
         ? ORIGINAL_PROP_SCALES[type]
         : Math.max(0.01, Math.min(1, scale));
-      options.refreshScene();
+      options.refreshScene(false);
     },
     previewSpecies(id: SpeciesId, scale: number | null, dir: [number, number, number] = [0, 0.75, 0.66]) {
       options.setPreviewMountainVariant(null);
@@ -110,7 +110,7 @@ export function createDebugAssetPreviewHooks(options: {
         cooldown: 0,
         generation: 1,
       }];
-      options.refreshScene();
+      options.refreshScene(false);
     },
     focusPreview(dir: [number, number, number], focusOffset = 0) {
       const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
