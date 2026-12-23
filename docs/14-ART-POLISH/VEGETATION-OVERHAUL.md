@@ -37,6 +37,9 @@ A follow-up refinement now increases the lowland moisture contribution while red
 
 The forest-composition pass now shapes the existing deterministic clusters into stronger groves with softer outer edges, reserves small deterministic clearing pockets, and favours sheltered foothills / moist low-to-mid elevations for trees. Exposed ridges transition toward lower vegetation. Tree scale varies per placement within a bounded range and tapers slightly near the upper tree line. This remains discrete instanced vegetation, not continuous canopy geometry or a hydrology simulation. The existing per-type batch capacities and player-object priority remain unchanged.
 
+
+A treeline-to-alpine-meadow refinement now applies a smooth density falloff before the upper tree-line cutoff, reduces shrub likelihood in exposed highlands, and allows grass tufts on slightly steeper highland surfaces. These thresholds are renderer heuristics over the normalized terrain-elevation proxy; they are not calibrated real-world altitude bands. Capture review is still required to confirm that peaks remain visually unobstructed.
+
 ## Scope
 
 Production builders in `src/render/assetGeometry.ts`:
