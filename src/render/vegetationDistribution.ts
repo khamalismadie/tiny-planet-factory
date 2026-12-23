@@ -12,6 +12,14 @@ function hash(value: number): number {
   return (x ^ (x >>> 16)) >>> 0;
 }
 
+function hashText(value: string): number {
+  let result = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    result = Math.imul(result ^ value.charCodeAt(i), 16777619);
+  }
+  return result >>> 0;
+}
+
 function random01(seed: number, index: number, salt: number): number {
   return hash(seed ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b)) / 0xffffffff;
 }
@@ -66,7 +74,8 @@ export function generateProceduralVegetation(
   env: Environment,
   terrain: TerrainConfig,
 ): PlacedObject[] {
-  const centers = clusterCenters(seed ^ hash(planetId.length * 7919));
+  const worldSeed = seed ^ hashText(planetId);
+  const centers = clusterCenters(worldSeed);
   const golden = Math.PI * (3 - Math.sqrt(5));
   const result: PlacedObject[] = [];
   const counts = { tree: 0, bush: 0, grass: 0, flower: 0 };
@@ -87,7 +96,7 @@ export function generateProceduralVegetation(
   for (let i = 0; i < candidateCount; i++) {
     const y = 1 - 2 * (i + 0.5) / candidateCount;
     const radial = Math.sqrt(Math.max(0, 1 - y * y));
-    const angle = golden * i + (seed % 997) * 0.001;
+    const angle = golden * i + (seed % 997) * 0.001 + (hashText(planetId) % 997) * 0.0007;
     const dir = [Math.cos(angle) * radial, y, Math.sin(angle) * radial] as Direction;
     const cluster = nearestCluster(dir, centers);
     if (cluster < 0.72) continue;
@@ -98,7 +107,7 @@ export function generateProceduralVegetation(
     const latitudeCold = Math.abs(y) * 11;
     const localTemperature = temperature - latitudeCold - Math.max(0, elevation - 0.55) * 12;
     const moisture = clamp(climateWetness + (0.48 - elevation) * 0.3, 0, 1);
-    const roll = random01(seed, i, 7);
+    const roll = random01(worldSeed, i, 7);
     const density = clamp((cluster - 0.72) / 0.28, 0, 1);
     if (roll > 0.18 + density * 0.76) continue;
 
@@ -120,13 +129,13 @@ export function generateProceduralVegetation(
     if (!type) continue;
 
     const index = counts[type]++;
-    const scale = 0.82 + random01(seed, i, 13) * 0.34;
+    const scale = 0.82 + random01(worldSeed, i, 13) * 0.34;
     result.push({
       id: `flora-${seed >>> 0}-${planetId}-${type}-${index}`,
       type,
       dir,
       scale,
-      rotation: random01(seed, i, 19) * Math.PI * 2,
+      rotation: random01(worldSeed, i, 19) * Math.PI * 2,
     });
   }
 
