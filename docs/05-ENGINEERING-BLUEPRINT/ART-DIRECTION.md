@@ -37,7 +37,7 @@ Aturan: warna vegetasi berubah **bertahap** mengikuti `oxygen`/`water`, bukan XO
 ## 4. Standar geometri & material
 
 - Semua prop memakai `BatchedMesh3D` dengan geometri/material yang **dibagi** per tipe.
-- Radius planet dasar ≈ 1; tinggi prop final 0,005–0,115 radius dengan hierarki gunung > bukit > pohon > fauna. Angka `scale` di `OBJECT_DEFS` bukan tinggi akhir; keduanya dikunci `test:scale`.
+- Radius planet dasar ≈ 1; tinggi prop final mengikuti envelope terukur per varian (gunung ≈ 0,173 radius, bukit ≈ 0,056, pohon ≈ 0,044–0,048). Hierarki wajib: gunung > bukit > pohon > semak > fauna > batu > rumput > burung. Gunung minimal 2,5× tinggi bukit; bukit harus tetap lebih tinggi dari varian pohon tertinggi. Angka `scale` di `OBJECT_DEFS` bukan tinggi akhir; tinggi akhir = rentang geometri lokal × scale dan dikunci `test:scale` untuk seluruh varian.
 - **Ground contact wajib**: setiap aset komposit dinormalisasi sehingga local `minY = 0`. Renderer hanya menambahkan `baseLift * scale` (0.004 untuk daratan, 0.012 untuk air) untuk menghindari z-fighting. Tidak ada lagi `GROUND_OFFSET`/`SHAPE_SCALE` per tipe.
 - Material: `roughness` 0,85–1,0 untuk benda alami (prop 0,9, fauna 0,85, planet 0,95); tanpa logam mengkilap. Warna per bagian disimpan sebagai **vertex colors** linear, sehingga satu batch tetap satu material, satu draw call.
 - Sejak v0.15.9: wajah tidak di-share; warna per-facet + AO vertikal dan bayangan kontak baked ditanam di vertex color. Tanpa tekstur, pass, atau draw call baru. Budget triangle per tipe dan metrik facet sudut unik dikunci `test:scale`.
