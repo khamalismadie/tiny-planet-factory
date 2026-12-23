@@ -549,8 +549,6 @@ const MOUNTAIN_PROFILES: MountainProfile[] = [
   { taper: 0.62, baseRadius: 0.25, topRadius: 0.07, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.00 },
   { taper: 1.1, baseRadius: 0.235, topRadius: 0.01, roughness: 0.07, ridges: 9, height: 0.76, summitOffset: 0.00 },
   { taper: 1.4, baseRadius: 0.21, topRadius: 0.005, roughness: 0.035, ridges: 6, height: 0.76, summitOffset: 0.03 },
-  // Crystal Spire: a narrow, sharply tapered pinnacle with crisp radial facets.
-  { taper: 1.82, baseRadius: 0.185, topRadius: 0.002, roughness: 0.082, ridges: 12, height: 0.76, summitOffset: 0.018 },
 ];
 
 function mountainPoint(variant: number, tier: number, seg: number): Point {
