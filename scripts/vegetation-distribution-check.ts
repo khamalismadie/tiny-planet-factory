@@ -1,0 +1,26 @@
+import { generateProceduralVegetation } from '../src/render/vegetationDistribution';
+import { normalizeTerrainForRender } from '../src/render/terrain';
+import type { Environment } from '../src/sim/types';
+
+function assert(condition: unknown, message: string): void {
+  if (!condition) throw new Error(`FAIL: ${message}`);
+}
+
+const env: Environment = {
+  temperature: 22, water: 58, humidity: 62, oxygen: 45,
+  fertility: 68, biodiversity: 40, energy: 55, stability: 72,
+};
+const terrain = normalizeTerrainForRender({ amplitude: 24, frequency: 0.08, ridge: 0.6, seaLevel: 14 });
+const a = generateProceduralVegetation(1337, 'terra', env, terrain);
+const b = generateProceduralVegetation(1337, 'terra', env, terrain);
+assert(JSON.stringify(a) === JSON.stringify(b), 'vegetation harus deterministik');
+assert(a.length > 0 && a.length <= 60, 'jumlah flora harus bounded dan non-empty');
+assert(a.every((item) => ['tree', 'bush', 'grass', 'flower'].includes(item.type)), 'hanya flora dekoratif yang boleh dibuat');
+assert(new Set(a.map((item) => item.id)).size === a.length, 'ID flora harus unik');
+assert(a.every((item) => Math.abs(Math.hypot(...item.dir) - 1) < 1e-6), 'arah flora harus unit vector');
+const dry = generateProceduralVegetation(1337, 'dune', { ...env, humidity: 12, water: 8 }, terrain);
+assert(dry.filter((item) => item.type === 'tree').length <= 4, 'planet kering harus membatasi pohon');
+const differentSeed = generateProceduralVegetation(1338, 'terra', env, terrain);
+assert(JSON.stringify(a) !== JSON.stringify(differentSeed), 'seed berbeda harus menghasilkan distribusi berbeda');
+console.log(JSON.stringify({ count: a.length, types: Object.fromEntries(['tree', 'bush', 'grass', 'flower'].map((type) => [type, a.filter((item) => item.type === type).length])), dryCount: dry.length }));
+console.log('PASS: vegetation distribution');
