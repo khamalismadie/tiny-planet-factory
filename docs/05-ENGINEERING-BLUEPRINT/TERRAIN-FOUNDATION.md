@@ -10,7 +10,10 @@ Move the planet surface from broad sinusoidal displacement toward a seeded, cont
 - Terrain is sampled from normalized 3D directions, not UV coordinates. This avoids a longitude seam.
 - A deterministic lattice hash feeds smooth 3D value noise.
 - Three scales of noise form broad continental masses, medium landform variation, and small surface breakup.
-- A ridge field is gated by a continental/mountain mask to produce connected highland character rather than uniform bumps.
+- Low-frequency domain warp breaks up overly regular landmass contours.
+- Two overlapping ridged fields are gated by a continental/mountain mask to form connected mountain ranges.
+- Narrow valley channels carve through selected highland regions while using the same direction-based sampler as the rest of the terrain.
+- Vertex slope tint is derived from the dot product between the terrain normal and local radial direction; it must not use world-up, which creates an artificial latitude gradient.
 - Terrain radius remains bounded around the configured sea-level radius and is normalized at the render boundary. Simulation terrain values and saved planet DNA are unchanged.
 - Vertex color bands distinguish deep/shallow water, coast, lowland, vegetated land, upland rock, and cold alpine/snow regions.
 
@@ -28,6 +31,7 @@ scripts/terrain-render-check.ts verifies:
 2. Radius values remain finite and inside the camera-safe envelope across all planet configs and representative seeds.
 3. Distinct seeds produce distinct terrain signatures.
 4. Nearby direction samples produce continuous radius changes.
+5. Every representative seed has a minimum relief range so a world cannot silently collapse into a nearly flat sphere.
 
 Run:
 
@@ -41,5 +45,7 @@ This milestone improves the shape field and elevation color bands; it does not y
 Next:
 - M1.2: screenshot review across all nine worlds and quality tiers.
 - M1.3: coastline readability and waterline calibration.
-- M2: terrain-aware mountain ranges, cliffs, and valleys.
+- M2.1: tune mountain prominence and valley readability from nine-planet screenshots.
+- M2.2: add terrain-aware cliff/rock transitions and mountain foothills.
+- M3: biome composition and clustered vegetation.
 - M3: biome composition and clustered vegetation.
