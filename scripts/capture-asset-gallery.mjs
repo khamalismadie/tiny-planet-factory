@@ -109,7 +109,7 @@ try {
           : variants.indices.species[item.type];
         if (actualIndex !== index) throw new Error(`Resolver mismatch for ${item.family}/${item.type}/${index}`);
         if (item.family === 'prop') {
-          window.__game.previewProp(item.type, [0, 0.75, 0.66], isolatedPreviewScale);
+          window.__game.previewProp(item.type, [0, 0.75, 0.66], isolatedPreviewScale, item.type === 'mountain' ? index : null);
         } else {
           window.__game.previewSpecies(item.type, isolatedPreviewScale);
         }
@@ -145,7 +145,7 @@ try {
             Math.cos(angle.polar),
             Math.sin(angle.polar) * Math.cos(angle.azimuth),
           ];
-          if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale);
+          if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale, item.type === 'mountain' ? item.index : null);
           else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.focusPreview(dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
