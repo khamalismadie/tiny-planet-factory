@@ -253,14 +253,16 @@ try {
       const selected = candidates[keyFor(item.family, item.type, index)];
       await mobilePage.evaluate(({ item, index, selected, isolatedPreviewScale }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
-        const camera = window.__game.camera();
-        const dir = [
-          Math.sin(camera.polar) * Math.sin(camera.azimuth),
-          Math.cos(camera.polar),
-          Math.sin(camera.polar) * Math.cos(camera.azimuth),
-        ];
+        // Keep the asset's local up axis aligned with world up, matching
+        // the desktop gallery. Reusing the orbit direction here makes the
+        // camera look almost directly down the asset normal (top-down).
+        const dir = [0, 1, 0];
         window.__game.previewProp(item.type, dir, isolatedPreviewScale);
-        window.__game.focusPreview(dir);
+        const focusOffset = item.type === 'tree' ? 0.16
+          : item.type === 'bush' ? 0.035
+            : item.type === 'flower' || item.type === 'grass' ? 0.025
+              : 0.02;
+        window.__game.focusPreview(dir, focusOffset);
       }, { item, index, selected, isolatedPreviewScale });
       const cameraDistance = item.type === 'tree' ? 1.05
         : item.type === 'bush' ? 0.9
