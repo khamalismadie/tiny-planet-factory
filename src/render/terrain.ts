@@ -1,6 +1,10 @@
 import { DEFAULT_TERRAIN_CONFIG, type TerrainConfig } from '../sim/types';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+const smoothstep = (value: number): number => {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 /**
  * Planet configs author terrain in game units (seaLevel 4..26, amplitude 14..36),
@@ -35,6 +39,57 @@ export function normalizeTerrainForRender(config: TerrainConfig = DEFAULT_TERRAI
   };
 }
 
+function hashLattice(x: number, y: number, z: number, seed: number): number {
+  let h = Math.imul(x ^ seed, 0x27d4eb2d);
+  h = Math.imul(h ^ Math.imul(y, 0x165667b1), 0x85ebca6b);
+  h = Math.imul(h ^ Math.imul(z, 0x9e3779b1), 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 0xffffffff * 2 - 1;
+}
+
+/** Seam-free 3D value noise sampled on the unit sphere. */
+function valueNoise3(x: number, y: number, z: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = smoothstep(x - ix);
+  const fy = smoothstep(y - iy);
+  const fz = smoothstep(z - iz);
+  const c000 = hashLattice(ix, iy, iz, seed);
+  const c100 = hashLattice(ix + 1, iy, iz, seed);
+  const c010 = hashLattice(ix, iy + 1, iz, seed);
+  const c110 = hashLattice(ix + 1, iy + 1, iz, seed);
+  const c001 = hashLattice(ix, iy, iz + 1, seed);
+  const c101 = hashLattice(ix + 1, iy, iz + 1, seed);
+  const c011 = hashLattice(ix, iy + 1, iz + 1, seed);
+  const c111 = hashLattice(ix + 1, iy + 1, iz + 1, seed);
+  const x00 = c000 + (c100 - c000) * fx;
+  const x10 = c010 + (c110 - c010) * fx;
+  const x01 = c001 + (c101 - c001) * fx;
+  const x11 = c011 + (c111 - c011) * fx;
+  const y0 = x00 + (x10 - x00) * fy;
+  const y1 = x01 + (x11 - x01) * fy;
+  return y0 + (y1 - y0) * fz;
+}
+
+function fractalTerrain(nx: number, ny: number, nz: number, frequency: number, seed: number): number {
+  const x = nx * frequency;
+  const y = ny * frequency;
+  const z = nz * frequency;
+  const broad = valueNoise3(x * 0.72, y * 0.72, z * 0.72, seed ^ 0x2c1b3c6d);
+  const mid = valueNoise3(x * 1.65 + 13.1, y * 1.65 - 7.7, z * 1.65 + 3.4, seed ^ 0x297a2d39);
+  const detail = valueNoise3(x * 3.7 - 5.2, y * 3.7 + 9.3, z * 3.7 - 11.8, seed ^ 0x1b873593);
+  return broad * 0.58 + mid * 0.29 + detail * 0.13;
+}
+
+/**
+ * Seeded miniature-world terrain:
+ * - broad continental masses create large readable landforms,
+ * - mid/detail noise breaks up overly smooth surfaces,
+ * - ridged noise creates mountain chains rather than isolated noisy bumps.
+ *
+ * The function is direction-based (not UV-based), so there are no longitude seams.
+ */
 export function terrainRadius(
   nx: number,
   ny: number,
@@ -42,12 +97,13 @@ export function terrainRadius(
   seed: number,
   config: TerrainConfig = DEFAULT_TERRAIN_CONFIG,
 ): number {
-  const frequency = config.frequency;
-  const noise =
-    (Math.sin(nx * 3.1 * frequency + seed * 0.11) * Math.cos(ny * 2.7 * frequency - seed * 0.07) +
-      Math.sin(ny * 5.3 * frequency + nz * 2.1 * frequency + seed * 0.13) +
-      Math.cos(nz * 7.7 * frequency - nx * 1.9 * frequency + seed * 0.05)) /
-    3;
-  const ridge = Math.max(0, noise - 0.35) * config.ridge;
-  return config.seaLevel + noise * config.amplitude + ridge;
+  const frequency = clamp(config.frequency, 0.6, 2.4);
+  const continent = fractalTerrain(nx, ny, nz, frequency * 1.05, seed);
+  const detail = fractalTerrain(nx, ny, nz, frequency * 2.1, seed ^ 0x68bc21eb);
+  const ridgeNoise = valueNoise3(nx * frequency * 3.2 + 19, ny * frequency * 3.2 - 23, nz * frequency * 3.2 + 5, seed ^ 0x02e5be93);
+  const ridgeShape = 1 - Math.abs(ridgeNoise);
+  const mountainMask = smoothstep((continent + 0.12) * 1.7);
+  const landform = continent * 0.62 + detail * 0.18 + (ridgeShape - 0.48) * config.ridge * 0.72 * mountainMask;
+  const bounded = clamp(landform, -0.95, 0.95);
+  return config.seaLevel + bounded * config.amplitude;
 }
