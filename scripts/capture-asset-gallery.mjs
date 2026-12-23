@@ -73,6 +73,7 @@ try {
   target.searchParams.set('seed', '1');
   await page.goto(target.toString(), { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function' && typeof window.__game.setCameraAngles === 'function', { timeout: 30_000 });
+  await page.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
 
   const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
@@ -90,7 +91,7 @@ try {
     throw new Error(`Variant resolver exposed ${Object.keys(candidates).length}/${expected} selectable slots to the gallery`);
   }
 
-  await page.evaluate(() => window.__game.setCameraMinDistance(1.45));
+  await page.evaluate(() => window.__game.setCameraMinDistance(0.85));
   await page.waitForTimeout(350);
 
   for (const item of catalog) {
@@ -123,8 +124,9 @@ try {
       const cameraDistance = item.type === 'mountain' ? 3.6
         : item.type === 'hill' ? 2.7
           : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 2.5
-            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.55
-              : 1.8;
+            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.15
+              : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 1.25
+                : 1.8;
       const angles = [
         { name: 'front', azimuth: 0, polar: 1.09 },
         { name: 'three-quarter', azimuth: -Math.PI / 4, polar: 1.09 },
@@ -226,9 +228,10 @@ try {
   mobileUrl.searchParams.set('seed', '1');
   await mobilePage.goto(mobileUrl.toString(), { waitUntil: 'networkidle' });
   await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
+  await mobilePage.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
   await mobilePage.evaluate(() => {
-    window.__game.setCameraMinDistance(1.45);
-    window.__game.setCameraAngles(0, 1.09, 2.8);
+    window.__game.setCameraMinDistance(0.85);
+    window.__game.setCameraAngles(0, 1.09, 1.3);
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
