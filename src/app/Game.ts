@@ -760,6 +760,7 @@ export class Game {
           getState: () => this.state,
           refreshScene: () => this.refreshScene(),
           orbit: this.scene.orbit,
+          camera: this.scene.view.camera,
         }));
       });
     }
