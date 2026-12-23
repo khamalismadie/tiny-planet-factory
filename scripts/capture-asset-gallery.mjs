@@ -40,6 +40,13 @@ const catalog = batch === 'all'
   : fullCatalog.filter((item) => batchTypes[batch].has(item.type));
 const expected = catalog.reduce((sum, item) => sum + item.labels.length, 0);
 const keyFor = (family, type, index) => `${family}:${type}:${index}`;
+// Place each isolated preview on the camera-facing hemisphere. The old fixed
+// [0, 0.75, 0.66] direction could sit near the limb or behind the planet.
+const cameraFacingDirection = (azimuth, polar) => [
+  Math.sin(polar) * Math.sin(azimuth),
+  Math.cos(polar),
+  Math.sin(polar) * Math.cos(azimuth),
+];
 const slug = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 await mkdir(outputDir, { recursive: true });
@@ -51,7 +58,7 @@ const report = {
   capturedAt: new Date().toISOString(),
   batch,
   expectedVariants: expected,
-  note: 'Isolated asset views use a normalized debug scale for silhouette review; scale-lineup captures restore original production scales.',
+  note: 'Isolated asset views use normalized debug scale and camera-facing radial placement for silhouette review; scale-lineup captures restore original production scales.',
   assets: [],
   mobileVegetation: [],
   reviewAngles: ['front', 'three-quarter', 'side'],
@@ -126,9 +133,16 @@ try {
         { name: 'side', azimuth: -Math.PI / 2, polar: 1.09 },
       ];
       for (const angle of angles) {
-        await page.evaluate(({ angle }) => {
+        await page.evaluate(({ item, angle, scale }) => {
+          const dir = [
+            Math.sin(angle.polar) * Math.sin(angle.azimuth),
+            Math.cos(angle.polar),
+            Math.sin(angle.polar) * Math.cos(angle.azimuth),
+          ];
+          if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale);
+          else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, 1.8);
-        }, { angle });
+        }, { item, angle, scale: item.scale });
         try {
           await page.waitForFunction(({ azimuth, polar }) => {
             const camera = window.__game.camera();
@@ -213,7 +227,14 @@ try {
   mobileUrl.searchParams.set('seed', '1');
   await mobilePage.goto(mobileUrl.toString(), { waitUntil: 'networkidle' });
   await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
-  await mobilePage.evaluate(() => window.__game.setCameraMinDistance(1.45));
+  await mobilePage.evaluate(() => {
+    window.__game.setCameraMinDistance(1.45);
+    window.__game.setCameraAngles(0, 1.09, 1.8);
+  });
+  await mobilePage.waitForFunction(() => {
+    const camera = window.__game.camera();
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.8) <= 0.12;
+  }, { timeout: 30_000, polling: 100 });
   await mobilePage.mouse.move(195, 422);
   await mobilePage.mouse.wheel(0, -900);
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
@@ -221,7 +242,13 @@ try {
       const selected = candidates[keyFor(item.family, item.type, index)];
       await mobilePage.evaluate(({ item, index, selected }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
-        window.__game.previewProp(item.type, [0, 0.75, 0.66], item.scale);
+        const camera = window.__game.camera();
+        const dir = [
+          Math.sin(camera.polar) * Math.sin(camera.azimuth),
+          Math.cos(camera.polar),
+          Math.sin(camera.polar) * Math.cos(camera.azimuth),
+        ];
+        window.__game.previewProp(item.type, dir, item.scale);
       }, { item, index, selected });
       await mobilePage.waitForTimeout(850);
       const previewState = await mobilePage.evaluate(() => window.__game.state());
