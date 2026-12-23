@@ -77,10 +77,10 @@ try {
   await page.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function' && typeof window.__game.setCameraAngles === 'function', { timeout: 30_000 });
   await page.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
 
+  const isolatedPreviewScale = 1.0;
   const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
-    const isolatedPreviewScale = 1.0;
-  for (const item of catalog) {
+    for (const item of catalog) {
       for (let index = 0; index < item.labels.length; index++) {
         const key = `${item.family}:${item.type}:${index}`;
         const match = window.__game.findVariantSeed(item.family, item.type, index);
