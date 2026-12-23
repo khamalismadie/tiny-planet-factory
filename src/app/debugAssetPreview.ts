@@ -1,5 +1,5 @@
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
-import { ASSET_GEOMETRY, SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
+import { ASSET_GEOMETRY, SPECIES_GEOMETRY, SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
 import { supportedPlanetIds } from '../sim/eco/guilds';
 import { terrainRadius } from '../render/terrain';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
@@ -110,13 +110,22 @@ export function createDebugAssetPreviewHooks(options: {
       const state = options.getState();
       const radius = terrainRadius(normal[0], normal[1], normal[2], state.seed, state.terrainConfig);
       const object = state.objects.find((entry) => entry.id === 'qa-asset-preview');
-      if (!object) throw new Error('Asset preview object is missing');
-      const type = object.type;
-      const growth = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass'
-        ? 0.55 + Math.max(0, Math.min(1, (state.environment.oxygen - 8) / 70)) * 0.75
-        : 1;
-      const baseLift = type === 'mountain' ? ASSET_GEOMETRY.mountain.baseLift : ASSET_GEOMETRY[type].baseLift;
-      const contact = radius + OBJECT_DEFS[type].scale * object.scale * growth * baseLift;
+      const agent = state.fauna.agents.find((entry) => entry.id === 'qa-asset-preview');
+      if (!object && !agent) throw new Error('Asset preview object or species is missing');
+
+      let contact: number;
+      if (agent) {
+        const size = SPECIES_SCALE[agent.species] * (0.9 + agent.energy / 500);
+        const hover = agent.species === 'bird' ? 0.07 : agent.species === 'fish' ? 0.02 : 0;
+        contact = radius + SPECIES_GEOMETRY[agent.species].baseLift * size + hover;
+      } else {
+        const type = object!.type;
+        const growth = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass'
+          ? 0.55 + Math.max(0, Math.min(1, (state.environment.oxygen - 8) / 70)) * 0.75
+          : 1;
+        const baseLift = type === 'mountain' ? ASSET_GEOMETRY.mountain.baseLift : ASSET_GEOMETRY[type].baseLift;
+        contact = radius + OBJECT_DEFS[type].scale * object!.scale * growth * baseLift;
+      }
       orbit.target.x = normal[0] * contact;
       orbit.target.y = normal[1] * contact;
       orbit.target.z = normal[2] * contact;
