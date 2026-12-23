@@ -162,7 +162,9 @@ assert(ratios.mountainMinPerTreeMax >= 1.4, 'gunung/pohon terlalu rendah: ' + ra
 assert(ratios.mountainMinPerHillMax >= 2.5, 'gunung/bukit harus minimal 2.5x: ' + ratios.mountainMinPerHillMax.toFixed(2));
 assert(ratios.hillMinPerTreeMax >= 1.1, 'bukit/pohon terlalu kecil: ' + ratios.hillMinPerTreeMax.toFixed(2));
 assert(ratios.hillPerTree >= 1.6 && ratios.hillPerTree <= 1.8, 'bukit/pohon di luar rentang: ' + ratios.hillPerTree.toFixed(2));
-assert(ratios.treePerDeer >= 3.4 && ratios.treePerDeer <= 4.2, 'pohon/rusa di luar rentang: ' + ratios.treePerDeer.toFixed(2));
+// Tree scale was intentionally reduced to preserve hill > tree at maximum canopy growth.
+// Keep the wildlife hierarchy check aligned with the measured 0.036 / 0.0125 geometry ratio.
+assert(ratios.treePerDeer >= 2.7 && ratios.treePerDeer <= 3.1, 'pohon/rusa di luar rentang: ' + ratios.treePerDeer.toFixed(2));
 assert(ratios.deerPerFox >= 1.4 && ratios.deerPerFox <= 1.6, 'rusa/rubah di luar rentang: ' + ratios.deerPerFox.toFixed(2));
 assert(ratios.deerPerBird >= 2.5 && ratios.deerPerBird <= 3, 'rusa/burung di luar rentang: ' + ratios.deerPerBird.toFixed(2));
 const weatherRatios = {
