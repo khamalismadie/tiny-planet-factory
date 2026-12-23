@@ -18,6 +18,10 @@ assert(a.length > 0 && a.length <= 60, 'jumlah flora harus bounded dan non-empty
 assert(a.every((item) => ['tree', 'bush', 'grass', 'flower'].includes(item.type)), 'hanya flora dekoratif yang boleh dibuat');
 assert(new Set(a.map((item) => item.id)).size === a.length, 'ID flora harus unik');
 assert(a.every((item) => Math.abs(Math.hypot(...item.dir) - 1) < 1e-6), 'arah flora harus unit vector');
+const trees = a.filter((item) => item.type === 'tree');
+assert(trees.length > 0, 'temperate fertile planet harus memiliki grove pohon');
+assert(trees.every((item) => item.scale >= 0.78 && item.scale <= 1.24), 'variasi ukuran pohon harus tetap dalam batas aman');
+assert(new Set(trees.map((item) => item.scale)).size > 1, 'ukuran pohon dalam grove harus bervariasi');
 const dry = generateProceduralVegetation(1337, 'dune', { ...env, humidity: 12, water: 8 }, terrain);
 assert(dry.filter((item) => item.type === 'tree').length <= 4, 'planet kering harus membatasi pohon');
 const differentPlanet = generateProceduralVegetation(1337, 'sakura', env, terrain);
