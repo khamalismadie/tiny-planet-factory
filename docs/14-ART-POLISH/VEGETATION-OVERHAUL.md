@@ -33,6 +33,8 @@ A first procedural distribution pass is implemented in `src/render/vegetationDis
 
 Validation is pending for the latest commits. This is a first-pass ecological placement model, not a scientific climate simulation. Water proximity is approximated through lowland moisture; true hydrology, coastlines, river networks, and explicit biome masks remain follow-up work.
 
+A follow-up refinement now increases the lowland moisture contribution while reducing it across exposed highlands, tightens the upper tree-line suitability gate, and prevents grass placement on slopes where the moisture proxy indicates effectively barren ground. Regression checks cover frozen-world tree exclusion, temperature-driven tree reduction, and flower exclusion on infertile terrain.
+
 ## Scope
 
 Production builders in `src/render/assetGeometry.ts`:
