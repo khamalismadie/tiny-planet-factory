@@ -13,7 +13,7 @@ const catalog = [
   { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 1 },
   { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.9 },
   { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 1 },
-  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Volcanic', 'Crystal', 'Limestone', 'Basalt'], scale: 0.5 },
+  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'], scale: 0.5 },
   { family: 'prop', type: 'ocean', labels: ['Tropical', 'Storm', 'Frozen'], scale: 0.9 },
   { family: 'prop', type: 'lake', labels: ['Clear', 'Reef', 'Crystal'], scale: 0.9 },
   { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 1 },
