@@ -1129,6 +1129,10 @@ function cachedAsset(key: string, build: AssetBuilder): AssetGeometry {
 
 export interface AssetResolvers {
   props: PropResolver;
+  /** Resolve any of the 20 production mountain silhouettes on demand. */
+  mountainVariant: (index: number) => AssetGeometry;
+  /** Seeded starting point for a balanced per-world mountain rotation. */
+  mountainVariantOffset: number;
   species: SpeciesResolver;
   indices: {
     props: Record<ObjectType, number>;
@@ -1154,6 +1158,12 @@ export function createAssetResolvers(seed: number, planetId: string): AssetResol
       cachedAsset(`prop:${type}:${propIndices[type]}`, ASSET_BUILDERS[type][propIndices[type]]),
     ]),
   ) as Record<ObjectType, AssetGeometry>;
+  const mountainVariantOffset = variantHash(seed, planetId, 'mountain:distribution') % ASSET_BUILDERS.mountain.length;
+  const mountainVariant = (index: number) => {
+    const normalized = ((Math.trunc(index) % ASSET_BUILDERS.mountain.length) + ASSET_BUILDERS.mountain.length) % ASSET_BUILDERS.mountain.length;
+    return cachedAsset(`prop:mountain:${normalized}`, ASSET_BUILDERS.mountain[normalized]);
+  };
+
   const speciesAssets = Object.fromEntries(
     SPECIES_ORDER.map((id) => [
       id,
@@ -1163,6 +1173,8 @@ export function createAssetResolvers(seed: number, planetId: string): AssetResol
 
   return {
     props: (type) => propAssets[type],
+    mountainVariant,
+    mountainVariantOffset,
     species: (id) => speciesAssets[id],
     indices: { props: propIndices, species: speciesIndices },
     labels: {
