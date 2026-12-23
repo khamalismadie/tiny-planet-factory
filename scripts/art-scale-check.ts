@@ -120,6 +120,16 @@ for (const type of OBJECT_ORDER) {
   }
 }
 
+// Track the full height envelope of every variant, not only variant 0.
+// A planet-specific variant must never invert the intended visual hierarchy.
+const heightRanges: Record<string, { min: number; max: number }> = {};
+for (const type of OBJECT_ORDER) {
+  const heights = ASSET_BUILDERS[type].map((builder) =>
+    measure(builder().geometry).localH * OBJECT_DEFS[type].scale,
+  );
+  heightRanges[type] = { min: Math.min(...heights), max: Math.max(...heights) };
+}
+
 const order = [
   ['mountain', 'hill'],
   ['hill', 'tree'],
@@ -131,25 +141,29 @@ const order = [
   ['grass', 'bird'],
 ] as const;
 for (const [bigger, smaller] of order) {
-  assert(props[bigger].height > props[smaller].height, `${bigger} harus lebih tinggi dari ${smaller}`);
+  assert(heightRanges[bigger].min > heightRanges[smaller].max,
+    bigger + ' min ' + heightRanges[bigger].min.toFixed(4) + ' harus > ' + smaller + ' max ' + heightRanges[smaller].max.toFixed(4) + ' untuk semua varian');
 }
 assert(Math.abs(props.rock.height - props.flower.height) < 1e-4, 'batu dan bunga harus setara');
 assert(props.fox.height > props.flower.height, 'rubah harus lebih tinggi dari bunga');
 
-const treeMax = props.tree.height * 1.3 * 1.15;
+const treeMax = heightRanges.tree.max * 1.3 * 1.15;
 const ratios = {
-  mountainMinPerTreeMax: (props.mountain.height * 0.85) / treeMax,
+  mountainMinPerTreeMax: (heightRanges.mountain.min * 0.85) / treeMax,
+  mountainMinPerHillMax: heightRanges.mountain.min / heightRanges.hill.max,
+  hillMinPerTreeMax: heightRanges.hill.min / heightRanges.tree.max,
   hillPerTree: props.hill.height / props.tree.height,
   treePerDeer: props.tree.height / props.deer.height,
   deerPerFox: props.deer.height / props.fox.height,
   deerPerBird: props.deer.height / props.bird.height,
 };
-assert(ratios.mountainMinPerTreeMax >= 1.4, `gunung/pohon terlalu rendah: ${ratios.mountainMinPerTreeMax.toFixed(2)}`);
-assert(ratios.hillPerTree >= 1.2 && ratios.hillPerTree <= 1.5, `bukit/pohon di luar rentang: ${ratios.hillPerTree.toFixed(2)}`);
-assert(ratios.treePerDeer >= 3.4 && ratios.treePerDeer <= 4.2, `pohon/rusa di luar rentang: ${ratios.treePerDeer.toFixed(2)}`);
-assert(ratios.deerPerFox >= 1.4 && ratios.deerPerFox <= 1.6, `rusa/rubah di luar rentang: ${ratios.deerPerFox.toFixed(2)}`);
-assert(ratios.deerPerBird >= 2.5 && ratios.deerPerBird <= 3, `rusa/burung di luar rentang: ${ratios.deerPerBird.toFixed(2)}`);
-
+assert(ratios.mountainMinPerTreeMax >= 1.4, 'gunung/pohon terlalu rendah: ' + ratios.mountainMinPerTreeMax.toFixed(2));
+assert(ratios.mountainMinPerHillMax >= 2.5, 'gunung/bukit harus minimal 2.5x: ' + ratios.mountainMinPerHillMax.toFixed(2));
+assert(ratios.hillMinPerTreeMax >= 1.1, 'bukit/pohon terlalu kecil: ' + ratios.hillMinPerTreeMax.toFixed(2));
+assert(ratios.hillPerTree >= 1.2 && ratios.hillPerTree <= 1.5, 'bukit/pohon di luar rentang: ' + ratios.hillPerTree.toFixed(2));
+assert(ratios.treePerDeer >= 3.4 && ratios.treePerDeer <= 4.2, 'pohon/rusa di luar rentang: ' + ratios.treePerDeer.toFixed(2));
+assert(ratios.deerPerFox >= 1.4 && ratios.deerPerFox <= 1.6, 'rusa/rubah di luar rentang: ' + ratios.deerPerFox.toFixed(2));
+assert(ratios.deerPerBird >= 2.5 && ratios.deerPerBird <= 3, 'rusa/burung di luar rentang: ' + ratios.deerPerBird.toFixed(2));
 const weatherRatios = {
   cloudPerTree: WEATHER_VISUAL.cloudRadius / props.tree.height,
   rainPerTree: WEATHER_VISUAL.rainLength / props.tree.height,
@@ -220,6 +234,7 @@ const sample = Object.fromEntries(
 
 console.log(JSON.stringify({
   props: Object.fromEntries(Object.entries(props).map(([type, value]) => [type, +value.height.toFixed(4)])),
+  heightRanges: Object.fromEntries(Object.entries(heightRanges).map(([type, range]) => [type, [+range.min.toFixed(4), +range.max.toFixed(4)]])),
   facets: Object.fromEntries(Object.entries(props).map(([type, value]) => [type, `${value.triangles}t/${value.facets}f`])),
   ratios: Object.fromEntries(Object.entries(ratios).map(([key, value]) => [key, +value.toFixed(2)])),
   weather: Object.fromEntries(Object.entries(weatherRatios).map(([key, value]) => [key, +value.toFixed(3)])),
