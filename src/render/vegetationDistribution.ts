@@ -44,12 +44,12 @@ function sampleSlope(dir: Direction, seed: number, terrain: TerrainConfig): numb
   return clamp(Math.abs(ra - rb) / (offset * 2), 0, 1);
 }
 
-function clusterCenters(seed: number): Direction[] {
+function clusterCenters(seed: number, count = 9, salt = 31): Direction[] {
   const golden = Math.PI * (3 - Math.sqrt(5));
-  return Array.from({ length: 9 }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const y = 1 - 2 * (i + 0.5) / 9;
     const radius = Math.sqrt(1 - y * y);
-    const angle = golden * i + random01(seed, i, 31) * 1.4;
+    const angle = golden * i + random01(seed, i, salt) * 1.4;
     return [Math.cos(angle) * radius, y, Math.sin(angle) * radius] as Direction;
   });
 }
@@ -76,6 +76,8 @@ export function generateProceduralVegetation(
 ): PlacedObject[] {
   const worldSeed = seed ^ hashText(planetId);
   const centers = clusterCenters(worldSeed);
+  // Sparse deterministic openings keep forest patches from reading as a solid carpet.
+  const clearings = clusterCenters(worldSeed ^ 0x5f356495, 4, 47);
   const golden = Math.PI * (3 - Math.sqrt(5));
   const result: PlacedObject[] = [];
   const counts = { tree: 0, bush: 0, grass: 0, flower: 0 };
@@ -100,6 +102,8 @@ export function generateProceduralVegetation(
     const dir = [Math.cos(angle) * radial, y, Math.sin(angle) * radial] as Direction;
     const cluster = nearestCluster(dir, centers);
     if (cluster < 0.72) continue;
+    const clearing = nearestCluster(dir, clearings);
+    if (clearing > 0.965) continue;
 
     const radius = terrainRadius(dir[0], dir[1], dir[2], seed, terrain);
     const elevation = clamp((radius - (terrain.seaLevel - terrain.amplitude * 0.25)) / Math.max(0.001, terrain.amplitude * 1.5), 0, 1);
@@ -112,10 +116,14 @@ export function generateProceduralVegetation(
     const moisture = clamp(climateWetness * 0.72 + lowlandWetness * 0.28 + (0.48 - elevation) * 0.12, 0, 1);
     const roll = random01(worldSeed, i, 7);
     const density = clamp((cluster - 0.72) / 0.28, 0, 1);
-    if (roll > 0.18 + density * 0.76) continue;
+    // A steeper density curve creates readable groves with softer outer edges.
+    const patchDensity = density * density * (3 - 2 * density);
+    if (roll > 0.12 + patchDensity * 0.82) continue;
 
     let type: keyof typeof counts | null = null;
-    const treeSuitable = slope < 0.52 && elevation > 0.12 && elevation < 0.78
+    // Trees prefer sheltered foothills and moist low/mid elevations; exposed ridges
+    // transition toward grasses and low shrubs instead of carrying a uniform canopy.
+    const treeSuitable = slope < 0.46 && elevation > 0.12 && elevation < 0.72
       && localTemperature > -8 && localTemperature < 34 && moisture > 0.32;
     const dryBiome = planetId === 'dune' || planetId === 'inferna' || moisture < 0.24;
     if (!dryBiome && treeSuitable && counts.tree < limits.tree && roll < 0.43) {
@@ -133,7 +141,9 @@ export function generateProceduralVegetation(
     if (!type) continue;
 
     const index = counts[type]++;
-    const scale = 0.82 + random01(worldSeed, i, 13) * 0.34;
+    const scaleJitter = random01(worldSeed, i, 13);
+    const treeLineFactor = type === 'tree' ? 1 - Math.max(0, elevation - 0.48) * 0.55 : 1;
+    const scale = (type === 'tree' ? 0.78 + scaleJitter * 0.46 : 0.82 + scaleJitter * 0.34) * treeLineFactor;
     result.push({
       id: `flora-${seed >>> 0}-${planetId}-${type}-${index}`,
       type,
