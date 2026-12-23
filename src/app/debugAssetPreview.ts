@@ -33,6 +33,22 @@ export function createDebugAssetPreviewHooks(options: {
       }
       return null;
     },
+    previewProp(type: ObjectType, dir: [number, number, number], scale: number | null) {
+      OBJECT_DEFS[type].scale = scale === null
+        ? ORIGINAL_PROP_SCALES[type]
+        : Math.max(0.01, Math.min(1, scale));
+      const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+      const state = options.getState();
+      state.objects = state.objects.filter((object) => object.id !== 'qa-asset-preview');
+      state.objects.push({
+        id: 'qa-asset-preview',
+        type,
+        dir: [dir[0] / length, dir[1] / length, dir[2] / length],
+        scale: 1,
+        rotation: 0,
+      });
+      options.refreshScene();
+    },
     setPropPreviewScale(type: ObjectType, scale: number | null) {
       OBJECT_DEFS[type].scale = scale === null
         ? ORIGINAL_PROP_SCALES[type]
@@ -60,8 +76,11 @@ export function createDebugAssetPreviewHooks(options: {
     setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
       const targetPolar = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
       const targetDistance = Math.max(orbit.minDistance, Math.min(9, distance));
-      orbit.rotate(azimuth - orbit.azimuthAngle, targetPolar - orbit.polarAngle);
-      orbit.zoom(orbit.distance / targetDistance);
+      // Set the controller state directly: rotate()/zoom() are damped gestures,
+      // so a fixed screenshot delay cannot guarantee the requested review angle.
+      orbit.azimuthAngle = azimuth;
+      orbit.polarAngle = targetPolar;
+      orbit.distance = targetDistance;
     },
   };
 }
