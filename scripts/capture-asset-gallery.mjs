@@ -61,7 +61,7 @@ try {
   target.searchParams.set('planet', 'terra');
   target.searchParams.set('seed', '1');
   await page.goto(target.toString(), { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function' && typeof window.__game.setCameraAngles === 'function', { timeout: 30_000 });
+  await page.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function' && typeof window.__game.setCameraAngles === 'function', { timeout: 30_000 });
 
   const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
@@ -94,8 +94,7 @@ try {
           : variants.indices.species[item.type];
         if (actualIndex !== index) throw new Error(`Resolver mismatch for ${item.family}/${item.type}/${index}`);
         if (item.family === 'prop') {
-          window.__game.setPropPreviewScale(item.type, item.scale);
-          window.__game.place(item.type, [0, 0.75, 0.66]);
+          window.__game.previewProp(item.type, [0, 0.75, 0.66], item.scale);
         } else {
           window.__game.previewSpecies(item.type, item.scale);
         }
@@ -116,7 +115,11 @@ try {
         await page.evaluate(({ angle }) => {
           window.__game.setCameraAngles(angle.azimuth, angle.polar, 3.1);
         }, { angle });
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(120);
+        const camera = await page.evaluate(() => window.__game.camera());
+        if (Math.abs(camera.azimuth - angle.azimuth) > 0.02 || Math.abs(camera.polar - angle.polar) > 0.02) {
+          throw new Error(`Camera angle mismatch for ${item.family}/${item.type}/${index}/${angle.name}: ${JSON.stringify(camera)}`);
+        }
         const file = join(outputDir, `${item.family}-${item.type}-${index}-${slug(item.labels[index])}-${angle.name}.png`);
         await page.locator('canvas').screenshot({ path: file });
         report.assets.push({
@@ -125,7 +128,7 @@ try {
           index,
           label: item.labels[index],
           angle: angle.name,
-          camera: await page.evaluate(() => window.__game.camera()),
+          camera,
           planet: state.planet,
           seed: state.seed,
           previewScale: item.scale,
@@ -154,7 +157,7 @@ try {
   mobileUrl.searchParams.set('planet', 'terra');
   mobileUrl.searchParams.set('seed', '1');
   await mobilePage.goto(mobileUrl.toString(), { waitUntil: 'networkidle' });
-  await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function', { timeout: 30_000 });
+  await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
   await mobilePage.evaluate(() => window.__game.setCameraMinDistance(1.45));
   await mobilePage.mouse.move(195, 422);
   await mobilePage.mouse.wheel(0, -900);
@@ -163,10 +166,13 @@ try {
       const selected = candidates[keyFor(item.family, item.type, index)];
       await mobilePage.evaluate(({ item, index, selected }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
-        window.__game.setPropPreviewScale(item.type, item.scale);
-        window.__game.place(item.type, [0, 0.75, 0.66]);
+        window.__game.previewProp(item.type, [0, 0.75, 0.66], item.scale);
       }, { item, index, selected });
       await mobilePage.waitForTimeout(850);
+      const previewState = await mobilePage.evaluate(() => window.__game.state());
+      if (!previewState.objects.some((object) => object.id === 'qa-asset-preview')) {
+        throw new Error(`Mobile preview object missing for ${item.type}/${index}`);
+      }
       const file = join(outputDir, `mobile-${item.type}-${index}-${slug(item.labels[index])}.png`);
       await mobilePage.locator('canvas').screenshot({ path: file });
       report.mobileVegetation.push({
