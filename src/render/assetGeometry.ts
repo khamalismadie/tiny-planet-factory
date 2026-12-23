@@ -1100,6 +1100,11 @@ function variantHash(seed: number, planetId: string, key: string): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+export function mountainVariantIndexForSlot(slot: number, offset: number, count = ASSET_BUILDERS.mountain.length): number {
+  const safeCount = Math.max(1, Math.trunc(count));
+  return ((Math.trunc(slot) + Math.trunc(offset)) % safeCount + safeCount) % safeCount;
+}
+
 export function propVariantIndex(type: ObjectType, seed: number, planetId: string): number {
   const count = ASSET_BUILDERS[type].length;
   const forced = PLANET_FORCE[planetId]?.[type];
