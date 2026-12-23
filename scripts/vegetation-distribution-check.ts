@@ -20,6 +20,8 @@ assert(new Set(a.map((item) => item.id)).size === a.length, 'ID flora harus unik
 assert(a.every((item) => Math.abs(Math.hypot(...item.dir) - 1) < 1e-6), 'arah flora harus unit vector');
 const dry = generateProceduralVegetation(1337, 'dune', { ...env, humidity: 12, water: 8 }, terrain);
 assert(dry.filter((item) => item.type === 'tree').length <= 4, 'planet kering harus membatasi pohon');
+const differentPlanet = generateProceduralVegetation(1337, 'sakura', env, terrain);
+assert(JSON.stringify(a) !== JSON.stringify(differentPlanet), 'planet berbeda harus menghasilkan distribusi berbeda');
 const differentSeed = generateProceduralVegetation(1338, 'terra', env, terrain);
 assert(JSON.stringify(a) !== JSON.stringify(differentSeed), 'seed berbeda harus menghasilkan distribusi berbeda');
 console.log(JSON.stringify({ count: a.length, types: Object.fromEntries(['tree', 'bush', 'grass', 'flower'].map((type) => [type, a.filter((item) => item.type === type).length])), dryCount: dry.length }));
