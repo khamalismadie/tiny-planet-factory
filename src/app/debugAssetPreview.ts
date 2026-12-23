@@ -98,7 +98,7 @@ export function createDebugAssetPreviewHooks(options: {
       options.refreshScene();
     },
     setCameraMinDistance(distance: number) {
-      orbit.minDistance = Math.max(1.45, Math.min(9, distance));
+      orbit.minDistance = Math.max(0.85, Math.min(9, distance));
     },
     setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
       const targetPolar = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
