@@ -61,7 +61,7 @@ try {
   target.searchParams.set('planet', 'terra');
   target.searchParams.set('seed', '1');
   await page.goto(target.toString(), { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function', { timeout: 30_000 });
+  await page.waitForFunction(() => !!window.__game && typeof window.__game.setPropPreviewScale === 'function' && typeof window.__game.previewSpecies === 'function' && typeof window.__game.findVariantSeed === 'function' && typeof window.__game.setCameraAngles === 'function', { timeout: 30_000 });
 
   const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
