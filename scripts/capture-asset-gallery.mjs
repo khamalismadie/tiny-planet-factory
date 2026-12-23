@@ -40,13 +40,6 @@ const catalog = batch === 'all'
   : fullCatalog.filter((item) => batchTypes[batch].has(item.type));
 const expected = catalog.reduce((sum, item) => sum + item.labels.length, 0);
 const keyFor = (family, type, index) => `${family}:${type}:${index}`;
-// Place each isolated preview on the camera-facing hemisphere. The old fixed
-// [0, 0.75, 0.66] direction could sit near the limb or behind the planet.
-const cameraFacingDirection = (azimuth, polar) => [
-  Math.sin(polar) * Math.sin(azimuth),
-  Math.cos(polar),
-  Math.sin(polar) * Math.cos(azimuth),
-];
 const slug = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 await mkdir(outputDir, { recursive: true });
