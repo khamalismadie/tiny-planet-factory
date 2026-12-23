@@ -50,6 +50,27 @@ export function createDebugAssetPreviewHooks(options: {
       });
       options.refreshScene();
     },
+    previewPropLineup(types: ObjectType[]) {
+      const state = options.getState();
+      for (const type of OBJECT_ORDER) OBJECT_DEFS[type].scale = ORIGINAL_PROP_SCALES[type];
+      state.objects = state.objects.filter((object) => !object.id.startsWith('qa-scale-') && object.id !== 'qa-asset-preview');
+      state.fauna.agents = state.fauna.agents.filter((agent) => agent.id !== 'qa-asset-preview');
+      const count = Math.max(1, types.length);
+      types.forEach((type, index) => {
+        const x = count === 1 ? 0 : -0.48 + (0.96 * index) / (count - 1);
+        const y = 0.72;
+        const z = Math.sqrt(Math.max(0.01, 1 - x * x - y * y));
+        const length = Math.hypot(x, y, z);
+        state.objects.push({
+          id: 'qa-scale-' + type,
+          type,
+          dir: [x / length, y / length, z / length],
+          scale: 1,
+          rotation: 0,
+        });
+      });
+      options.refreshScene();
+    },
     setPropPreviewScale(type: ObjectType, scale: number | null) {
       OBJECT_DEFS[type].scale = scale === null
         ? ORIGINAL_PROP_SCALES[type]
