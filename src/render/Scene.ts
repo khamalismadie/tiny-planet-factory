@@ -26,6 +26,8 @@ export class GameScene {
   private terrainConfig: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
   private readonly sun: DirectionalLight;
   private readonly rim: DirectionalLight;
+  private floraCacheKey = '';
+  private proceduralFlora: PlacedObject[] = [];
 
   constructor(
     seed: number,
@@ -38,6 +40,8 @@ export class GameScene {
     this.seed = seed;
     this.planetId = planetId;
     this.terrainConfig = renderTerrain;
+    this.floraCacheKey = '';
+    this.proceduralFlora = [];
     this.resolvers = createAssetResolvers(seed, planetId);
     this.view = new View3D({
       autoResize: true,
@@ -117,8 +121,15 @@ export class GameScene {
   syncObjects(objects: PlacedObject[], env: Environment, animateNew = true): void {
     // Player-authored objects come first so the fixed-size batches never hide them.
     // Procedural flora is render-only and therefore cannot affect simulation or saves.
-    const decorativeFlora = generateProceduralVegetation(this.seed, this.planetId, env, this.terrainConfig);
-    this.props.sync([...objects, ...decorativeFlora], env, animateNew);
+    const climateKey = [env.temperature, env.water, env.humidity, env.fertility]
+      .map((value) => Math.round(value / 5))
+      .join(':');
+    const cacheKey = `${this.seed}:${this.planetId}:${climateKey}`;
+    if (cacheKey !== this.floraCacheKey) {
+      this.proceduralFlora = generateProceduralVegetation(this.seed, this.planetId, env, this.terrainConfig);
+      this.floraCacheKey = cacheKey;
+    }
+    this.props.sync([...objects, ...this.proceduralFlora], env, animateNew);
   }
 
   flashPlacement(dir: [number, number, number]): void {
