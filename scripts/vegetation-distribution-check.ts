@@ -24,5 +24,12 @@ const differentPlanet = generateProceduralVegetation(1337, 'sakura', env, terrai
 assert(JSON.stringify(a) !== JSON.stringify(differentPlanet), 'planet berbeda harus menghasilkan distribusi berbeda');
 const differentSeed = generateProceduralVegetation(1338, 'terra', env, terrain);
 assert(JSON.stringify(a) !== JSON.stringify(differentSeed), 'seed berbeda harus menghasilkan distribusi berbeda');
+const frozen = generateProceduralVegetation(1337, 'glaciere', { ...env, temperature: -28, humidity: 35, water: 30 }, terrain);
+assert(frozen.every((item) => item.type !== 'tree'), 'iklim ekstrem beku tidak boleh menumbuhkan pohon');
+const coldClimate = generateProceduralVegetation(1337, 'terra', { ...env, temperature: -28 }, terrain);
+assert(coldClimate.filter((item) => item.type === 'tree').length < a.filter((item) => item.type === 'tree').length,
+  'penurunan suhu harus mengurangi populasi pohon');
+const barren = generateProceduralVegetation(1337, 'terra', { ...env, humidity: 0, water: 0, fertility: 0 }, terrain);
+assert(barren.filter((item) => item.type === 'flower').length === 0, 'tanah tanpa kesuburan tidak boleh menumbuhkan bunga');
 console.log(JSON.stringify({ count: a.length, types: Object.fromEntries(['tree', 'bush', 'grass', 'flower'].map((type) => [type, a.filter((item) => item.type === type).length])), dryCount: dry.length }));
 console.log('PASS: vegetation distribution');
