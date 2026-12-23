@@ -46,8 +46,11 @@ export function createDebugAssetPreviewHooks(options: {
         : Math.max(0.01, Math.min(1, scale));
       const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
       const state = options.getState();
-      state.objects = state.objects.filter((object) => object.id !== 'qa-asset-preview');
-      state.fauna.agents = state.fauna.agents.filter((agent) => agent.id !== 'qa-asset-preview');
+      // A gallery frame must contain only the selected asset. Keeping seeded
+      // world props/fauna in the scene makes neighboring objects look like
+      // parts of the preview and invalidates silhouette review.
+      state.objects = [];
+      state.fauna.agents = [];
       state.objects.push({
         id: 'qa-asset-preview',
         type,
@@ -89,7 +92,9 @@ export function createDebugAssetPreviewHooks(options: {
         ? ORIGINAL_SPECIES_SCALES[id]
         : Math.max(0.01, Math.min(1, scale));
       const state = options.getState();
-      state.objects = state.objects.filter((object) => object.id !== 'qa-asset-preview');
+      // Match prop previews: remove all seeded world objects before adding
+      // the single species under review.
+      state.objects = [];
       state.fauna.agents = [{
         id: 'qa-asset-preview',
         species: id,
