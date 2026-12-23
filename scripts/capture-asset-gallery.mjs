@@ -139,17 +139,17 @@ try {
         { name: 'side', azimuth: -0.23, polar: 1.22 },
       ];
       for (const angle of angles) {
-        await page.evaluate(({ item, angle, scale, cameraDistance }) => {
+        await page.evaluate(({ item, index, angle, scale, cameraDistance }) => {
           const dir = [
             Math.sin(angle.polar) * Math.sin(angle.azimuth),
             Math.cos(angle.polar),
             Math.sin(angle.polar) * Math.cos(angle.azimuth),
           ];
-          if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale, item.type === 'mountain' ? item.index : null);
+          if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale, item.type === 'mountain' ? index : null);
           else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.focusPreview(dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
-        }, { item, angle, scale: isolatedPreviewScale, cameraDistance });
+        }, { item, index, angle, scale: isolatedPreviewScale, cameraDistance });
         try {
           await page.waitForFunction(({ azimuth, polar, cameraDistance }) => {
             const camera = window.__game.camera();
