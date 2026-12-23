@@ -9,24 +9,26 @@ const base = process.env.URL ?? 'http://127.0.0.1:4173/';
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const planets = ['terra', 'dune', 'glaciere', 'inferna', 'aquaria', 'mycelia', 'sakura', 'aurelia', 'cosmos'];
 const fullCatalog = [
-  { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 1 },
-  { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 1 },
-  { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.9 },
-  { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 1 },
-  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'], scale: 1 },
-  { family: 'prop', type: 'ocean', labels: ['Tropical', 'Storm', 'Frozen'], scale: 0.9 },
-  { family: 'prop', type: 'lake', labels: ['Clear', 'Reef', 'Crystal'], scale: 0.9 },
-  { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 1 },
-  { family: 'prop', type: 'bush', labels: ['Fern', 'Lavender', 'Cactus'], scale: 1 },
-  { family: 'prop', type: 'flower', labels: ['Sunflower', 'Tulip', 'Lotus'], scale: 0.9 },
-  { family: 'prop', type: 'deer', labels: ['Kijang', 'Antelope', 'Rusa'], scale: 0.8 },
-  { family: 'prop', type: 'fox', labels: ['Rubah', 'Arctic', 'Fennec'], scale: 0.8 },
-  { family: 'prop', type: 'bird', labels: ['Burung', 'Parrot', 'Swallow'], scale: 0.8 },
-  { family: 'species', type: 'deer', labels: ['Kijang', 'Antelope'], scale: 0.8 },
-  { family: 'species', type: 'fox', labels: ['Rubah', 'Arctic'], scale: 0.8 },
-  { family: 'species', type: 'bird', labels: ['Burung', 'Parrot'], scale: 0.8 },
-  { family: 'species', type: 'fish', labels: ['Reef', 'Koi'], scale: 0.8 },
-  { family: 'species', type: 'insect', labels: ['Beetle', 'Butterfly'], scale: 0.8 },
+  // Gallery previews use production object scales so camera framing reflects
+  // the actual in-game hierarchy instead of oversized debug-only geometry.
+  { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 0.045 },
+  { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 0.08 },
+  { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.0735 },
+  { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 0.351 },
+  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'], scale: 0.228 },
+  { family: 'prop', type: 'ocean', labels: ['Tropical', 'Storm', 'Frozen'], scale: 0.22 },
+  { family: 'prop', type: 'lake', labels: ['Clear', 'Reef', 'Crystal'], scale: 0.13 },
+  { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 0.12 },
+  { family: 'prop', type: 'bush', labels: ['Fern', 'Lavender', 'Cactus'], scale: 0.09 },
+  { family: 'prop', type: 'flower', labels: ['Sunflower', 'Tulip', 'Lotus'], scale: 0.045 },
+  { family: 'prop', type: 'deer', labels: ['Kijang', 'Antelope', 'Rusa'], scale: 0.0715 },
+  { family: 'prop', type: 'fox', labels: ['Rubah', 'Arctic', 'Fennec'], scale: 0.065 },
+  { family: 'prop', type: 'bird', labels: ['Burung', 'Parrot', 'Swallow'], scale: 0.0516 },
+  { family: 'species', type: 'deer', labels: ['Kijang', 'Antelope'], scale: null },
+  { family: 'species', type: 'fox', labels: ['Rubah', 'Arctic'], scale: null },
+  { family: 'species', type: 'bird', labels: ['Burung', 'Parrot'], scale: null },
+  { family: 'species', type: 'fish', labels: ['Reef', 'Koi'], scale: null },
+  { family: 'species', type: 'insect', labels: ['Beetle', 'Butterfly'], scale: null },
 ];
 const batch = process.argv[3] ?? process.env.ASSET_BATCH ?? 'all';
 const batchTypes = {
@@ -51,7 +53,7 @@ const report = {
   capturedAt: new Date().toISOString(),
   batch,
   expectedVariants: expected,
-  note: 'Isolated asset views use normalized debug scale and camera-facing radial placement for silhouette review; scale-lineup captures restore original production scales.',
+  note: 'Isolated asset views use production object/species scales and camera-facing radial placement; scale-lineup captures use the original production hierarchy.',
   assets: [],
   mobileVegetation: [],
   reviewAngles: ['front', 'three-quarter', 'side'],
@@ -121,14 +123,15 @@ try {
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
-      const cameraDistance = item.type === 'mountain' ? 0.7
-        : item.type === 'hill' ? 0.55
-          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 0.45
-            : item.type === 'tree' ? 0.4
-              : item.type === 'bush' ? 0.34
-                : ['flower', 'grass'].includes(item.type) ? 0.3
-                  : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.3
-                    : 0.4;
+      const cameraDistance = item.type === 'mountain' ? 0.34
+        : item.type === 'hill' ? 0.38
+          : ['ocean', 'lake'].includes(item.type) ? 0.38
+            : ['rock', 'sand'].includes(item.type) ? 0.28
+              : item.type === 'tree' ? 0.24
+                : item.type === 'bush' ? 0.22
+                  : ['flower', 'grass'].includes(item.type) ? 0.2
+                    : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.22
+                      : 0.3;
       const angles = [
         { name: 'front', azimuth: 0, polar: 1.22 },
         { name: 'three-quarter', azimuth: -0.2, polar: 1.22 },
@@ -247,10 +250,10 @@ try {
         window.__game.previewProp(item.type, dir, item.scale);
         window.__game.focusPreview(dir);
       }, { item, index, selected });
-      const cameraDistance = item.type === 'tree' ? 0.4
-        : item.type === 'bush' ? 0.34
-          : ['flower', 'grass'].includes(item.type) ? 0.3
-            : 0.35;
+      const cameraDistance = item.type === 'tree' ? 0.24
+        : item.type === 'bush' ? 0.22
+          : ['flower', 'grass'].includes(item.type) ? 0.2
+            : 0.24;
       await mobilePage.evaluate(({ cameraDistance }) => {
         window.__game.setCameraAngles(0, 1.22, cameraDistance);
       }, { cameraDistance });
