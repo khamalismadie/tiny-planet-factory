@@ -196,11 +196,11 @@ try {
       await page.waitForFunction(({ lineupId }) => {
         const camera = window.__game.camera();
         const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
-        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.22) <= 0.08 && Math.abs(camera.distance - (lineupId === 'major-landforms' ? 2.8 : 2.0)) <= 0.12;
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - (lineupId === 'major-landforms' ? 2.8 : 2.0)) <= 0.12;
       }, { lineupId: lineup.id }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
-      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.22, distance: lineup.id === 'major-landforms' ? 2.8 : 2.0 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.09, distance: lineup.id === 'major-landforms' ? 2.8 : 2.0 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
     }
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
