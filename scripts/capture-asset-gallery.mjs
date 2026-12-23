@@ -115,11 +115,16 @@ try {
         await page.evaluate(({ angle }) => {
           window.__game.setCameraAngles(angle.azimuth, angle.polar, 3.1);
         }, { angle });
-        await page.waitForFunction(({ azimuth, polar }) => {
-          const camera = window.__game.camera();
-          const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
-          return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.02;
-        }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 15_000 });
+        try {
+          await page.waitForFunction(({ azimuth, polar }) => {
+            const camera = window.__game.camera();
+            const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
+            return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.02;
+          }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 30_000, polling: 100 });
+        } catch (error) {
+          const actual = await page.evaluate(() => window.__game.camera());
+          throw new Error(`Camera did not converge for ${item.family}/${item.type}/${index}/${angle.name}; target=${JSON.stringify(angle)}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+        }
         const camera = await page.evaluate(() => window.__game.camera());
         if (Math.abs(camera.azimuth - angle.azimuth) > 0.02 || Math.abs(camera.polar - angle.polar) > 0.02) {
           throw new Error(`Camera angle mismatch for ${item.family}/${item.type}/${index}/${angle.name}: ${JSON.stringify(camera)}`);
