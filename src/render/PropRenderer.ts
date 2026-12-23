@@ -61,9 +61,6 @@ export class PropRenderer {
     this.seed = seed;
     this.terrain = { ...terrain };
     this.capacity = capacity;
-    this.mountainVariant = mountainVariant;
-    this.mountainVariantOffset = mountainVariantOffset;
-    this.mountainVariantCount = Math.max(1, mountainVariantCount);
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
@@ -110,6 +107,9 @@ export class PropRenderer {
     mountainVariantOffset = this.mountainVariantOffset,
     mountainVariantCount = this.mountainVariantCount,
   ): void {
+    this.mountainVariant = mountainVariant;
+    this.mountainVariantOffset = mountainVariantOffset;
+    this.mountainVariantCount = Math.max(1, Math.trunc(mountainVariantCount));
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
