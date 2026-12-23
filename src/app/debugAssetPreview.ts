@@ -12,6 +12,7 @@ const ORIGINAL_SPECIES_SCALES = { ...SPECIES_SCALE };
 export function createDebugAssetPreviewHooks(options: {
   getState: () => PlanetState;
   refreshScene: () => void;
+  setPreviewMountainVariant: (index: number | null) => void;
   orbit: unknown;
   camera: {
     position: { set(x: number, y: number, z: number): void };
@@ -40,7 +41,8 @@ export function createDebugAssetPreviewHooks(options: {
       }
       return null;
     },
-    previewProp(type: ObjectType, dir: [number, number, number], scale: number | null) {
+    previewProp(type: ObjectType, dir: [number, number, number], scale: number | null, mountainVariantIndex: number | null = null) {
+      options.setPreviewMountainVariant(type === 'mountain' ? mountainVariantIndex : null);
       OBJECT_DEFS[type].scale = scale === null
         ? ORIGINAL_PROP_SCALES[type]
         : Math.max(0.01, Math.min(1, scale));
@@ -88,6 +90,7 @@ export function createDebugAssetPreviewHooks(options: {
       options.refreshScene();
     },
     previewSpecies(id: SpeciesId, scale: number | null, dir: [number, number, number] = [0, 0.75, 0.66]) {
+      options.setPreviewMountainVariant(null);
       SPECIES_SCALE[id] = scale === null
         ? ORIGINAL_SPECIES_SCALES[id]
         : Math.max(0.01, Math.min(1, scale));
