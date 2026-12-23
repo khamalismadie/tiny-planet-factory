@@ -9,6 +9,7 @@ import {
   SPECIES_SCALE,
   SPECIES_VARIANT_LABELS,
   createAssetResolvers,
+  mountainVariantIndexForSlot,
 } from '../src/render/assetGeometry';
 import { WEATHER_VISUAL } from '../src/render/WeatherFx';
 
@@ -204,6 +205,14 @@ for (const species of SPECIES_ORDER) {
       `${label} sudut facet terlalu sedikit: ${asset.distinctNormals}/${asset.triangles}`);
     assert(asset.textures === 0, `${label} tidak boleh memakai tekstur`);
   }
+}
+
+assert(ASSET_BUILDERS.mountain.length === 20, 'harus tersedia tepat 20 builder gunung');
+assert(PROP_VARIANT_LABELS.mountain.length === 20, 'harus tersedia tepat 20 label gunung');
+for (const offset of [0, 3, 11, 19]) {
+  const coverage = new Set(Array.from({ length: 20 }, (_, slot) => mountainVariantIndexForSlot(slot, offset, 20)));
+  assert(coverage.size === 20, `distribusi gunung offset ${offset} tidak mencakup semua 20 varian`);
+  assert(mountainVariantIndexForSlot(20, offset, 20) === mountainVariantIndexForSlot(0, offset, 20), 'distribusi gunung harus berulang stabil setelah 20 slot');
 }
 
 for (const seed of [1, 1337]) {
