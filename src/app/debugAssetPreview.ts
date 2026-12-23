@@ -105,7 +105,9 @@ export function createDebugAssetPreviewHooks(options: {
       // OrbitCamera.rotate() subtracts both deltas from its spherical angles.
       // Pass current - target so the resulting camera angles move toward the target.
       orbit.rotate(orbit.azimuthAngle - azimuth, orbit.polarAngle - targetPolar);
-      orbit.zoom(targetDistance / Math.max(0.001, orbit.distance));
+      // OrbitCamera.zoom() interprets values above 1 as zoom-in factors.
+      // Use current / target so a smaller target distance moves the camera closer.
+      orbit.zoom(Math.max(0.001, orbit.distance) / targetDistance);
     },
   };
 }
