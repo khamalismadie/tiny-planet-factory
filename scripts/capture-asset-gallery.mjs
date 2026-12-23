@@ -43,6 +43,7 @@ const report = {
   note: 'Isolated preview scale is a debug-only presentation aid; it does not change production object scale or gameplay.',
   assets: [],
   mobileVegetation: [],
+  reviewAngles: ['front', 'three-quarter', 'side'],
 };
 
 try {
@@ -78,12 +79,8 @@ try {
     throw new Error(`Variant resolver exposed ${Object.keys(candidates).length}/${expected} selectable slots to the gallery`);
   }
 
-  await page.evaluate(() => {
-    window.__game.setCameraMinDistance(1.45);
-  });
-  await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, -900);
-  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__game.setCameraMinDistance(1.45));
+  await page.waitForTimeout(350);
 
   for (const item of catalog) {
     for (let index = 0; index < item.labels.length; index++) {
@@ -110,20 +107,32 @@ try {
           metrics: window.__game.metrics(),
         };
       }, { item, index, selected });
-      await page.waitForTimeout(850);
-      const file = join(outputDir, `${item.family}-${item.type}-${index}-${slug(item.labels[index])}.png`);
-      await page.locator('canvas').screenshot({ path: file });
-      report.assets.push({
-        family: item.family,
-        type: item.type,
-        index,
-        label: item.labels[index],
-        planet: state.planet,
-        seed: state.seed,
-        previewScale: item.scale,
-        screenshot: file,
-      });
-      console.log(`Captured ${item.family} ${item.type}: ${item.labels[index]}`);
+      const angles = [
+        { name: 'front', azimuth: 0, polar: 1.15 },
+        { name: 'three-quarter', azimuth: Math.PI / 4, polar: 1.15 },
+        { name: 'side', azimuth: Math.PI / 2, polar: 1.15 },
+      ];
+      for (const angle of angles) {
+        await page.evaluate(({ angle }) => {
+          window.__game.setCameraAngles(angle.azimuth, angle.polar, 3.1);
+        }, { angle });
+        await page.waitForTimeout(450);
+        const file = join(outputDir, `${item.family}-${item.type}-${index}-${slug(item.labels[index])}-${angle.name}.png`);
+        await page.locator('canvas').screenshot({ path: file });
+        report.assets.push({
+          family: item.family,
+          type: item.type,
+          index,
+          label: item.labels[index],
+          angle: angle.name,
+          camera: await page.evaluate(() => window.__game.camera()),
+          planet: state.planet,
+          seed: state.seed,
+          previewScale: item.scale,
+          screenshot: file,
+        });
+      }
+      console.log(`Captured ${item.family} ${item.type}: ${item.labels[index]} (3 angles)`);
     }
   }
   report.pageErrors = pageErrors;
@@ -181,7 +190,8 @@ await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({
   report: reportPath,
   expectedVariants: expected,
-  capturedVariants: report.assets.length,
+  capturedAngleViews: report.assets.length,
+  uniqueVariants: new Set(report.assets.map((asset) => `${asset.family}:${asset.type}:${asset.index}`)).size,
   mobileVegetationCaptures: report.mobileVegetation.length,
   pageErrors: report.pageErrors,
 }, null, 2));
