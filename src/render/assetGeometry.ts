@@ -515,16 +515,59 @@ function buildHill(variant = 0): AssetGeometry {
 const MTN_SEGS = 10;
 const MTN_TIERS = 10;
 type Point = [number, number, number];
+
+interface MountainProfile {
+  /** Radial taper: low = broad shoulders, high = steep cone. */
+  taper: number;
+  baseRadius: number;
+  topRadius: number;
+  roughness: number;
+  ridges: number;
+  height: number;
+  /** 0 = centered summit, larger values offset the summit into a ridge. */
+  summitOffset: number;
+}
+
+const MOUNTAIN_PROFILES: MountainProfile[] = [
+  { taper: 0.72, baseRadius: 0.24, topRadius: 0.015, roughness: 0.035, ridges: 5, height: 0.76, summitOffset: 0.02 },
+  { taper: 1.05, baseRadius: 0.245, topRadius: 0.012, roughness: 0.018, ridges: 3, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.42, baseRadius: 0.25, topRadius: 0.035, roughness: 0.012, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.45, baseRadius: 0.205, topRadius: 0.008, roughness: 0.026, ridges: 6, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.58, baseRadius: 0.235, topRadius: 0.07, roughness: 0.012, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.78, baseRadius: 0.245, topRadius: 0.035, roughness: 0.045, ridges: 8, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.66, baseRadius: 0.25, topRadius: 0.025, roughness: 0.055, ridges: 3, height: 0.76, summitOffset: 0.07 },
+  { taper: 0.9, baseRadius: 0.24, topRadius: 0.018, roughness: 0.022, ridges: 2, height: 0.76, summitOffset: 0.12 },
+  { taper: 0.5, baseRadius: 0.25, topRadius: 0.095, roughness: 0.014, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.35, baseRadius: 0.22, topRadius: 0.006, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.82, baseRadius: 0.25, topRadius: 0.012, roughness: 0.07, ridges: 2, height: 0.76, summitOffset: 0.16 },
+  { taper: 0.95, baseRadius: 0.245, topRadius: 0.012, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.10 },
+  { taper: 0.88, baseRadius: 0.25, topRadius: 0.01, roughness: 0.045, ridges: 6, height: 0.76, summitOffset: 0.04 },
+  { taper: 1.65, baseRadius: 0.19, topRadius: 0.004, roughness: 0.055, ridges: 8, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.2, baseRadius: 0.24, topRadius: 0.012, roughness: 0.065, ridges: 10, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.7, baseRadius: 0.25, topRadius: 0.02, roughness: 0.05, ridges: 5, height: 0.76, summitOffset: 0.06 },
+  { taper: 0.48, baseRadius: 0.25, topRadius: 0.045, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.62, baseRadius: 0.25, topRadius: 0.07, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.1, baseRadius: 0.235, topRadius: 0.01, roughness: 0.07, ridges: 9, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.4, baseRadius: 0.21, topRadius: 0.005, roughness: 0.035, ridges: 6, height: 0.76, summitOffset: 0.03 },
+];
+
 function mountainPoint(variant: number, tier: number, seg: number): Point {
+  const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
   const t = tier / (MTN_TIERS - 1);
-  const angle = (seg / MTN_SEGS) * Math.PI * 2 + (hash01(variant * 17 + tier, seg) - 0.5) * 0.32;
-  const taper = 0.015 + 0.225 * Math.pow(1 - t, 0.72);
-  const radius = taper * (0.74 + hash01(variant * 31 + seg, tier) * 0.52);
-  const lean = t * 0.06;
+  const angle = (seg / MTN_SEGS) * Math.PI * 2
+    + (hash01(variant * 17 + tier, seg) - 0.5) * 0.32;
+  const wave = Math.sin(angle * profile.ridges + variant * 0.73);
+  const noise = hash01(variant * 31 + seg, tier) - 0.5;
+  const taper = profile.topRadius
+    + (profile.baseRadius - profile.topRadius) * Math.pow(1 - t, profile.taper);
+  const radius = Math.max(0.004, taper + wave * profile.roughness * (0.25 + t) + noise * profile.roughness * 0.55);
+  const lean = t * (0.025 + profile.summitOffset);
+  const summitX = Math.cos(variant * 1.7) * profile.summitOffset * t;
+  const summitZ = Math.sin(variant * 1.7) * profile.summitOffset * t;
   return [
-    (hash01(variant + 3, tier) - 0.5) * lean + Math.cos(angle) * radius,
-    0.72 * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.035 * (0.25 + t),
-    (hash01(variant + 7, tier) - 0.5) * lean + Math.sin(angle) * radius,
+    summitX + (hash01(variant + 3, tier) - 0.5) * lean + Math.cos(angle) * radius,
+    profile.height * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.022 * (0.25 + t),
+    summitZ + (hash01(variant + 7, tier) - 0.5) * lean + Math.sin(angle) * radius,
   ];
 }
 function mountainBand(variant: number, from: number, to: number, cap = false): Geometry3D {
@@ -565,7 +608,7 @@ function mountainBand(variant: number, from: number, to: number, cap = false): G
     }
   }
   if (cap) {
-    const apex: Point = [0, 0.76, 0];
+    const apex: Point = [0, MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length].height, 0];
     for (let s = 0; s < MTN_SEGS; s++) tri(mountainPoint(variant, to, s), apex, mountainPoint(variant, to, (s + 1) % MTN_SEGS));
   }
   return new Geometry3D({
@@ -958,7 +1001,7 @@ export const PROP_VARIANT_LABELS: Record<ObjectType, string[]> = {
   sand: ['Dune', 'Coastal', 'Volcanic'],
   rock: ['Granite', 'Sandstone', 'Obsidian'],
   hill: ['Forest', 'Rocky', 'Mossy'],
-  mountain: ['Alpine', 'Volcanic', 'Crystal', 'Limestone', 'Basalt'],
+  mountain: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'],
   ocean: ['Tropical', 'Storm', 'Frozen'],
   lake: ['Clear', 'Reef', 'Crystal'],
   tree: ['Oak', 'Pine', 'Sakura'],
@@ -982,7 +1025,7 @@ export const ASSET_BUILDERS: Record<ObjectType, AssetBuilder[]> = {
   sand: [() => buildSand(0), () => buildSand(1), () => buildSand(2)],
   rock: [() => buildRock(0), () => buildRock(1), () => buildRock(2)],
   hill: [() => buildHill(0), () => buildHill(1), () => buildHill(2)],
-  mountain: [() => buildMountain(0), () => buildMountain(1), () => buildMountain(2), () => buildMountain(3), () => buildMountain(4)],
+  mountain: Array.from({ length: MOUNTAIN_PROFILES.length }, (_, index) => () => buildMountain(index)),
   ocean: [() => buildOcean(0), () => buildOcean(1), () => buildOcean(2)],
   lake: [() => buildLake(0), () => buildLake(1), () => buildLake(2)],
   tree: [() => buildTree(0), () => buildTree(1), () => buildTree(2)],
@@ -1016,13 +1059,13 @@ const PLANET_BIAS: Record<string, Partial<Record<ObjectType, number>>> = {
 const PLANET_FORCE: Record<string, Partial<Record<ObjectType, number>>> = {
   terra: { tree: 0, rock: 0, ocean: 0, lake: 0 },
   dune: { sand: 0, rock: 1, bush: 2, grass: 1, mountain: 0, ocean: 0, tree: 0 },
-  glaciere: { grass: 2, rock: 2, ocean: 2, lake: 2, mountain: 2, tree: 1 },
-  inferna: { sand: 2, rock: 2, mountain: 1, ocean: 1, lake: 0 },
-  aquaria: { lake: 1, ocean: 0, flower: 2, grass: 2, mountain: 0, tree: 0, sand: 1 },
+  glaciere: { grass: 2, rock: 2, ocean: 2, lake: 2, tree: 1 },
+  inferna: { sand: 2, rock: 2, ocean: 1, lake: 0 },
+  aquaria: { lake: 1, ocean: 0, flower: 2, grass: 2, tree: 0, sand: 1 },
   mycelia: { bush: 2, grass: 2, hill: 2, flower: 1, tree: 0 },
   sakura: { tree: 2, bush: 1, flower: 1, hill: 0 },
   aurelia: { tree: 1, bush: 1, hill: 2, flower: 0 },
-  cosmos: { mountain: 2, rock: 2, lake: 2, hill: 2, ocean: 2 },
+  cosmos: { rock: 2, lake: 2, hill: 2, ocean: 2 },
 };
 
 const SPECIES_PLANET_BIAS: Record<string, Partial<Record<SpeciesId, number>>> = {
