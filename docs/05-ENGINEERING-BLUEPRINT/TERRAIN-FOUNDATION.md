@@ -40,12 +40,11 @@ Run:
 
 ## Known limitations / next steps
 
-This milestone improves the shape field and elevation color bands; it does not yet create separate ocean/lake meshes, true river networks, erosion simulation, or biome-aware vegetation clusters. Those are separate follow-up milestones and must share the same terrain sampling API.
+This milestone improves the continuous surface shape and elevation color bands. The asset catalog separately contains 20 deterministic mountain prop silhouettes; these are landmark assets, not a substitute for continuous mountain ranges in the terrain mesh. This milestone does not yet create separate ocean/lake meshes, true river networks, erosion simulation, or biome-aware vegetation clusters. Those are separate follow-up milestones and must share the same terrain sampling API.
 
 Next:
 - M1.2: screenshot review across all nine worlds and quality tiers.
 - M1.3: coastline readability and waterline calibration.
 - M2.1: tune mountain prominence and valley readability from nine-planet screenshots.
 - M2.2: add terrain-aware cliff/rock transitions and mountain foothills.
-- M3: biome composition and clustered vegetation.
 - M3: biome composition and clustered vegetation.
