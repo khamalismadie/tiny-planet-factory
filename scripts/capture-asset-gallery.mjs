@@ -124,7 +124,7 @@ try {
       const cameraDistance = item.type === 'mountain' ? 3.6
         : item.type === 'hill' ? 2.7
           : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 2.5
-            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.15
+            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 2.2
               : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 1.25
                 : 1.8;
       const angles = [
@@ -231,14 +231,12 @@ try {
   await mobilePage.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
   await mobilePage.evaluate(() => {
     window.__game.setCameraMinDistance(0.85);
-    window.__game.setCameraAngles(0, 1.09, 1.3);
+    window.__game.setCameraAngles(0, 1.09, 2.2);
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
     return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.3) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
-  await mobilePage.mouse.move(195, 422);
-  await mobilePage.mouse.wheel(0, -900);
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
       const selected = candidates[keyFor(item.family, item.type, index)];
@@ -267,7 +265,8 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
-        cameraDistance: 1.3,
+        cameraDistance: 2.2,
+        camera: await mobilePage.evaluate(() => window.__game.camera()),
       });
     }
   }
