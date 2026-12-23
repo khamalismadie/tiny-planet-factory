@@ -98,12 +98,29 @@ export function terrainRadius(
   config: TerrainConfig = DEFAULT_TERRAIN_CONFIG,
 ): number {
   const frequency = clamp(config.frequency, 0.6, 2.4);
-  const continent = fractalTerrain(nx, ny, nz, frequency * 1.05, seed);
-  const detail = fractalTerrain(nx, ny, nz, frequency * 2.1, seed ^ 0x68bc21eb);
-  const ridgeNoise = valueNoise3(nx * frequency * 3.2 + 19, ny * frequency * 3.2 - 23, nz * frequency * 3.2 + 5, seed ^ 0x02e5be93);
-  const ridgeShape = 1 - Math.abs(ridgeNoise);
-  const mountainMask = smoothstep((continent + 0.12) * 1.7);
-  const landform = continent * 0.62 + detail * 0.18 + (ridgeShape - 0.48) * config.ridge * 0.72 * mountainMask;
+  // Low-frequency domain warp breaks up concentric/noisy-looking landmasses.
+  const warpX = valueNoise3(nx * frequency * 0.7 + 31, ny * frequency * 0.7 - 17, nz * frequency * 0.7 + 9, seed ^ 0x4cf5ad43);
+  const warpY = valueNoise3(nx * frequency * 0.7 - 11, ny * frequency * 0.7 + 29, nz * frequency * 0.7 - 5, seed ^ 0x239b961b);
+  const warpZ = valueNoise3(nx * frequency * 0.7 + 7, ny * frequency * 0.7 + 13, nz * frequency * 0.7 - 37, seed ^ 0xab0e9789);
+  const x = nx + warpX * 0.12;
+  const y = ny + warpY * 0.12;
+  const z = nz + warpZ * 0.12;
+  const continent = fractalTerrain(x, y, z, frequency * 1.05, seed);
+  const detail = fractalTerrain(x, y, z, frequency * 2.1, seed ^ 0x68bc21eb);
+
+  // Two overlapping ridged fields create connected ranges with varied crests.
+  const ridgeA = valueNoise3(x * frequency * 2.8 + 19, y * frequency * 2.8 - 23, z * frequency * 2.8 + 5, seed ^ 0x02e5be93);
+  const ridgeB = valueNoise3(x * frequency * 4.1 - 41, y * frequency * 4.1 + 7, z * frequency * 4.1 + 29, seed ^ 0x7f4a7c15);
+  const ridgeShape = Math.pow(1 - Math.abs(ridgeA), 2.15) * 0.72 + Math.pow(1 - Math.abs(ridgeB), 2.6) * 0.28;
+  const mountainMask = smoothstep((continent + 0.08) * 1.8);
+
+  // Narrow low-frequency channels cut through highlands, suggesting valleys
+  // without adding separate meshes or breaking the shared surface sampler.
+  const valleyField = valueNoise3(x * frequency * 1.35 + 53, y * frequency * 1.35 - 31, z * frequency * 1.35 + 17, seed ^ 0x165667b1);
+  const valleyMask = (1 - smoothstep(Math.abs(valleyField) / 0.2)) * mountainMask;
+  const mountainRelief = (ridgeShape - 0.34) * config.ridge * 0.92 * mountainMask;
+  const valleyCarve = valleyMask * config.ridge * 0.16;
+  const landform = continent * 0.66 + detail * 0.16 + mountainRelief - valleyCarve;
   const bounded = clamp(landform, -0.95, 0.95);
   return config.seaLevel + bounded * config.amplitude;
 }
