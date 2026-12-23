@@ -9,8 +9,8 @@ const base = process.env.URL ?? 'http://127.0.0.1:4173/';
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const planets = ['terra', 'dune', 'glaciere', 'inferna', 'aquaria', 'mycelia', 'sakura', 'aurelia', 'cosmos'];
 const fullCatalog = [
-  // Gallery previews use production object scales so camera framing reflects
-  // the actual in-game hierarchy instead of oversized debug-only geometry.
+  // Production scales are retained in the catalog for scale-lineup QA.
+  // Isolated silhouette views use normalized preview scale so details remain inspectable.
   { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 0.045 },
   { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 0.08 },
   { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.0735 },
@@ -53,7 +53,7 @@ const report = {
   capturedAt: new Date().toISOString(),
   batch,
   expectedVariants: expected,
-  note: 'Isolated asset views use production object/species scales and camera-facing radial placement; scale-lineup captures use the original production hierarchy.',
+  note: 'Isolated asset views use normalized QA preview scale for silhouette inspection; scale-lineup captures use the original production hierarchy.',
   assets: [],
   mobileVegetation: [],
   reviewAngles: ['front', 'three-quarter', 'side'],
@@ -79,7 +79,8 @@ try {
 
   const candidates = await page.evaluate(({ catalog }) => {
     const found = {};
-    for (const item of catalog) {
+    const isolatedPreviewScale = 1.0;
+  for (const item of catalog) {
       for (let index = 0; index < item.labels.length; index++) {
         const key = `${item.family}:${item.type}:${index}`;
         const match = window.__game.findVariantSeed(item.family, item.type, index);
@@ -108,9 +109,9 @@ try {
           : variants.indices.species[item.type];
         if (actualIndex !== index) throw new Error(`Resolver mismatch for ${item.family}/${item.type}/${index}`);
         if (item.family === 'prop') {
-          window.__game.previewProp(item.type, [0, 0.75, 0.66], item.scale);
+          window.__game.previewProp(item.type, [0, 0.75, 0.66], isolatedPreviewScale);
         } else {
-          window.__game.previewSpecies(item.type, item.scale);
+          window.__game.previewSpecies(item.type, isolatedPreviewScale);
         }
         return {
           planet: selected.planet,
@@ -148,7 +149,7 @@ try {
           else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.focusPreview(dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
-        }, { item, angle, scale: item.scale, cameraDistance });
+        }, { item, angle, scale: isolatedPreviewScale, cameraDistance });
         try {
           await page.waitForFunction(({ azimuth, polar, cameraDistance }) => {
             const camera = window.__game.camera();
@@ -174,7 +175,8 @@ try {
           camera,
           planet: state.planet,
           seed: state.seed,
-          previewScale: item.scale,
+          previewScale: isolatedPreviewScale,
+          productionScale: item.scale,
           captureDistance: cameraDistance,
           screenshot: file,
         });
@@ -247,7 +249,7 @@ try {
           Math.cos(camera.polar),
           Math.sin(camera.polar) * Math.cos(camera.azimuth),
         ];
-        window.__game.previewProp(item.type, dir, item.scale);
+        window.__game.previewProp(item.type, dir, isolatedPreviewScale);
         window.__game.focusPreview(dir);
       }, { item, index, selected });
       const cameraDistance = item.type === 'tree' ? 0.24
@@ -279,6 +281,8 @@ try {
         seed: selected.seed,
         screenshot: file,
         cameraDistance,
+        previewScale: isolatedPreviewScale,
+        productionScale: item.scale,
         camera: await mobilePage.evaluate(() => window.__game.camera()),
       });
     }
