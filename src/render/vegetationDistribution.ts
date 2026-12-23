@@ -106,21 +106,25 @@ export function generateProceduralVegetation(
     const slope = sampleSlope(dir, seed, terrain);
     const latitudeCold = Math.abs(y) * 11;
     const localTemperature = temperature - latitudeCold - Math.max(0, elevation - 0.55) * 12;
-    const moisture = clamp(climateWetness + (0.48 - elevation) * 0.3, 0, 1);
+    // Low terrain is more likely to retain water; exposed highlands dry out faster.
+    // This is a render-time proxy until explicit rivers/coastline masks exist.
+    const lowlandWetness = 1 - clamp(elevation / 0.42, 0, 1);
+    const moisture = clamp(climateWetness * 0.72 + lowlandWetness * 0.28 + (0.48 - elevation) * 0.12, 0, 1);
     const roll = random01(worldSeed, i, 7);
     const density = clamp((cluster - 0.72) / 0.28, 0, 1);
     if (roll > 0.18 + density * 0.76) continue;
 
     let type: keyof typeof counts | null = null;
-    const treeSuitable = slope < 0.52 && elevation > 0.12 && elevation < 0.82
-      && localTemperature > -8 && localTemperature < 34 && moisture > 0.28;
+    const treeSuitable = slope < 0.52 && elevation > 0.12 && elevation < 0.78
+      && localTemperature > -8 && localTemperature < 34 && moisture > 0.32;
     const dryBiome = planetId === 'dune' || planetId === 'inferna' || moisture < 0.24;
     if (!dryBiome && treeSuitable && counts.tree < limits.tree && roll < 0.43) {
       type = 'tree';
     } else if (slope < 0.72 && counts.bush < limits.bush
       && (dryBiome || moisture > 0.18) && roll < 0.68) {
       type = 'bush';
-    } else if (slope < 0.48 && counts.grass < limits.grass && roll < 0.91) {
+    } else if (slope < 0.48 && counts.grass < limits.grass
+      && (moisture > 0.12 || dryBiome) && roll < 0.91) {
       type = 'grass';
     } else if (slope < 0.35 && counts.flower < limits.flower && fertility > 0.25
       && moisture > 0.3 && localTemperature > 2 && roll > 0.72) {
