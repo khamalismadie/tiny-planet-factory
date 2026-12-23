@@ -115,6 +115,10 @@ export class GameScene {
     this.placementFx.reset();
   }
 
+  setPreviewMountainVariant(index: number | null): void {
+    this.props.setPreviewMountainVariant(index);
+  }
+
   variantIndices(): AssetResolvers['indices'] {
     return this.resolvers.indices;
   }
