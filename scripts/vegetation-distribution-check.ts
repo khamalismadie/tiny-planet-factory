@@ -24,6 +24,9 @@ const differentPlanet = generateProceduralVegetation(1337, 'sakura', env, terrai
 assert(JSON.stringify(a) !== JSON.stringify(differentPlanet), 'planet berbeda harus menghasilkan distribusi berbeda');
 const differentSeed = generateProceduralVegetation(1338, 'terra', env, terrain);
 assert(JSON.stringify(a) !== JSON.stringify(differentSeed), 'seed berbeda harus menghasilkan distribusi berbeda');
+const ruggedTerrain = normalizeTerrainForRender({ amplitude: 34, frequency: 0.12, ridge: 0.9, seaLevel: 20 });
+const differentTerrain = generateProceduralVegetation(1337, 'terra', env, ruggedTerrain);
+assert(JSON.stringify(a) !== JSON.stringify(differentTerrain), 'konfigurasi terrain berbeda harus memengaruhi distribusi flora');
 const frozen = generateProceduralVegetation(1337, 'glaciere', { ...env, temperature: -28, humidity: 35, water: 30 }, terrain);
 assert(frozen.every((item) => item.type !== 'tree'), 'iklim ekstrem beku tidak boleh menumbuhkan pohon');
 const coldClimate = generateProceduralVegetation(1337, 'terra', { ...env, temperature: -28 }, terrain);
