@@ -1,6 +1,6 @@
 # Phase 1 — Vegetation Overhaul
 
-Status: **In progress — tree builders updated; remaining vegetation families pending**
+Status: **In progress — vegetation asset family and first render-only ecological distribution pass implemented; visual QA pending**
 
 ## Objective
 
@@ -18,6 +18,21 @@ The first tree pass is implemented in `src/render/assetGeometry.ts`:
 The change preserves the existing tree height target and 120–220 triangle budget. The deterministic CI suite (including `test:scale`) passes on the current branch. The strict `test:qa-load` hardware-performance gate is not part of GitHub-hosted CI; it remains required on representative hardware.
 
 
+## Implementation record — 2026-12-23
+
+A first procedural distribution pass is implemented in `src/render/vegetationDistribution.ts` and integrated through `GameScene.syncObjects`:
+
+- Uses the same seeded terrain radius sampler as the planet renderer.
+- Samples local slope from nearby directions and estimates elevation, latitude-adjusted temperature, and moisture.
+- Places trees, bushes, grass, and flowers in deterministic clusters with planet-specific density caps.
+- Applies climate suitability gates; dry planets sharply limit tree count, while colder and wetter worlds use different family limits.
+- Decorative flora is renderer-only: it does not mutate `PlanetState`, saves, DNA, missions, or simulation ecology.
+- Player-placed objects are passed to the renderer before decorative flora, preserving priority inside fixed-capacity batches.
+- Distribution is cached by seed, planet, and coarse climate bands to avoid rebuilding every simulation tick.
+- Added `test:vegetation` and included it in `test` / `test:ci`.
+
+Validation is pending for the latest commits. This is a first-pass ecological placement model, not a scientific climate simulation. Water proximity is approximated through lowland moisture; true hydrology, coastlines, river networks, and explicit biome masks remain follow-up work.
+
 ## Scope
 
 Production builders in `src/render/assetGeometry.ts`:
@@ -27,12 +42,12 @@ Production builders in `src/render/assetGeometry.ts`:
 - `flower`: Sunflower, Tulip, Lotus.
 
 Related integration:
-- `PropRenderer` — batch consumption, deterministic placement, vegetation growth scaling.
+- `PropRenderer` — batch consumption, deterministic placement, vegetation growth scaling.\n- `vegetationDistribution.ts` — render-only climate/elevation-aware clustered flora.
 - `scripts/art-scale-check.ts` — height, footprint, triangles, facets, spacing, and variant determinism.
 - `src/render/GalleryPreview.ts` — inspect isolated assets where supported.
 - `docs/05-ENGINEERING-BLUEPRINT/ART-DIRECTION.md` and `ASSET-CATALOG.md` — existing contracts.
 
-Do not modify simulation growth rules, environmental effects, save/DNA, ecology, or renderer architecture in this phase. A footprint-driven `OBJECT_DEFS.tree.spacingRadius` adjustment is allowed only when the scale audit proves the new canopy exceeds the prior placement radius.
+Do not modify simulation growth rules, environmental effects, save/DNA, or ecology in this phase. Render-only decorative flora may be composed into the existing batched renderer without becoming simulation objects. A footprint-driven `OBJECT_DEFS.tree.spacingRadius` adjustment is allowed only when the scale audit proves the new canopy exceeds the prior placement radius.
 
 ## Shared construction principles
 
