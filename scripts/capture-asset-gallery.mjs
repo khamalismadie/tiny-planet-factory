@@ -150,7 +150,14 @@ try {
           const dir = [0, 1, 0];
           if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale, item.type === 'mountain' ? index : null);
           else window.__game.previewSpecies(item.type, scale, dir);
-          window.__game.focusPreview(dir);
+          const focusOffset = item.type === 'mountain' ? 0.28
+            : item.type === 'tree' ? 0.16
+              : item.type === 'hill' ? 0.04
+                : item.type === 'bush' ? 0.035
+                  : item.type === 'flower' || item.type === 'grass' ? 0.025
+                    : item.family === 'species' ? 0.045
+                      : 0.02;
+          window.__game.focusPreview(dir, focusOffset);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
         }, { item, index, angle, scale: isolatedPreviewScale, cameraDistance });
         try {
