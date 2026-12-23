@@ -58,6 +58,13 @@ function clusterCenters(seed: number, count = 9, salt = 31): Direction[] {
   });
 }
 
+/** Reduces tall-canopy density on exposed slopes and high ridgelines. */
+export function mountainCanopyFactor(elevation: number, slope: number): number {
+  const highlandExposure = smoothstep(0.48, 0.72, elevation);
+  const ridgeExposure = smoothstep(0.2, 0.46, slope);
+  return clamp(1 - highlandExposure * 0.55 - ridgeExposure * 0.35, 0.1, 1);
+}
+
 function nearestCluster(dir: Direction, centers: Direction[]): number {
   let nearest = -1;
   for (const center of centers) {
@@ -130,14 +137,15 @@ export function generateProceduralVegetation(
     // Gradually thin the canopy before the hard upper-elevation limit so the
     // treeline reads as a transition rather than a sudden vegetation cutoff.
     const alpineExposure = smoothstep(0.62, 0.86, elevation);
-    const treeLineDensity = 1 - smoothstep(0.62, 0.72, elevation);
+    const treeLineDensity = (1 - smoothstep(0.62, 0.72, elevation)) * mountainCanopyFactor(elevation, slope);
     const treeSuitable = slope < 0.46 && elevation > 0.12 && elevation < 0.72
       && localTemperature > -8 && localTemperature < 34 && moisture > 0.32;
     const dryBiome = planetId === 'dune' || planetId === 'inferna' || moisture < 0.24;
     if (!dryBiome && treeSuitable && counts.tree < limits.tree && roll < 0.43 * treeLineDensity) {
       type = 'tree';
     } else if (slope < 0.72 && elevation < 0.78 && counts.bush < limits.bush
-      && (dryBiome || moisture > 0.18) && roll < 0.68 - alpineExposure * 0.18) {
+      && (dryBiome || moisture > 0.18)
+      && roll < (0.68 - alpineExposure * 0.18) * (0.72 + mountainCanopyFactor(elevation, slope) * 0.28)) {
       type = 'bush';
     } else if (slope < (elevation > 0.62 ? 0.58 : 0.48) && counts.grass < limits.grass
       && (moisture > 0.12 || dryBiome) && roll < 0.91 + alpineExposure * 0.06) {
