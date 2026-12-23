@@ -758,10 +758,11 @@ function buildBush(variant = 0): AssetGeometry {
 
 function buildFlower(variant = 0): AssetGeometry {
   const colors = [
-    { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
+    // Keep palette order aligned with PROP_VARIANT_LABELS: Sunflower, Tulip, Lotus.
     { petal: PALETTE.sunflower, petalLight: PALETTE.sunflowerLight, pollen: 0x7a4a2f },
+    { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
     { petal: PALETTE.lotus, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
-  ][variant] ?? { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen };
+  ][variant] ?? { petal: PALETTE.sunflower, petalLight: PALETTE.sunflowerLight, pollen: 0x7a4a2f };
   const width = [1, 1.04, 0.94][variant] ?? 1;
 
   if (variant === 0) {
