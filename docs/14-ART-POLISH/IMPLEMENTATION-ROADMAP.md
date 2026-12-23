@@ -26,7 +26,9 @@
 - [x] Added deterministic nine-planet overview capture and isolated 51-slot gallery capture.
 - [x] Captured 18 planet overview images, 51 individual variant images, and 12 mobile vegetation close-ups in [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927).
 - [x] Deterministic CI suite, geometry scale gate, 100 KiB app chunk budget, and whitespace check pass.
-- [x] Logged four evidence-backed vegetation issues and began tree overhaul.
+- [x] Logged four evidence-backed vegetation issues and rebuilt all 12 vegetation variants.
+- [x] Isolated gallery review found and fixed the Sunflower/Tulip palette-label mismatch.
+- [ ] Recapture after palette fix and complete front/side/3-4 scorecard.
 - [ ] Complete manual front/side/3-4 review and scorecard.
 - [ ] Run strict `test:qa-load` on representative local or physical hardware; GitHub software rendering is not p95 sign-off.
 
@@ -61,7 +63,7 @@ Record actual output; do not copy historical performance figures from README as 
 3. Sakura establishes branch-supported blossom clusters.
 4. Fern, Lavender, Cactus use different structural vocabularies.
 5. Meadow, Golden, Reed solve low-profile plant readability.
-6. Flowers are polished as their own silhouettes.
+6. Review flower palette-to-label mapping and polish silhouettes.
 7. Review the complete vegetation family in every planet where the resolver selects the variant.
 
 ## Validation gates
