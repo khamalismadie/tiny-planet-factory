@@ -77,7 +77,7 @@ export function createDebugAssetPreviewHooks(options: {
         : Math.max(0.01, Math.min(1, scale));
       options.refreshScene();
     },
-    previewSpecies(id: SpeciesId, scale: number | null) {
+    previewSpecies(id: SpeciesId, scale: number | null, dir: [number, number, number] = [0, 0.75, 0.66]) {
       SPECIES_SCALE[id] = scale === null
         ? ORIGINAL_SPECIES_SCALES[id]
         : Math.max(0.01, Math.min(1, scale));
@@ -86,7 +86,10 @@ export function createDebugAssetPreviewHooks(options: {
       state.fauna.agents = [{
         id: 'qa-asset-preview',
         species: id,
-        dir: [0, 0.75, 0.66],
+        dir: (() => {
+          const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+          return [dir[0] / length, dir[1] / length, dir[2] / length] as [number, number, number];
+        })(),
         energy: 100,
         age: 0,
         cooldown: 0,
