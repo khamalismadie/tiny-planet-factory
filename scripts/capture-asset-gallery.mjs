@@ -232,14 +232,7 @@ try {
   await mobilePage.goto(mobileUrl.toString(), { waitUntil: 'networkidle' });
   await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
   await mobilePage.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
-  await mobilePage.evaluate(() => {
-    window.__game.setCameraMinDistance(0.15);
-    window.__game.setCameraAngles(0, 1.22, 0.35);
-  });
-  await mobilePage.waitForFunction(() => {
-    const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.22) <= 0.08 && Math.abs(camera.distance - 0.35) <= 0.08;
-  }, { timeout: 30_000, polling: 100 });
+  await mobilePage.evaluate(() => window.__game.setCameraMinDistance(0.15));
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
       const selected = candidates[keyFor(item.family, item.type, index)];
@@ -254,8 +247,21 @@ try {
         window.__game.previewProp(item.type, dir, item.scale);
         window.__game.focusPreview(dir);
       }, { item, index, selected });
+      const cameraDistance = item.type === 'tree' ? 0.4
+        : item.type === 'bush' ? 0.34
+          : ['flower', 'grass'].includes(item.type) ? 0.3
+            : 0.35;
+      await mobilePage.evaluate(({ cameraDistance }) => {
+        window.__game.setCameraAngles(0, 1.22, cameraDistance);
+      }, { cameraDistance });
+      await mobilePage.waitForFunction(({ cameraDistance }) => {
+        const camera = window.__game.camera();
+        return Math.abs(camera.azimuth) <= 0.02
+          && Math.abs(camera.polar - 1.22) <= 0.08
+          && Math.abs(camera.distance - cameraDistance) <= 0.08;
+      }, { cameraDistance }, { timeout: 30_000, polling: 100 });
       await mobilePage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await mobilePage.waitForTimeout(500);
+      await mobilePage.waitForTimeout(250);
       const previewState = await mobilePage.evaluate(() => window.__game.state());
       if (!previewState.objects.some((object) => object.id === 'qa-asset-preview')) {
         throw new Error(`Mobile preview object missing for ${item.type}/${index}`);
@@ -269,7 +275,7 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
-        cameraDistance: 0.35,
+        cameraDistance,
         camera: await mobilePage.evaluate(() => window.__game.camera()),
       });
     }
