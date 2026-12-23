@@ -120,6 +120,11 @@ try {
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
+      const cameraDistance = item.type === 'mountain' ? 3.6
+        : item.type === 'hill' ? 2.7
+          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 2.5
+            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.55
+              : 1.8;
       const angles = [
         { name: 'front', azimuth: 0, polar: 1.09 },
         { name: 'three-quarter', azimuth: -Math.PI / 4, polar: 1.09 },
@@ -134,17 +139,17 @@ try {
           ];
           if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale);
           else window.__game.previewSpecies(item.type, scale, dir);
-          window.__game.setCameraAngles(angle.azimuth, angle.polar, 1.8);
+          window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
         }, { item, angle, scale: item.scale });
         try {
           await page.waitForFunction(({ azimuth, polar }) => {
             const camera = window.__game.camera();
             const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
-            return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.08 && Math.abs(camera.distance - 1.8) <= 0.12;
-          }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 30_000, polling: 100 });
+            return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.08 && Math.abs(camera.distance - cameraDistance) <= 0.12;
+          }, { azimuth: angle.azimuth, polar: angle.polar, cameraDistance }, { timeout: 30_000, polling: 100 });
         } catch (error) {
           const actual = await page.evaluate(() => window.__game.camera());
-          throw new Error(`Camera did not converge for ${item.family}/${item.type}/${index}/${angle.name}; target=${JSON.stringify(angle)}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+          throw new Error(`Camera did not converge for ${item.family}/${item.type}/${index}/${angle.name}; target=${JSON.stringify({ ...angle, distance: cameraDistance })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
         }
         const camera = await page.evaluate(() => window.__game.camera());
         if (Math.abs(camera.azimuth - angle.azimuth) > 0.02 || Math.abs(camera.polar - angle.polar) > 0.08) {
@@ -162,6 +167,7 @@ try {
           planet: state.planet,
           seed: state.seed,
           previewScale: item.scale,
+          captureDistance: cameraDistance,
           screenshot: file,
         });
       }
@@ -178,7 +184,7 @@ try {
   if (batch === 'all' || batch === 'landforms') for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
-      window.__game.setCameraAngles(0, 1.09, 2.2);
+      window.__game.setCameraAngles(0, 1.09, lineup.id === 'major-landforms' ? 3.6 : 2.5);
     }, { types: lineup.types });
     await page.evaluate(() => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -187,11 +193,11 @@ try {
       await page.waitForFunction(() => {
         const camera = window.__game.camera();
         const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
-        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 2.2) <= 0.12;
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - (lineup.id === 'major-landforms' ? 3.6 : 2.5)) <= 0.12;
       }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
-      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target={azimuth:0,polar:1.09,distance:2.2}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.09, distance: lineup.id === 'major-landforms' ? 3.6 : 2.5 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
     }
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
@@ -222,11 +228,11 @@ try {
   await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
   await mobilePage.evaluate(() => {
     window.__game.setCameraMinDistance(1.45);
-    window.__game.setCameraAngles(0, 1.09, 1.8);
+    window.__game.setCameraAngles(0, 1.09, 2.8);
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.8) <= 0.12;
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 2.8) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
   await mobilePage.mouse.move(195, 422);
   await mobilePage.mouse.wheel(0, -900);
@@ -243,7 +249,8 @@ try {
         ];
         window.__game.previewProp(item.type, dir, item.scale);
       }, { item, index, selected });
-      await mobilePage.waitForTimeout(850);
+      await mobilePage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await mobilePage.waitForTimeout(500);
       const previewState = await mobilePage.evaluate(() => window.__game.state());
       if (!previewState.objects.some((object) => object.id === 'qa-asset-preview')) {
         throw new Error(`Mobile preview object missing for ${item.type}/${index}`);
@@ -257,6 +264,7 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
+        cameraDistance: 2.8,
       });
     }
   }
