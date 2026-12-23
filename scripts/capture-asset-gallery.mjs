@@ -8,7 +8,7 @@ const outputDir = resolve(process.argv[2] ?? 'qa-evidence/visual-polish/asset-ga
 const base = process.env.URL ?? 'http://127.0.0.1:4173/';
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const planets = ['terra', 'dune', 'glaciere', 'inferna', 'aquaria', 'mycelia', 'sakura', 'aurelia', 'cosmos'];
-const catalog = [
+const fullCatalog = [
   { family: 'prop', type: 'grass', labels: ['Meadow', 'Golden', 'Reed'], scale: 1 },
   { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 1 },
   { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.9 },
@@ -28,6 +28,16 @@ const catalog = [
   { family: 'species', type: 'fish', labels: ['Reef', 'Koi'], scale: 0.8 },
   { family: 'species', type: 'insect', labels: ['Beetle', 'Butterfly'], scale: 0.8 },
 ];
+const batch = process.argv[3] ?? process.env.ASSET_BATCH ?? 'all';
+const batchTypes = {
+  landforms: new Set(['grass', 'sand', 'rock', 'hill', 'mountain', 'ocean', 'lake']),
+  vegetation: new Set(['tree', 'bush', 'flower']),
+  fauna: new Set(['deer', 'fox', 'bird', 'fish', 'insect']),
+};
+if (batch !== 'all' && !batchTypes[batch]) throw new Error(`Unknown asset batch: ${batch}`);
+const catalog = batch === 'all'
+  ? fullCatalog
+  : fullCatalog.filter((item) => batchTypes[batch].has(item.type));
 const expected = catalog.reduce((sum, item) => sum + item.labels.length, 0);
 const keyFor = (family, type, index) => `${family}:${type}:${index}`;
 const slug = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -39,6 +49,7 @@ const report = {
   base,
   browser: browser.version(),
   capturedAt: new Date().toISOString(),
+  batch,
   expectedVariants: expected,
   note: 'Isolated asset views use a normalized debug scale for silhouette review; scale-lineup captures restore original production scales.',
   assets: [],
@@ -157,7 +168,7 @@ try {
   ];
   // Scale lineups must use a close, repeatable camera distance as well as
   // matching angles; otherwise production-size objects become too small to compare.
-  for (const lineup of scaleLineups) {
+  if (batch === 'all' || batch === 'landforms') for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
       window.__game.setCameraAngles(0, 1.09, 2.2);
@@ -185,6 +196,7 @@ try {
   await context.close();
 
   // Additional mobile close-up set for the 12 vegetation variants.
+  if (batch === 'all' || batch === 'vegetation') {
   const mobileContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -230,6 +242,7 @@ try {
   }
   report.pageErrors = pageErrors;
   await mobileContext.close();
+  }
 } finally {
   await browser.close();
 }
