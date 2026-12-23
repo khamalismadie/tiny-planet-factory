@@ -124,15 +124,15 @@ try {
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
-      const cameraDistance = item.type === 'mountain' ? 0.34
-        : item.type === 'hill' ? 0.38
-          : ['ocean', 'lake'].includes(item.type) ? 0.38
-            : ['rock', 'sand'].includes(item.type) ? 0.28
-              : item.type === 'tree' ? 0.24
-                : item.type === 'bush' ? 0.22
-                  : ['flower', 'grass'].includes(item.type) ? 0.2
-                    : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.22
-                      : 0.3;
+      const cameraDistance = item.type === 'mountain' ? 1.25
+        : item.type === 'hill' ? 1.15
+          : ['ocean', 'lake'].includes(item.type) ? 1.15
+            : ['rock', 'sand'].includes(item.type) ? 0.95
+              : item.type === 'tree' ? 1.05
+                : item.type === 'bush' ? 0.9
+                  : ['flower', 'grass'].includes(item.type) ? 0.85
+                    : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.95
+                      : 1.0;
       const angles = [
         // Preview at the north pole so the camera's low polar angle is tangent
         // to the asset's local up axis; this exposes silhouette instead of its top.
@@ -255,10 +255,10 @@ try {
         window.__game.previewProp(item.type, dir, isolatedPreviewScale);
         window.__game.focusPreview(dir);
       }, { item, index, selected, isolatedPreviewScale });
-      const cameraDistance = item.type === 'tree' ? 0.24
-        : item.type === 'bush' ? 0.22
-          : ['flower', 'grass'].includes(item.type) ? 0.2
-            : 0.24;
+      const cameraDistance = item.type === 'tree' ? 1.05
+        : item.type === 'bush' ? 0.9
+          : ['flower', 'grass'].includes(item.type) ? 0.85
+            : 1.0;
       await mobilePage.evaluate(({ cameraDistance }) => {
         window.__game.setCameraAngles(0, 1.22, cameraDistance);
       }, { cameraDistance });
