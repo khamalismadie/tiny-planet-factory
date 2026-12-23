@@ -109,7 +109,7 @@ try {
           : variants.indices.species[item.type];
         if (actualIndex !== index) throw new Error(`Resolver mismatch for ${item.family}/${item.type}/${index}`);
         if (item.family === 'prop') {
-          window.__game.previewProp(item.type, [0, 0.75, 0.66], isolatedPreviewScale, item.type === 'mountain' ? index : null);
+          window.__game.previewProp(item.type, [0, 1, 0], isolatedPreviewScale, item.type === 'mountain' ? index : null);
         } else {
           window.__game.previewSpecies(item.type, isolatedPreviewScale);
         }
@@ -134,9 +134,11 @@ try {
                     : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.22
                       : 0.3;
       const angles = [
+        // Preview at the north pole so the camera's low polar angle is tangent
+        // to the asset's local up axis; this exposes silhouette instead of its top.
         { name: 'front', azimuth: 0, polar: 1.22 },
-        { name: 'three-quarter', azimuth: -0.2, polar: 1.22 },
-        { name: 'side', azimuth: -0.23, polar: 1.22 },
+        { name: 'three-quarter', azimuth: -0.65, polar: 1.22 },
+        { name: 'side', azimuth: -1.2, polar: 1.22 },
       ];
       for (const angle of angles) {
         await page.evaluate(({ item, index, angle, scale, cameraDistance }) => {
