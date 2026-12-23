@@ -13,6 +13,10 @@ export function createDebugAssetPreviewHooks(options: {
   getState: () => PlanetState;
   refreshScene: () => void;
   orbit: unknown;
+  camera: {
+    position: { set(x: number, y: number, z: number): void };
+    lookAt(target: { x: number; y: number; z: number }): void;
+  };
 }) {
   const orbit = options.orbit as {
     minDistance: number;
@@ -22,6 +26,7 @@ export function createDebugAssetPreviewHooks(options: {
     target: { x: number; y: number; z: number };
     rotate(azimuth: number, polar: number): void;
     zoom(factor: number): void;
+    update(): void;
   };
   return {
     findVariantSeed(family: 'prop' | 'species', type: ObjectType | SpeciesId, targetIndex: number) {
@@ -131,11 +136,12 @@ export function createDebugAssetPreviewHooks(options: {
       // on update; this avoids damping-dependent, incremental rotate/zoom calls
       // that can leave deterministic screenshot captures at an intermediate angle.
       const sinPolar = Math.sin(targetPolar);
-      orbit.camera.position.set(
+      options.camera.position.set(
         orbit.target.x + sinPolar * Math.sin(azimuth) * targetDistance,
         orbit.target.y + Math.cos(targetPolar) * targetDistance,
         orbit.target.z + sinPolar * Math.cos(azimuth) * targetDistance,
       );
+      options.camera.lookAt(orbit.target);
       orbit.update();
     },
   };
