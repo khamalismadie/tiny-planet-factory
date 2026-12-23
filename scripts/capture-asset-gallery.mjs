@@ -121,16 +121,16 @@ try {
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
-      const cameraDistance = item.type === 'mountain' ? 0.72
-        : item.type === 'hill' ? 0.78
-          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 0.82
-            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 0.78
-              : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.85
-                : 0.85;
+      const cameraDistance = item.type === 'mountain' ? 1.0
+        : item.type === 'hill' ? 1.0
+          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 1.0
+            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.0
+              : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 1.0
+                : 1.0;
       const angles = [
-        { name: 'front', azimuth: 0, polar: 1.09 },
-        { name: 'three-quarter', azimuth: -Math.PI / 4, polar: 1.09 },
-        { name: 'side', azimuth: -Math.PI / 2, polar: 1.09 },
+        { name: 'front', azimuth: 0, polar: 1.22 },
+        { name: 'three-quarter', azimuth: -0.2, polar: 1.22 },
+        { name: 'side', azimuth: -0.23, polar: 1.22 },
       ];
       for (const angle of angles) {
         await page.evaluate(({ item, angle, scale, cameraDistance }) => {
@@ -196,11 +196,11 @@ try {
       await page.waitForFunction(({ lineupId }) => {
         const camera = window.__game.camera();
         const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
-        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - (lineupId === 'major-landforms' ? 2.8 : 2.0)) <= 0.12;
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.22) <= 0.08 && Math.abs(camera.distance - (lineupId === 'major-landforms' ? 2.8 : 2.0)) <= 0.12;
       }, { lineupId: lineup.id }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
-      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.09, distance: lineup.id === 'major-landforms' ? 2.8 : 2.0 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.22, distance: lineup.id === 'major-landforms' ? 2.8 : 2.0 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
     }
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
@@ -232,11 +232,11 @@ try {
   await mobilePage.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
   await mobilePage.evaluate(() => {
     window.__game.setCameraMinDistance(0.15);
-    window.__game.setCameraAngles(0, 1.09, 0.9);
+    window.__game.setCameraAngles(0, 1.22, 1.0);
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 0.9) <= 0.12;
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.22) <= 0.08 && Math.abs(camera.distance - 0.9) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
@@ -267,7 +267,7 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
-        cameraDistance: 0.9,
+        cameraDistance: 1.0,
         camera: await mobilePage.evaluate(() => window.__game.camera()),
       });
     }
