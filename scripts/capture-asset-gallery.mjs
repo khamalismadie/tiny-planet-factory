@@ -131,7 +131,7 @@ try {
         { name: 'side', azimuth: -Math.PI / 2, polar: 1.09 },
       ];
       for (const angle of angles) {
-        await page.evaluate(({ item, angle, scale }) => {
+        await page.evaluate(({ item, angle, scale, cameraDistance }) => {
           const dir = [
             Math.sin(angle.polar) * Math.sin(angle.azimuth),
             Math.cos(angle.polar),
@@ -140,9 +140,9 @@ try {
           if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale);
           else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
-        }, { item, angle, scale: item.scale });
+        }, { item, angle, scale: item.scale, cameraDistance });
         try {
-          await page.waitForFunction(({ azimuth, polar }) => {
+          await page.waitForFunction(({ azimuth, polar, cameraDistance }) => {
             const camera = window.__game.camera();
             const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
             return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.08 && Math.abs(camera.distance - cameraDistance) <= 0.12;
@@ -182,19 +182,19 @@ try {
   // Scale lineups must use a close, repeatable camera distance as well as
   // matching angles; otherwise production-size objects become too small to compare.
   if (batch === 'all' || batch === 'landforms') for (const lineup of scaleLineups) {
-    await page.evaluate(({ types }) => {
+    await page.evaluate(({ types, lineupId }) => {
       window.__game.previewPropLineup(types);
-      window.__game.setCameraAngles(0, 1.09, lineup.id === 'major-landforms' ? 3.6 : 2.5);
-    }, { types: lineup.types });
+      window.__game.setCameraAngles(0, 1.09, lineupId === 'major-landforms' ? 3.6 : 2.5);
+    }, { types: lineup.types, lineupId: lineup.id });
     await page.evaluate(() => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
     try {
-      await page.waitForFunction(() => {
+      await page.waitForFunction(({ lineupId }) => {
         const camera = window.__game.camera();
         const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
-        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - (lineup.id === 'major-landforms' ? 3.6 : 2.5)) <= 0.12;
-      }, { timeout: 30_000, polling: 100 });
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - (lineupId === 'major-landforms' ? 3.6 : 2.5)) <= 0.12;
+      }, { lineupId: lineup.id }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
       throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target=${JSON.stringify({ azimuth: 0, polar: 1.09, distance: lineup.id === 'major-landforms' ? 3.6 : 2.5 })}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
