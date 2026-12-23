@@ -6,6 +6,7 @@ import { createAssetResolvers, type AssetResolvers } from './assetGeometry';
 import { PlanetMesh } from './PlanetMesh';
 import { PlacementFx } from './PlacementFx';
 import { PropRenderer } from './PropRenderer';
+import { generateProceduralVegetation } from './vegetationDistribution';
 import { normalizeTerrainForRender } from './terrain';
 import { WeatherFx } from './WeatherFx';
 import { WildlifeRenderer } from './WildlifeRenderer';
@@ -114,7 +115,10 @@ export class GameScene {
   }
 
   syncObjects(objects: PlacedObject[], env: Environment, animateNew = true): void {
-    this.props.sync(objects, env, animateNew);
+    // Player-authored objects come first so the fixed-size batches never hide them.
+    // Procedural flora is render-only and therefore cannot affect simulation or saves.
+    const decorativeFlora = generateProceduralVegetation(this.seed, this.planetId, env, this.terrainConfig);
+    this.props.sync([...objects, ...decorativeFlora], env, animateNew);
   }
 
   flashPlacement(dir: [number, number, number]): void {
