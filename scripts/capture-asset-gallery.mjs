@@ -119,7 +119,7 @@ try {
           const camera = window.__game.camera();
           const angleDelta = Math.atan2(Math.sin(camera.azimuth - azimuth), Math.cos(camera.azimuth - azimuth));
           return Math.abs(angleDelta) <= 0.02 && Math.abs(camera.polar - polar) <= 0.02;
-        }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 4_000 });
+        }, { azimuth: angle.azimuth, polar: angle.polar }, { timeout: 15_000 });
         const camera = await page.evaluate(() => window.__game.camera());
         if (Math.abs(camera.azimuth - angle.azimuth) > 0.02 || Math.abs(camera.polar - angle.polar) > 0.02) {
           throw new Error(`Camera angle mismatch for ${item.family}/${item.type}/${index}/${angle.name}: ${JSON.stringify(camera)}`);
@@ -155,7 +155,7 @@ try {
     await page.waitForFunction(() => {
       const camera = window.__game.camera();
       return Math.abs(camera.polar - 1.15) <= 0.02 && Math.abs(camera.distance - 2.55) <= 0.03;
-    }, { timeout: 4_000 });
+    }, { timeout: 15_000 });
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
     report.scaleLineups ??= [];
