@@ -31,7 +31,7 @@ const fullCatalog = [
 const batch = process.argv[3] ?? process.env.ASSET_BATCH ?? 'all';
 const batchTypes = {
   landforms: new Set(['grass', 'sand', 'rock', 'hill', 'mountain', 'ocean', 'lake']),
-  vegetation: new Set(['tree', 'bush', 'flower']),
+  vegetation: new Set(['grass', 'tree', 'bush', 'flower']),
   fauna: new Set(['deer', 'fox', 'bird', 'fish', 'insect']),
 };
 if (batch !== 'all' && !batchTypes[batch]) throw new Error(`Unknown asset batch: ${batch}`);
