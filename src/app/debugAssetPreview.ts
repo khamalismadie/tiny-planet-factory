@@ -13,7 +13,14 @@ export function createDebugAssetPreviewHooks(options: {
   refreshScene: () => void;
   orbit: unknown;
 }) {
-  const orbit = options.orbit as { minDistance: number };
+  const orbit = options.orbit as {
+    minDistance: number;
+    azimuthAngle: number;
+    polarAngle: number;
+    distance: number;
+    rotate(azimuth: number, polar: number): void;
+    zoom(factor: number): void;
+  };
   return {
     findVariantSeed(family: 'prop' | 'species', type: ObjectType | SpeciesId, targetIndex: number) {
       for (const planet of supportedPlanetIds()) {
@@ -51,10 +58,10 @@ export function createDebugAssetPreviewHooks(options: {
       orbit.minDistance = Math.max(1.45, Math.min(9, distance));
     },
     setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
-      const camera = orbit as typeof orbit & { azimuthAngle: number; polarAngle: number; distance: number };
-      camera.azimuthAngle = azimuth;
-      camera.polarAngle = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
-      camera.distance = Math.max(camera.minDistance, Math.min(9, distance));
+      const targetPolar = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
+      const targetDistance = Math.max(orbit.minDistance, Math.min(9, distance));
+      orbit.rotate(azimuth - orbit.azimuthAngle, targetPolar - orbit.polarAngle);
+      orbit.zoom(orbit.distance / targetDistance);
     },
   };
 }
