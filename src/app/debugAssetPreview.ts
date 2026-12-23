@@ -1,6 +1,7 @@
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
 import { SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
 import { supportedPlanetIds } from '../sim/eco/guilds';
+import { terrainRadius } from '../render/terrain';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
 
 const ORIGINAL_PROP_SCALES = Object.fromEntries(
@@ -18,6 +19,7 @@ export function createDebugAssetPreviewHooks(options: {
     azimuthAngle: number;
     polarAngle: number;
     distance: number;
+    target: { x: number; y: number; z: number };
     rotate(azimuth: number, polar: number): void;
     zoom(factor: number): void;
   };
@@ -97,8 +99,30 @@ export function createDebugAssetPreviewHooks(options: {
       }];
       options.refreshScene();
     },
+    focusPreview(dir: [number, number, number]) {
+      const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+      const normal = [dir[0] / length, dir[1] / length, dir[2] / length] as [number, number, number];
+      const state = options.getState();
+      const radius = terrainRadius(normal[0], normal[1], normal[2], state.seed, state.terrainConfig);
+      const object = state.objects.find((entry) => entry.id === 'qa-asset-preview');
+      if (!object) throw new Error('Asset preview object is missing');
+      const type = object.type;
+      const growth = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass'
+        ? 0.55 + Math.max(0, Math.min(1, (state.environment.oxygen - 8) / 70)) * 0.75
+        : 1;
+      const baseLift = type === 'mountain' ? ASSET_GEOMETRY.mountain.baseLift : ASSET_GEOMETRY[type].baseLift;
+      const contact = radius + OBJECT_DEFS[type].scale * object.scale * growth * baseLift;
+      orbit.target.x = normal[0] * contact;
+      orbit.target.y = normal[1] * contact;
+      orbit.target.z = normal[2] * contact;
+    },
+    resetCameraTarget() {
+      orbit.target.x = 0;
+      orbit.target.y = 0;
+      orbit.target.z = 0;
+    },
     setCameraMinDistance(distance: number) {
-      orbit.minDistance = Math.max(0.85, Math.min(9, distance));
+      orbit.minDistance = Math.max(0.15, Math.min(9, distance));
     },
     setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
       const targetPolar = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
