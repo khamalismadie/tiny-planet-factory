@@ -40,6 +40,9 @@ The forest-composition pass now shapes the existing deterministic clusters into 
 
 A treeline-to-alpine-meadow refinement now applies a smooth density falloff before the upper tree-line cutoff, reduces shrub likelihood in exposed highlands, and allows grass tufts on slightly steeper highland surfaces. These thresholds are renderer heuristics over the normalized terrain-elevation proxy; they are not calibrated real-world altitude bands. Capture review is still required to confirm that peaks remain visually unobstructed.
 
+
+The mountain-silhouette protection pass now attenuates tall tree and shrub placement using a bounded canopy factor derived from normalized elevation and local slope. Sheltered lower terrain retains stronger canopy density, while exposed ridgelines are kept visually clearer; low grass remains available as a softer highland transition. This is a render-time composition heuristic, not a change to terrain geometry or simulated ecology. Automated monotonic/bounds checks were added; capture-based visual confirmation remains pending.
+
 ## Scope
 
 Production builders in `src/render/assetGeometry.ts`:
