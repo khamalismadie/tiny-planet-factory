@@ -101,7 +101,7 @@ try {
     for (let index = 0; index < item.labels.length; index++) {
       const key = keyFor(item.family, item.type, index);
       const selected = candidates[key];
-      const state = await page.evaluate(({ item, index, selected }) => {
+      const state = await page.evaluate(({ item, index, selected, isolatedPreviewScale }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
         const variants = window.__game.variants();
         const actualIndex = item.family === 'prop'
@@ -120,7 +120,7 @@ try {
           label: variants.labels[item.family === 'prop' ? 'props' : 'species'][item.type],
           metrics: window.__game.metrics(),
         };
-      }, { item, index, selected });
+      }, { item, index, selected, isolatedPreviewScale });
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
@@ -241,7 +241,7 @@ try {
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
       const selected = candidates[keyFor(item.family, item.type, index)];
-      await mobilePage.evaluate(({ item, index, selected }) => {
+      await mobilePage.evaluate(({ item, index, selected, isolatedPreviewScale }) => {
         window.__game.setPlanet(selected.planet, selected.seed);
         const camera = window.__game.camera();
         const dir = [
@@ -251,7 +251,7 @@ try {
         ];
         window.__game.previewProp(item.type, dir, isolatedPreviewScale);
         window.__game.focusPreview(dir);
-      }, { item, index, selected });
+      }, { item, index, selected, isolatedPreviewScale });
       const cameraDistance = item.type === 'tree' ? 0.24
         : item.type === 'bush' ? 0.22
           : ['flower', 'grass'].includes(item.type) ? 0.2
