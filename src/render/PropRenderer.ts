@@ -47,6 +47,7 @@ export class PropRenderer {
   private mountainVariant: (index: number) => AssetGeometry;
   private mountainVariantOffset = 0;
   private mountainVariantCount = 20;
+  private previewMountainVariantIndex: number | null = null;
 
   constructor(
     view: View3D,
@@ -94,6 +95,12 @@ export class PropRenderer {
         variantIndices: new Int16Array(this.capacity).fill(-1),
       });
     }
+  }
+
+  setPreviewMountainVariant(index: number | null): void {
+    this.previewMountainVariantIndex = index === null
+      ? null
+      : Math.max(0, Math.min(this.mountainVariantCount - 1, Math.trunc(index)));
   }
 
   setSeed(seed: number, terrain: TerrainConfig = this.terrain): void {
@@ -150,7 +157,9 @@ export class PropRenderer {
         }
         let objectAsset = asset;
         if (type === 'mountain') {
-          const variantIndex = mountainVariantIndexForSlot(slot, this.mountainVariantOffset, this.mountainVariantCount);
+          const variantIndex = object.id === 'qa-asset-preview' && this.previewMountainVariantIndex !== null
+            ? this.previewMountainVariantIndex
+            : mountainVariantIndexForSlot(slot, this.mountainVariantOffset, this.mountainVariantCount);
           if (entry.variantIndices[slot] !== variantIndex) {
             objectAsset = this.mountainVariant(variantIndex);
             entry.batch.setGeometryAt(slot, objectAsset.geometry);
