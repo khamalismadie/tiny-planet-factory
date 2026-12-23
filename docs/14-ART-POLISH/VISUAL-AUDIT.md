@@ -58,7 +58,7 @@ npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
 npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
 ```
 
-Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest pre-palette-fix capture is [Art Baseline run #49](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51131803177); rerun after the palette correction before sign-off.
+Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest pre-palette-fix capture is [Art Baseline run #49](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51131803177); rerun after the palette correction and multi-angle gallery change before sign-off.
 
 The overview runner captures nine planets at 1280×800 DPR 1 and 390×844 DPR 2, with a fixed seed and a deterministic composition of 13 object types. It writes 18 PNGs and a manifest containing browser version, active variant labels, renderer metrics, camera diagnostics, placement counts, and page errors.
 
