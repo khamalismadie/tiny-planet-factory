@@ -102,7 +102,9 @@ export function createDebugAssetPreviewHooks(options: {
       const targetDistance = Math.max(orbit.minDistance, Math.min(9, distance));
       // OrbitControl exposes read-only angle/distance getters. Drive it through
       // its public gesture API, then let the capture harness wait for convergence.
-      orbit.rotate(azimuth - orbit.azimuthAngle, targetPolar - orbit.polarAngle);
+      // OrbitCamera.rotate() subtracts both deltas from its spherical angles.
+      // Pass current - target so the resulting camera angles move toward the target.
+      orbit.rotate(orbit.azimuthAngle - azimuth, orbit.polarAngle - targetPolar);
       orbit.zoom(targetDistance / Math.max(0.001, orbit.distance));
     },
   };
