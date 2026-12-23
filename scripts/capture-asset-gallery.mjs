@@ -155,6 +155,9 @@ try {
     { id: 'major-landforms', types: ['mountain', 'hill', 'tree', 'bush'] },
     { id: 'small-elements', types: ['deer', 'fox', 'rock', 'bird'] },
   ];
+  // The production orbit minimum can be farther than this QA composition distance.
+  // Lower it explicitly so the requested 2.55 scale-comparison framing is reachable.
+  await page.evaluate(() => window.__game.setCameraMinDistance(1.45));
   for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
