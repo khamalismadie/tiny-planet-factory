@@ -106,10 +106,13 @@ try {
           metrics: window.__game.metrics(),
         };
       }, { item, index, selected });
+      // OrbitControl's gesture API applies horizontal drag in the opposite
+      // direction from the exposed azimuth angle. The gallery uses a stable
+      // elevated polar angle above the controller's lower clamp.
       const angles = [
-        { name: 'front', azimuth: 0, polar: 1.15 },
-        { name: 'three-quarter', azimuth: Math.PI / 4, polar: 1.15 },
-        { name: 'side', azimuth: Math.PI / 2, polar: 1.15 },
+        { name: 'front', azimuth: 0, polar: 1.27 },
+        { name: 'three-quarter', azimuth: -Math.PI / 4, polar: 1.27 },
+        { name: 'side', azimuth: -Math.PI / 2, polar: 1.27 },
       ];
       for (const angle of angles) {
         await page.evaluate(({ angle }) => {
@@ -155,11 +158,11 @@ try {
   for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
-      window.__game.setCameraAngles(0, 1.15, 2.55);
+      window.__game.setCameraAngles(0, 1.27, 2.55);
     }, { types: lineup.types });
     await page.waitForFunction(() => {
       const camera = window.__game.camera();
-      return Math.abs(camera.polar - 1.15) <= 0.02 && Math.abs(camera.distance - 2.55) <= 0.03;
+      return Math.abs(camera.polar - 1.27) <= 0.02 && Math.abs(camera.distance - 2.55) <= 0.03;
     }, { timeout: 15_000 });
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
