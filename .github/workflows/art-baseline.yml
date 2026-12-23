@@ -16,11 +16,9 @@ permissions:
   contents: read
 
 jobs:
-  capture:
+  baseline:
     runs-on: ubuntu-latest
-    # The full 66-variant gallery takes about an hour at current Playwright
-    # capture speed. Keep enough room for build, browser setup, and artifact upload.
-    timeout-minutes: 90
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,12 +43,49 @@ jobs:
           exit 1
       - name: Capture nine-planet baseline
         run: npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
-      - name: Capture isolated selectable asset gallery
-        run: npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
-      - name: Upload baseline and isolated asset gallery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiny-planet-factory-art-baseline-planets
+          path: qa-evidence/visual-polish/baseline/
+          if-no-files-found: error
+          retention-days: 14
+
+  gallery:
+    name: Gallery - ${{ matrix.batch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [landforms, vegetation, fauna]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: Build app
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/tpf-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/tpf-preview.log
+          exit 1
+      - name: Capture isolated asset batch
+        run: npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery-${{ matrix.batch }} ${{ matrix.batch }}
+      - name: Upload asset batch
         uses: actions/upload-artifact@v4
         with:
-          name: tiny-planet-factory-art-baseline
-          path: qa-evidence/visual-polish/
+          name: tiny-planet-factory-art-${{ matrix.batch }}
+          path: qa-evidence/visual-polish/asset-gallery-${{ matrix.batch }}/
           if-no-files-found: error
           retention-days: 14
