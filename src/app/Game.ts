@@ -186,9 +186,9 @@ export class Game {
     this.refreshScene();
   }
 
-  private refreshScene(): void {
+  private refreshScene(includeProceduralFlora = true): void {
     this.scene.setEnvironment(this.state.environment);
-    this.scene.syncObjects(this.state.objects, this.state.environment, false);
+    this.scene.syncObjects(this.state.objects, this.state.environment, false, includeProceduralFlora);
     this.scene.syncWildlife(this.state.fauna?.agents ?? []);
     this.scene.setWeather(this.state.weather.type, this.state.weather.intensity);
   }
@@ -758,7 +758,8 @@ export class Game {
       void import('./debugAssetPreview').then(({ createDebugAssetPreviewHooks }) => {
         Object.assign(debugApi, createDebugAssetPreviewHooks({
           getState: () => this.state,
-          refreshScene: () => this.refreshScene(),
+          // Asset gallery previews must exclude render-only procedural flora.
+          refreshScene: () => this.refreshScene(false),
           orbit: this.scene.orbit,
           camera: this.scene.view.camera,
         }));
