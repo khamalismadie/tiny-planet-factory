@@ -760,6 +760,7 @@ export class Game {
           getState: () => this.state,
           // Asset gallery previews must exclude render-only procedural flora.
           refreshScene: () => this.refreshScene(false),
+          setPreviewMountainVariant: (index: number | null) => this.scene.setPreviewMountainVariant(index),
           orbit: this.scene.orbit,
           camera: this.scene.view.camera,
         }));
