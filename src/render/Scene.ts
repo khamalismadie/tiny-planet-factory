@@ -77,7 +77,16 @@ export class GameScene {
     this.view.root.addChild(this.sun, this.rim, new AmbientLight({ color: 0x8090ff, intensity: 0.3 }));
 
     this.planet = new PlanetMesh(seed, settings.planetDetail, renderTerrain);
-    this.props = new PropRenderer(this.view, seed, settings.propCapacity, renderTerrain, this.resolvers.props);
+    this.props = new PropRenderer(
+      this.view,
+      seed,
+      settings.propCapacity,
+      renderTerrain,
+      this.resolvers.props,
+      this.resolvers.mountainVariant,
+      this.resolvers.mountainVariantOffset,
+      20,
+    );
     this.wildlife = new WildlifeRenderer(this.view, settings.wildlifeCapacity, this.resolvers.species);
     this.weatherFx = new WeatherFx(this.view, seed, settings.maxClouds, settings.maxDrops);
     this.placementFx = new PlacementFx(this.view);
@@ -96,7 +105,12 @@ export class GameScene {
     this.resolvers = createAssetResolvers(seed, planetId);
     this.planet.reseed(seed, renderTerrain);
     this.props.setSeed(seed, renderTerrain);
-    this.props.setAssets(this.resolvers.props);
+    this.props.setAssets(
+      this.resolvers.props,
+      this.resolvers.mountainVariant,
+      this.resolvers.mountainVariantOffset,
+      20,
+    );
     this.wildlife.setAssets(this.resolvers.species);
     this.placementFx.reset();
   }
