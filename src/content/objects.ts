@@ -91,7 +91,8 @@ export const OBJECT_DEFS: Record<ObjectType, ObjectDef> = {
     label: 'Pohon',
     category: 'vegetation',
     color: 0x3f8f4a,
-    scale: 0.15,
+    // Keep the tallest tree below the hill even at maximum vegetation growth (1.3x).
+    scale: 0.12,
     spacingRadius: 0.035,
     effects: { oxygen: 0.16, humidity: 0.07, water: -0.07, fertility: 0.05, biodiversity: 0.12 },
     strength: 1,
