@@ -124,7 +124,10 @@ export class GameScene {
     const climateKey = [env.temperature, env.water, env.humidity, env.fertility]
       .map((value) => Math.round(value / 5))
       .join(':');
-    const cacheKey = `${this.seed}:${this.planetId}:${climateKey}`;
+    const terrainKey = [this.terrainConfig.amplitude, this.terrainConfig.frequency, this.terrainConfig.ridge, this.terrainConfig.seaLevel]
+      .map((value) => value.toFixed(4))
+      .join(':');
+    const cacheKey = `${this.seed}:${this.planetId}:${terrainKey}:${climateKey}`;
     if (cacheKey !== this.floraCacheKey) {
       this.proceduralFlora = generateProceduralVegetation(this.seed, this.planetId, env, this.terrainConfig);
       this.floraCacheKey = cacheKey;
