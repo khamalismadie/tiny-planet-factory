@@ -235,7 +235,7 @@ try {
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 2.8) <= 0.12;
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.3) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
   await mobilePage.mouse.move(195, 422);
   await mobilePage.mouse.wheel(0, -900);
@@ -267,7 +267,7 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
-        cameraDistance: 2.8,
+        cameraDistance: 1.3,
       });
     }
   }
