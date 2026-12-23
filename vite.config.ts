@@ -36,6 +36,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('src/render/vegetationDistribution.ts')) return 'vegetation';
           if (id.includes('node_modules/@pixi/3d')) return 'pixi-3d';
           if (id.includes('node_modules/@pixi') || id.includes('node_modules/pixi.js')) return 'pixi-core';
           if (
