@@ -33,6 +33,8 @@ for (const config of configs) {
   let min = Infinity;
   let max = -Infinity;
   let hash = 2166136261;
+  let seedMin = Infinity;
+  let seedMax = -Infinity;
   const seedHashes = new Set<number>();
   for (const seed of seeds) {
     let seedHash = 2166136261;
@@ -41,11 +43,16 @@ for (const config of configs) {
       assert(Number.isFinite(radius), `${config.id}: radius tidak finite`);
       min = Math.min(min, radius);
       max = Math.max(max, radius);
+      seedMin = Math.min(seedMin, radius);
+      seedMax = Math.max(seedMax, radius);
       const quantized = Math.round(radius * 100000);
       hash = (Math.imul(hash, 31) + quantized) >>> 0;
       seedHash = (Math.imul(seedHash, 31) + quantized) >>> 0;
     }
+    assert(seedMax - seedMin > terrain.amplitude * 0.12, `${config.id}: relief terlalu datar pada seed ${seed}`);
     seedHashes.add(seedHash);
+    seedMin = Infinity;
+    seedMax = -Infinity;
   }
   assert(seedHashes.size === seeds.length, `${config.id}: seed berbeda menghasilkan terrain identik`);
   const probe = [0.31, 0.71, -0.42] as const;
