@@ -160,12 +160,10 @@ export class PropRenderer {
           const variantIndex = object.id === 'qa-asset-preview' && this.previewMountainVariantIndex !== null
             ? this.previewMountainVariantIndex
             : mountainVariantIndexForSlot(slot, this.mountainVariantOffset, this.mountainVariantCount);
+          objectAsset = this.mountainVariant(variantIndex);
           if (entry.variantIndices[slot] !== variantIndex) {
-            objectAsset = this.mountainVariant(variantIndex);
             entry.batch.setGeometryAt(slot, objectAsset.geometry);
             entry.variantIndices[slot] = variantIndex;
-          } else {
-            objectAsset = this.mountainVariant(variantIndex);
           }
         }
         const [x, y, z] = object.dir;
