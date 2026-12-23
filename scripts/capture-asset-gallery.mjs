@@ -121,12 +121,12 @@ try {
       // OrbitControl's gesture API applies horizontal drag in the opposite
       // direction from the exposed azimuth angle. The gallery uses a stable
       // elevated polar angle above the controller's lower clamp.
-      const cameraDistance = item.type === 'mountain' ? 2.6
-        : item.type === 'hill' ? 2.2
-          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 2.0
-            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 1.25
-              : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 1.25
-                : 1.8;
+      const cameraDistance = item.type === 'mountain' ? 0.72
+        : item.type === 'hill' ? 0.78
+          : ['ocean', 'lake', 'rock', 'sand'].includes(item.type) ? 0.82
+            : ['tree', 'bush', 'flower', 'grass'].includes(item.type) ? 0.78
+              : ['deer', 'fox', 'bird', 'fish', 'insect'].includes(item.type) ? 0.85
+                : 0.85;
       const angles = [
         { name: 'front', azimuth: 0, polar: 1.09 },
         { name: 'three-quarter', azimuth: -Math.PI / 4, polar: 1.09 },
@@ -141,6 +141,7 @@ try {
           ];
           if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale);
           else window.__game.previewSpecies(item.type, scale, dir);
+          window.__game.focusPreview(dir);
           window.__game.setCameraAngles(angle.azimuth, angle.polar, cameraDistance);
         }, { item, angle, scale: item.scale, cameraDistance });
         try {
@@ -230,12 +231,12 @@ try {
   await mobilePage.waitForFunction(() => !!window.__game && typeof window.__game.previewProp === 'function', { timeout: 30_000 });
   await mobilePage.addStyleTag({ content: '#topbar, #objective-strip, #build-panel, #stats-panel, #inventory, #hint, #perf, #toast { display: none !important; }' });
   await mobilePage.evaluate(() => {
-    window.__game.setCameraMinDistance(0.85);
-    window.__game.setCameraAngles(0, 1.09, 1.25);
+    window.__game.setCameraMinDistance(0.15);
+    window.__game.setCameraAngles(0, 1.09, 0.9);
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.25) <= 0.12;
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 0.9) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
@@ -249,6 +250,7 @@ try {
           Math.sin(camera.polar) * Math.cos(camera.azimuth),
         ];
         window.__game.previewProp(item.type, dir, item.scale);
+        window.__game.focusPreview(dir);
       }, { item, index, selected });
       await mobilePage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await mobilePage.waitForTimeout(500);
@@ -265,7 +267,7 @@ try {
         planet: selected.planet,
         seed: selected.seed,
         screenshot: file,
-        cameraDistance: 1.25,
+        cameraDistance: 0.9,
         camera: await mobilePage.evaluate(() => window.__game.camera()),
       });
     }
