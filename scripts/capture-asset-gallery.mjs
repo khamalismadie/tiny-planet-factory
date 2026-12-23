@@ -142,11 +142,12 @@ try {
       ];
       for (const angle of angles) {
         await page.evaluate(({ item, index, angle, scale, cameraDistance }) => {
-          const dir = [
-            Math.sin(angle.polar) * Math.sin(angle.azimuth),
-            Math.cos(angle.polar),
-            Math.sin(angle.polar) * Math.cos(angle.azimuth),
-          ];
+          // Keep the preview asset at the north pole. Camera angles are
+          // world-space orbit angles; deriving the asset normal from those same
+          // angles puts the camera directly above the asset (top-down), hiding
+          // vertical silhouettes. With a north-pole normal, polar 1.22 is a
+          // near-tangent view that exposes the asset's local Y axis.
+          const dir = [0, 1, 0];
           if (item.family === 'prop') window.__game.previewProp(item.type, dir, scale, item.type === 'mountain' ? index : null);
           else window.__game.previewSpecies(item.type, scale, dir);
           window.__game.focusPreview(dir);
