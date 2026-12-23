@@ -15,7 +15,6 @@ import { decodePlanetDna, encodePlanetDna, type PlanetDnaCodes } from '../sim/dn
 import { migratePlanet } from '../sim/migrate';
 import { ERAS, eraForLevel, MAX_LEVEL } from '../sim/progression';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
-import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_VARIANT_LABELS } from '../render/assetGeometry';
 import { detectQuality, QUALITY, type QualitySettings, type QualityTier } from './quality';
 import { PerfMonitor } from './PerfMonitor';
 import { QaProbe, type QaReport } from './QaProbe';
@@ -473,6 +472,7 @@ export class Game {
 
   private async selectGalleryItem(key: string, list: HTMLElement): Promise<void> {
     const [kind, id] = key.split(':');
+    const { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_VARIANT_LABELS } = await import('../render/assetGeometry');
     let asset;
     let label = '';
     let variant = '';
