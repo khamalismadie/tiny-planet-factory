@@ -71,7 +71,7 @@ const targets: Record<string, number> = {
   mountain: 0.173,
   ocean: 0.0045,
   lake: 0.0027,
-  tree: 0.045,
+  tree: 0.036,
   bush: 0.015,
   flower: 0.0065,
   deer: 0.0125,
@@ -161,7 +161,7 @@ const ratios = {
 assert(ratios.mountainMinPerTreeMax >= 1.4, 'gunung/pohon terlalu rendah: ' + ratios.mountainMinPerTreeMax.toFixed(2));
 assert(ratios.mountainMinPerHillMax >= 2.5, 'gunung/bukit harus minimal 2.5x: ' + ratios.mountainMinPerHillMax.toFixed(2));
 assert(ratios.hillMinPerTreeMax >= 1.1, 'bukit/pohon terlalu kecil: ' + ratios.hillMinPerTreeMax.toFixed(2));
-assert(ratios.hillPerTree >= 1.2 && ratios.hillPerTree <= 1.5, 'bukit/pohon di luar rentang: ' + ratios.hillPerTree.toFixed(2));
+assert(ratios.hillPerTree >= 1.6 && ratios.hillPerTree <= 1.8, 'bukit/pohon di luar rentang: ' + ratios.hillPerTree.toFixed(2));
 assert(ratios.treePerDeer >= 3.4 && ratios.treePerDeer <= 4.2, 'pohon/rusa di luar rentang: ' + ratios.treePerDeer.toFixed(2));
 assert(ratios.deerPerFox >= 1.4 && ratios.deerPerFox <= 1.6, 'rusa/rubah di luar rentang: ' + ratios.deerPerFox.toFixed(2));
 assert(ratios.deerPerBird >= 2.5 && ratios.deerPerBird <= 3, 'rusa/burung di luar rentang: ' + ratios.deerPerBird.toFixed(2));
