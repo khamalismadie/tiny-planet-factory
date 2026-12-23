@@ -50,5 +50,11 @@ export function createDebugAssetPreviewHooks(options: {
     setCameraMinDistance(distance: number) {
       orbit.minDistance = Math.max(1.45, Math.min(9, distance));
     },
+    setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
+      const camera = orbit as typeof orbit & { azimuthAngle: number; polarAngle: number; distance: number };
+      camera.azimuthAngle = azimuth;
+      camera.polarAngle = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
+      camera.distance = Math.max(camera.minDistance, Math.min(9, distance));
+    },
   };
 }
