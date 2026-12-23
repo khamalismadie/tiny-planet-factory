@@ -13,7 +13,7 @@ const catalog = [
   { family: 'prop', type: 'sand', labels: ['Dune', 'Coastal', 'Volcanic'], scale: 1 },
   { family: 'prop', type: 'rock', labels: ['Granite', 'Sandstone', 'Obsidian'], scale: 0.9 },
   { family: 'prop', type: 'hill', labels: ['Forest', 'Rocky', 'Mossy'], scale: 1 },
-  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'], scale: 0.5 },
+  { family: 'prop', type: 'mountain', labels: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'], scale: 1 },
   { family: 'prop', type: 'ocean', labels: ['Tropical', 'Storm', 'Frozen'], scale: 0.9 },
   { family: 'prop', type: 'lake', labels: ['Clear', 'Reef', 'Crystal'], scale: 0.9 },
   { family: 'prop', type: 'tree', labels: ['Oak', 'Pine', 'Sakura'], scale: 1 },
@@ -40,7 +40,7 @@ const report = {
   browser: browser.version(),
   capturedAt: new Date().toISOString(),
   expectedVariants: expected,
-  note: 'Isolated preview scale is a debug-only presentation aid; it does not change production object scale or gameplay.',
+  note: 'Isolated asset views use a normalized debug scale for silhouette review; scale-lineup captures restore original production scales.',
   assets: [],
   mobileVegetation: [],
   reviewAngles: ['front', 'three-quarter', 'side'],
@@ -116,7 +116,7 @@ try {
       ];
       for (const angle of angles) {
         await page.evaluate(({ angle }) => {
-          window.__game.setCameraAngles(angle.azimuth, angle.polar, 3.1);
+          window.__game.setCameraAngles(angle.azimuth, angle.polar, 1.8);
         }, { angle });
         try {
           await page.waitForFunction(({ azimuth, polar }) => {
@@ -162,7 +162,7 @@ try {
   for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
-      window.__game.setCameraAngles(0, 1.09, 3.1);
+      window.__game.setCameraAngles(0, 1.09, 2.2);
     }, { types: lineup.types });
     await page.evaluate(() => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -175,7 +175,7 @@ try {
       }, { timeout: 30_000, polling: 100 });
     } catch (error) {
       const actual = await page.evaluate(() => window.__game.camera());
-      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target={azimuth:0,polar:1.09,distance:3.1}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target={azimuth:0,polar:1.09,distance:2.2}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
     }
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
