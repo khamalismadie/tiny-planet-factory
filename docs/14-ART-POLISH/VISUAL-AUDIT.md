@@ -58,7 +58,7 @@ npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
 npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
 ```
 
-Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest capture is [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927).
+Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest pre-palette-fix capture is [Art Baseline run #49](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51131803177); rerun after the palette correction before sign-off.
 
 The overview runner captures nine planets at 1280×800 DPR 1 and 390×844 DPR 2, with a fixed seed and a deterministic composition of 13 object types. It writes 18 PNGs and a manifest containing browser version, active variant labels, renderer metrics, camera diagnostics, placement counts, and page errors.
 
@@ -188,8 +188,8 @@ Evidence: [isolated gallery and overview artifact — run #33](https://github.co
 
 | ID | Asset family | Observed issue | Priority | Status |
 |---|---|---|---|---|
-| ART-VEG-01 | Trees | Earlier Oak/Pine/Sakura builders shared the same stacked conical crown language; they lacked clearly different species silhouettes. | P1 | Rebuilt in this branch; visual review pending |
-| ART-VEG-02 | Bushes | Fern/Lavender/Cactus share a three-sphere cluster; fronds, flower spikes, and cactus arms are not distinct. | P1 | Open |
-| ART-VEG-03 | Grass | Meadow/Golden/Reed use near-identical three-blade tufts; species read depends mostly on color. | P1 | Open |
+| ART-VEG-01 | Trees | Earlier Oak/Pine/Sakura builders shared the same stacked conical crown language; they lacked clearly different species silhouettes. | P1 | Rebuilt; isolated capture confirms distinct oak canopy and pine whorls; multi-angle review pending |
+| ART-VEG-02 | Bushes | Earlier variants shared a three-sphere cluster. | P1 | Rebuilt; isolated capture shows fern fronds and lavender spikes; cactus still needs multi-angle review |
+| ART-VEG-03 | Grass | Earlier variants used near-identical three-blade tufts. | P1 | Rebuilt with meadow tuft, swept dry blades, and reed stalks; gameplay-distance review pending |
 | ART-VEG-04 | Flowers | Sunflower/Tulip/Lotus share a small five-petal radial flower form; signature silhouettes are not distinct. | P1 | Open |
 
