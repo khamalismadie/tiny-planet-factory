@@ -28,6 +28,7 @@ interface Batch {
   sizes: Float32Array;
   positions: Float32Array;
   rotations: Float32Array;
+  variantIndices: Int16Array;
 }
 
 export class PropRenderer {
@@ -43,6 +44,9 @@ export class PropRenderer {
   private readonly scale = new Vector3();
   private seed: number;
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
+  private mountainVariant: (index: number) => AssetGeometry;
+  private mountainVariantOffset = 0;
+  private mountainVariantCount = 20;
 
   constructor(
     view: View3D,
@@ -50,13 +54,22 @@ export class PropRenderer {
     capacity = CAPACITY,
     terrain: TerrainConfig = DEFAULT_TERRAIN_CONFIG,
     resolver: PropResolver = (type) => ASSET_GEOMETRY[type],
+    mountainVariant: (index: number) => AssetGeometry = () => ASSET_GEOMETRY.mountain,
+    mountainVariantOffset = 0,
+    mountainVariantCount = 20,
   ) {
     this.seed = seed;
     this.terrain = { ...terrain };
     this.capacity = capacity;
+    this.mountainVariant = mountainVariant;
+    this.mountainVariantOffset = mountainVariantOffset;
+    this.mountainVariantCount = Math.max(1, mountainVariantCount);
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
+    this.mountainVariant = mountainVariant;
+    this.mountainVariantOffset = mountainVariantOffset;
+    this.mountainVariantCount = Math.max(1, mountainVariantCount);
     for (const type of OBJECT_ORDER) {
       const material = new Material3D({
         baseColor: 0xffffff,
@@ -81,6 +94,7 @@ export class PropRenderer {
         sizes: new Float32Array(this.capacity),
         positions: new Float32Array(this.capacity * 3),
         rotations: new Float32Array(this.capacity * 4),
+        variantIndices: new Int16Array(this.capacity).fill(-1),
       });
     }
   }
@@ -90,7 +104,12 @@ export class PropRenderer {
     this.terrain = { ...terrain };
   }
 
-  setAssets(resolver: PropResolver): void {
+  setAssets(
+    resolver: PropResolver,
+    mountainVariant: (index: number) => AssetGeometry = this.mountainVariant,
+    mountainVariantOffset = this.mountainVariantOffset,
+    mountainVariantCount = this.mountainVariantCount,
+  ): void {
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
@@ -99,6 +118,7 @@ export class PropRenderer {
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
         entry.batch.setGeometryAt(slot, asset.geometry);
+        entry.variantIndices[slot] = -1;
       }
     }
   }
@@ -113,6 +133,9 @@ export class PropRenderer {
     for (const type of OBJECT_ORDER) {
       const entry = this.batches.get(type)!;
       const list = byType.get(type)!;
+      // Stable ID order plus a seeded cyclic offset guarantees full silhouette
+      // coverage whenever a world contains at least 20 placed mountains.
+      if (type === 'mountain') list.sort((left, right) => left.id.localeCompare(right.id));
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
         const object = list[slot];
@@ -125,6 +148,17 @@ export class PropRenderer {
           entry.ids[slot] = object.id;
           entry.ages[slot] = animateNew ? 0 : POP_DURATION;
         }
+        let objectAsset = asset;
+        if (type === 'mountain') {
+          const variantIndex = (slot + this.mountainVariantOffset) % this.mountainVariantCount;
+          if (entry.variantIndices[slot] !== variantIndex) {
+            objectAsset = this.mountainVariant(variantIndex);
+            entry.batch.setGeometryAt(slot, objectAsset.geometry);
+            entry.variantIndices[slot] = variantIndex;
+          } else {
+            objectAsset = this.mountainVariant(variantIndex);
+          }
+        }
         const [x, y, z] = object.dir;
         const length = Math.hypot(x, y, z) || 1;
         this.normal.set(x / length, y / length, z / length);
@@ -132,7 +166,7 @@ export class PropRenderer {
         const def = OBJECT_DEFS[type];
         const growth = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass' ? vegetationScale : 1;
         const size = def.scale * object.scale * growth;
-        const contact = radius + size * asset.baseLift;
+        const contact = radius + size * objectAsset.baseLift;
         const p = slot * 3;
         entry.positions[p] = this.normal.x * contact;
         entry.positions[p + 1] = this.normal.y * contact;
