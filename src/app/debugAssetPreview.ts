@@ -1,5 +1,5 @@
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
-import { SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
+import { ASSET_GEOMETRY, SPECIES_SCALE, propVariantIndex, speciesVariantIndex } from '../render/assetGeometry';
 import { supportedPlanetIds } from '../sim/eco/guilds';
 import { terrainRadius } from '../render/terrain';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
