@@ -100,11 +100,10 @@ export function createDebugAssetPreviewHooks(options: {
     setCameraAngles(azimuth: number, polar = 1.15, distance = 3.1) {
       const targetPolar = Math.max(0.05, Math.min(Math.PI - 0.05, polar));
       const targetDistance = Math.max(orbit.minDistance, Math.min(9, distance));
-      // Set the controller state directly: rotate()/zoom() are damped gestures,
-      // so a fixed screenshot delay cannot guarantee the requested review angle.
-      orbit.azimuthAngle = azimuth;
-      orbit.polarAngle = targetPolar;
-      orbit.distance = targetDistance;
+      // OrbitControl exposes read-only angle/distance getters. Drive it through
+      // its public gesture API, then let the capture harness wait for convergence.
+      orbit.rotate(azimuth - orbit.azimuthAngle, targetPolar - orbit.polarAngle);
+      orbit.zoom(targetDistance / Math.max(0.001, orbit.distance));
     },
   };
 }
