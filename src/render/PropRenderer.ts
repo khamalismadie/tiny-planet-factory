@@ -9,7 +9,7 @@ import {
 } from '@pixi/3d';
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type ObjectType, type PlacedObject, type TerrainConfig } from '../sim/types';
-import { ASSET_GEOMETRY, type AssetGeometry, type PropResolver } from './assetGeometry';
+import { ASSET_GEOMETRY, mountainVariantIndexForSlot, type AssetGeometry, type PropResolver } from './assetGeometry';
 import { terrainRadius } from './terrain';
 
 const CAPACITY = 96;
@@ -150,7 +150,7 @@ export class PropRenderer {
         }
         let objectAsset = asset;
         if (type === 'mountain') {
-          const variantIndex = (slot + this.mountainVariantOffset) % this.mountainVariantCount;
+          const variantIndex = mountainVariantIndexForSlot(slot, this.mountainVariantOffset, this.mountainVariantCount);
           if (entry.variantIndices[slot] !== variantIndex) {
             objectAsset = this.mountainVariant(variantIndex);
             entry.batch.setGeometryAt(slot, objectAsset.geometry);
