@@ -1,6 +1,6 @@
 # Phase 0 — Visual Baseline & Audit
 
-Status: **Automated overview and 51-slot gallery captured; human scorecard and multi-angle review pending**
+Status: **Nine-planet overview captured; 66-slot multi-angle gallery is running in independent batches; human scorecard pending**
 
 ## Objective
 
@@ -58,13 +58,13 @@ npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
 npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery
 ```
 
-Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions runs the same capture sequence and uploads one artifact. The latest pre-palette-fix capture is [Art Baseline run #49](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51131803177); rerun after the palette correction and multi-angle gallery change before sign-off.
+Both run against the local Vite preview at `http://127.0.0.1:4173/` by default; set `URL` to override it. GitHub Actions now separates the nine-planet baseline from three independent gallery batches (landforms, vegetation, fauna), each with its own artifact. This prevents a single long-running batch from blocking delivery of unrelated evidence.
 
 The overview runner captures nine planets at 1280×800 DPR 1 and 390×844 DPR 2, with a fixed seed and a deterministic composition of 13 object types. It writes 18 PNGs and a manifest containing browser version, active variant labels, renderer metrics, camera diagnostics, placement counts, and page errors.
 
-The isolated gallery runner captures all **51 selectable slots** (41 prop + 10 wildlife) as individual screenshots, plus 12 mobile close-ups for the vegetation variants. It searches deterministic planet/seed combinations to expose each slot. Preview scaling and camera framing are debug-only presentation aids; they do not alter production asset dimensions or gameplay. The manifest records the selected planet, seed, variant index, label, and image path.
+The isolated gallery runner captures all **66 selectable slots** (56 prop + 10 species) as individual screenshots from front, three-quarter, and side angles (198 views), plus 12 mobile vegetation close-ups and two scale lineups. The runner supports `landforms`, `vegetation`, and `fauna` batches as well as `all`. It searches deterministic planet/seed combinations to expose each slot. Preview scaling and camera framing are debug-only presentation aids; they do not alter production asset dimensions or gameplay. The manifest records the selected planet, seed, variant index, label, angle, and image path.
 
-Current coverage limitation: each isolated variant has one desktop angle; the 12 vegetation variants also have one mobile close-up. Manual front/side/3-4 review and the scorecard remain required. The gallery is visual evidence, not an automatic quality score.
+Current coverage limitation: automated capture coverage does not equal visual sign-off. Inspect the generated angles and mobile close-ups, fill the scorecard, and verify that each manifest entry maps to a real, readable screenshot. The gallery is visual evidence, not an automatic quality score.
 
 ## Capture matrix
 
@@ -173,14 +173,23 @@ Do not commit generated screenshots unless they are intentionally curated review
 ## Phase 0 exit criteria
 
 - [x] All nine planet overview captures exist.
-- [x] All 51 selectable variants have an inventory row and a generated screenshot; visual scoring remains pending.
-- [ ] At least front/side/3-4 evidence exists for each vegetation variant.
+- [x] All 66 selectable variants have an inventory row; screenshot generation and visual scoring remain pending until all batch artifacts are available.
+- [ ] Front/side/3-4 evidence exists and is inspected for every selectable variant.
 - [ ] Desktop and mobile readability are reviewed.
 - [ ] Each P0/P1 issue has evidence and a concrete proposed fix.
 - [x] Deterministic build and CI test results are recorded.
 - [ ] Strict performance gate is recorded on representative hardware.
 - [ ] No visual defect is described as confirmed without evidence.
 - [ ] Phase 1 scope is limited to evidence-backed vegetation improvements.
+
+
+## Latest baseline evidence — 2026-12-23
+
+Artifact: [nine-planet baseline from capture run #122](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51274115850). The artifact contains 18 PNGs (nine desktop at 1280×800 DPR 1 and nine mobile at 390×844 DPR 2) plus a manifest. The manifest reports 13 requested and 13 placed objects per planet, no page errors in captured views, and no WebGL context-loss flags. These are capture-smoke results, not proof of visual quality or real-device performance.
+
+The headless Chromium snapshot reports a medium quality tier and approximately 20–30 FPS with p95 frame timings around 50–67 ms across the nine sampled planets. Treat these values only as a repeatable CI baseline: they are not representative-device measurements and must not be used as the final performance gate. Desktop and mobile overview images are useful for layout inspection, but their composition is too zoomed out to score individual prop geometry; use the isolated gallery for that review.
+
+At the time of this update, the baseline job in run #122 has completed and uploaded its artifact. The landforms, vegetation, and fauna gallery jobs are still executing their capture step; no gallery artifact has yet been confirmed. Do not mark multi-angle visual review complete until all three manifests and artifacts have been inspected.
 
 ## Evidence-backed issue log
 
