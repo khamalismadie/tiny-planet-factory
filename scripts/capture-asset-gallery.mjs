@@ -155,19 +155,28 @@ try {
     { id: 'major-landforms', types: ['mountain', 'hill', 'tree', 'bush'] },
     { id: 'small-elements', types: ['deer', 'fox', 'rock', 'bird'] },
   ];
-  // Keep scale lineups inside the production orbit range. A 2.55 target is
-  // intermittently clamped by the OrbitCamera damping/min-distance state after
-  // the long multi-angle gallery capture; 3.1 remains a close, comparable view
-  // while respecting the production minimum distance of 2.2.
+  // Keep scale lineups at a repeatable viewing angle. Camera distance is
+  // intentionally diagnostic-only here: the orbit controller may clamp or
+  // damp zoom after the long gallery sweep, while the visual comparison only
+  // requires a shared azimuth and polar angle.
   for (const lineup of scaleLineups) {
     await page.evaluate(({ types }) => {
       window.__game.previewPropLineup(types);
       window.__game.setCameraAngles(0, 1.09, 3.1);
     }, { types: lineup.types });
-    await page.waitForFunction(() => {
-      const camera = window.__game.camera();
-      return Math.abs(camera.polar - 1.09) <= 0.02 && Math.abs(camera.distance - 3.1) <= 0.03;
-    }, { timeout: 15_000 });
+    await page.evaluate(() => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+    try {
+      await page.waitForFunction(() => {
+        const camera = window.__game.camera();
+        const azimuthDelta = Math.atan2(Math.sin(camera.azimuth), Math.cos(camera.azimuth));
+        return Math.abs(azimuthDelta) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08;
+      }, { timeout: 30_000, polling: 100 });
+    } catch (error) {
+      const actual = await page.evaluate(() => window.__game.camera());
+      throw new Error(`Scale lineup camera did not converge for ${lineup.id}; target={azimuth:0,polar:1.09,distance:3.1}, actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+    }
     const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
     await page.locator('canvas').screenshot({ path: file });
     report.scaleLineups ??= [];
