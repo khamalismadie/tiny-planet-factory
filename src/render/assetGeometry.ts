@@ -526,6 +526,8 @@ interface MountainProfile {
   height: number;
   /** 0 = centered summit, larger values offset the summit into a ridge. */
   summitOffset: number;
+  /** Number of distinct summit cones for multi-peak mountain silhouettes. */
+  summitCount?: number;
 }
 
 const MOUNTAIN_PROFILES: MountainProfile[] = [
@@ -540,10 +542,10 @@ const MOUNTAIN_PROFILES: MountainProfile[] = [
   { taper: 0.5, baseRadius: 0.25, topRadius: 0.095, roughness: 0.014, ridges: 4, height: 0.76, summitOffset: 0.00 },
   { taper: 1.35, baseRadius: 0.22, topRadius: 0.006, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
   { taper: 0.82, baseRadius: 0.25, topRadius: 0.012, roughness: 0.07, ridges: 2, height: 0.76, summitOffset: 0.16 },
-  { taper: 0.95, baseRadius: 0.245, topRadius: 0.012, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.10 },
-  { taper: 0.88, baseRadius: 0.25, topRadius: 0.01, roughness: 0.045, ridges: 6, height: 0.76, summitOffset: 0.04 },
+  { taper: 0.95, baseRadius: 0.245, topRadius: 0.012, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.10, summitCount: 2 },
+  { taper: 0.88, baseRadius: 0.25, topRadius: 0.01, roughness: 0.045, ridges: 6, height: 0.76, summitOffset: 0.04, summitCount: 3 },
   { taper: 1.65, baseRadius: 0.19, topRadius: 0.004, roughness: 0.055, ridges: 8, height: 0.76, summitOffset: 0.00 },
-  { taper: 1.2, baseRadius: 0.24, topRadius: 0.012, roughness: 0.065, ridges: 10, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.2, baseRadius: 0.24, topRadius: 0.012, roughness: 0.065, ridges: 10, height: 0.76, summitOffset: 0.00, summitCount: 3 },
   { taper: 0.7, baseRadius: 0.25, topRadius: 0.02, roughness: 0.05, ridges: 5, height: 0.76, summitOffset: 0.06 },
   { taper: 0.48, baseRadius: 0.25, topRadius: 0.045, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
   { taper: 0.62, baseRadius: 0.25, topRadius: 0.07, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.00 },
@@ -554,6 +556,7 @@ const MOUNTAIN_PROFILES: MountainProfile[] = [
 function mountainPoint(variant: number, tier: number, seg: number): Point {
   const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
   const t = tier / (MTN_TIERS - 1);
+  const bodyHeight = profile.height * (profile.summitCount && profile.summitCount > 1 ? 0.74 : 1);
   const angle = (seg / MTN_SEGS) * Math.PI * 2
     + (hash01(variant * 17 + tier, seg) - 0.5) * 0.32;
   const wave = Math.sin(angle * profile.ridges + variant * 0.73);
@@ -566,7 +569,7 @@ function mountainPoint(variant: number, tier: number, seg: number): Point {
   const summitZ = Math.sin(variant * 1.7) * profile.summitOffset * t;
   return [
     summitX + (hash01(variant + 3, tier) - 0.5) * lean + Math.cos(angle) * radius,
-    profile.height * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.022 * (0.25 + t),
+    bodyHeight * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.022 * (0.25 + t),
     summitZ + (hash01(variant + 7, tier) - 0.5) * lean + Math.sin(angle) * radius,
   ];
 }
@@ -608,7 +611,9 @@ function mountainBand(variant: number, from: number, to: number, cap = false): G
     }
   }
   if (cap) {
-    const apex: Point = [0, MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length].height, 0];
+    const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
+    const bodyHeight = profile.height * (profile.summitCount && profile.summitCount > 1 ? 0.74 : 1);
+    const apex: Point = [0, bodyHeight, 0];
     for (let s = 0; s < MTN_SEGS; s++) tri(mountainPoint(variant, to, s), apex, mountainPoint(variant, to, (s + 1) % MTN_SEGS));
   }
   return new Geometry3D({
@@ -627,13 +632,37 @@ function buildMountain(variant = 0): AssetGeometry {
     [0xe8d9b8, 0xfff0cf, 0xc9b28e, 0xfff0cf, 0xffffff, 0xa89779],
     [0x51465f, 0x6c5c7d, 0x3c3448, 0x6c5c7d, 0xff9a52, 0x2e2a36],
   ][variant % 5] ?? [PALETTE.stone, PALETTE.stoneLight, PALETTE.stoneDark, PALETTE.stoneLight, PALETTE.snow, PALETTE.stoneDark];
-  return defineAsset([
+  const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
+  const summitCount = profile.summitCount ?? 1;
+  const bodyHeight = profile.height * (summitCount > 1 ? 0.74 : 1);
+  const parts: Part[] = [
     { geometry: mountainBand(variant, 0, 4), color: colors[0] },
     { geometry: mountainBand(variant, 4, 7), color: colors[1] },
     { geometry: mountainBand(variant, 7, MTN_TIERS - 1, true), color: colors[4] },
-    rock(0.032, colors[2], [-0.085, 0.012, 0.04], [0.8, 0.55, 0.8]),
-    rock(0.028, colors[5], [0.08, 0.01, -0.05], [0.9, 0.45, 0.9]),
-  ], 0.004, { radius: 0.081, color: PALETTE.shadowStone });
+  ];
+  if (summitCount > 1) {
+    // Multi-peak silhouettes use separate, clearly spaced summit cones instead
+    // of the two decorative boulders used by single-peak profiles.
+    const peakHeight = profile.height - bodyHeight;
+    const positions = summitCount === 2
+      ? [-0.078, 0.078]
+      : [-0.09, 0, 0.09];
+    for (const [index, x] of positions.entries()) {
+      parts.push(cone(
+        summitCount === 2 ? 0.066 : 0.058,
+        peakHeight,
+        5,
+        index % 2 === 0 ? colors[1] : colors[0],
+        [x, bodyHeight + peakHeight / 2, 0],
+      ));
+    }
+  } else {
+    parts.push(
+      rock(0.032, colors[2], [-0.085, 0.012, 0.04], [0.8, 0.55, 0.8]),
+      rock(0.028, colors[5], [0.08, 0.01, -0.05], [0.9, 0.45, 0.9]),
+    );
+  }
+  return defineAsset(parts, 0.004, { radius: 0.081, color: PALETTE.shadowStone });
 }
 
 function buildOcean(variant = 0): AssetGeometry {
