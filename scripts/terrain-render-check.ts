@@ -33,15 +33,29 @@ for (const config of configs) {
   let min = Infinity;
   let max = -Infinity;
   let hash = 2166136261;
+  const seedHashes = new Set<number>();
   for (const seed of seeds) {
+    let seedHash = 2166136261;
     for (const [nx, ny, nz] of directions) {
       const radius = terrainRadius(nx, ny, nz, seed, terrain);
       assert(Number.isFinite(radius), `${config.id}: radius tidak finite`);
       min = Math.min(min, radius);
       max = Math.max(max, radius);
-      hash = (Math.imul(hash, 31) + Math.round(radius * 100000)) >>> 0;
+      const quantized = Math.round(radius * 100000);
+      hash = (Math.imul(hash, 31) + quantized) >>> 0;
+      seedHash = (Math.imul(seedHash, 31) + quantized) >>> 0;
     }
+    seedHashes.add(seedHash);
   }
+  assert(seedHashes.size === seeds.length, `${config.id}: seed berbeda menghasilkan terrain identik`);
+  const probe = [0.31, 0.71, -0.42] as const;
+  const probeLength = Math.hypot(...probe);
+  const p = probe.map((value) => value / probeLength) as [number, number, number];
+  const qRaw: [number, number, number] = [p[0] + 0.0005, p[1] - 0.0003, p[2] + 0.0002];
+  const qLength = Math.hypot(...qRaw);
+  const q = qRaw.map((value) => value / qLength) as [number, number, number];
+  const continuityDelta = Math.abs(terrainRadius(...p, 12345, terrain) - terrainRadius(...q, 12345, terrain));
+  assert(continuityDelta < 0.0015, `${config.id}: permukaan tidak kontinu di sampel berdekatan (${continuityDelta})`);
   assert(min >= 0.85, `${config.id}: radius minimum ${min.toFixed(3)} terlalu kecil`);
   assert(max <= 1.15, `${config.id}: radius maksimum ${max.toFixed(3)} terlalu besar`);
   assert(max + 0.5 < 2.2, `${config.id}: planet bisa menyentuh kamera saat zoom maksimal`);
