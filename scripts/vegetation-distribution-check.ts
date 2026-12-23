@@ -1,4 +1,4 @@
-import { generateProceduralVegetation } from '../src/render/vegetationDistribution';
+import { generateProceduralVegetation, mountainCanopyFactor } from '../src/render/vegetationDistribution';
 import { normalizeTerrainForRender } from '../src/render/terrain';
 import type { Environment } from '../src/sim/types';
 
@@ -11,6 +11,10 @@ const env: Environment = {
   fertility: 68, biodiversity: 40, energy: 55, stability: 72,
 };
 const terrain = normalizeTerrainForRender({ amplitude: 24, frequency: 0.08, ridge: 0.6, seaLevel: 14 });
+const shelteredCanopy = mountainCanopyFactor(0.3, 0.08);
+const exposedRidgeCanopy = mountainCanopyFactor(0.7, 0.42);
+assert(shelteredCanopy > exposedRidgeCanopy, 'lereng tinggi dan punggung gunung harus mengurangi kepadatan kanopi');
+assert(shelteredCanopy <= 1 && exposedRidgeCanopy >= 0.1, 'faktor perlindungan siluet harus tetap bounded');
 const a = generateProceduralVegetation(1337, 'terra', env, terrain);
 const b = generateProceduralVegetation(1337, 'terra', env, terrain);
 assert(JSON.stringify(a) === JSON.stringify(b), 'vegetation harus deterministik');
