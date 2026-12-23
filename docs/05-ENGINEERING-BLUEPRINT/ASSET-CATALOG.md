@@ -1,12 +1,12 @@
 # Low-Poly Asset Catalog — Tiny Planet Factory
 
-> **Historical status v0.16.0:** 49 pilihan varian prosedural (39 prop + 10 fauna) dicatat pada rilis tersebut. Pada kode v0.21.0, katalog bertambah menjadi **51 slot pilihan** (41 prop + 10 fauna) dengan **45 builder unik**. Katalog 1.000 aset dari user adalah **referensi desain**, bukan asset pack produksi.
+> **Historical status v0.16.0:** 49 pilihan varian prosedural (39 prop + 10 fauna) dicatat pada rilis tersebut. Pada kode v0.21.0, katalog bertambah menjadi **66 slot pilihan** (56 prop + 10 fauna) dengan **45 builder unik**. Katalog 1.000 aset dari user adalah **referensi desain**, bukan asset pack produksi.
 
 ## 1. Keputusan produksi
 
 - Renderer tetap **PixiJS 3D**, bukan React Three.js.
 - Aset tetap **prosedural** di `src/render/assetGeometry.ts`, bukan GLB/GLTF.
-- Satu varian aktif per tipe dipilih dari `seed + planetId`.
+- Satu varian aktif per tipe dipilih dari `seed + planetId`; gunung memiliki 20 siluet prosedural yang diacak secara deterministik per seed.
 - Hanya geometri varian terpilih yang dibangun saat boot.
 - Tetap satu `BatchedMesh3D` per prop/species type; draw call tidak bertambah.
 - Tanpa tekstur, tanpa material baru, tanpa perubahan sim/DNA/schema.
@@ -25,7 +25,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `sand` | Dune, Coastal, Volcanic |
 | `rock` | Granite, Sandstone, Obsidian |
 | `hill` | Forest, Rocky, Mossy |
-| `mountain` | Alpine, Volcanic, Crystal, Limestone, Basalt |
+| `mountain` | 20 siluet: Alpine, Stratovolcano, Shield, Cinder Cone, Lava Dome, Caldera Rim, Folded Ridge, Fault Block, Mesa, Horn Peak, Arete Ridge, Twin Peaks, Triple Summit, Pinnacle, Basalt Spires, Glacier Crown, Eroded Massif, Layered Butte, Crater Peak, Crystal Spire |
 | `ocean` | Tropical, Storm, Frozen |
 | `lake` | Clear, Reef, Crystal |
 | `tree` | Oak, Pine, Sakura |
@@ -45,11 +45,11 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `fish` | Reef, Koi |
 | `insect` | Beetle, Butterfly |
 
-Total **51 slot pilihan** (41 prop + 10 fauna) dengan **45 builder unik** pada kode v0.21.0. Deer/fox/bird prop dan species memakai builder yang sama.
+Total **66 slot pilihan** (56 prop + 10 fauna) dengan **60 builder unik** setelah penambahan 15 siluet gunung. Deer/fox/bird prop dan species memakai builder yang sama.
 
 ## 3. Bias planet
 
-Beberapa tipe di-pin agar identitas planet tetap terbaca:
+Beberapa tipe di-pin agar identitas planet tetap terbaca. Gunung sengaja tidak di-pin: seed menentukan salah satu dari 20 siluet agar tiap dunia dapat memiliki profil gunung berbeda:
 
 | Planet | Varian yang di-pin |
 |---|---|
