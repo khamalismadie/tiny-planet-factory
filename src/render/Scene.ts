@@ -132,7 +132,7 @@ export class GameScene {
     this.planet.update(env);
   }
 
-  syncObjects(objects: PlacedObject[], env: Environment, animateNew = true): void {
+  syncObjects(objects: PlacedObject[], env: Environment, animateNew = true, includeProceduralFlora = true): void {
     // Player-authored objects come first so the fixed-size batches never hide them.
     // Procedural flora is render-only and therefore cannot affect simulation or saves.
     const climateKey = [env.temperature, env.water, env.humidity, env.fertility]
@@ -146,7 +146,7 @@ export class GameScene {
       this.proceduralFlora = generateProceduralVegetation(this.seed, this.planetId, env, this.terrainConfig);
       this.floraCacheKey = cacheKey;
     }
-    this.props.sync([...objects, ...this.proceduralFlora], env, animateNew);
+    this.props.sync(includeProceduralFlora ? [...objects, ...this.proceduralFlora] : objects, env, animateNew);
   }
 
   flashPlacement(dir: [number, number, number]): void {
