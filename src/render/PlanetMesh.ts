@@ -213,10 +213,21 @@ export class PlanetMesh {
         color = blend(color, snow, alpine * cold);
       }
 
+      // Compare the vertex normal with the local radial direction. Using world-up
+      // here creates an unwanted latitude tint instead of actual terrain shading.
+      const vertex = i * 3;
+      const px = this.positions[vertex];
+      const py = this.positions[vertex + 1];
+      const pz = this.positions[vertex + 2];
+      const radius = Math.hypot(px, py, pz) || 1;
+      const radialDot = clamp01(
+        (this.normals[vertex] * px + this.normals[vertex + 1] * py + this.normals[vertex + 2] * pz) / radius,
+      );
+      const slope = 1 - radialDot;
+      const cliff = smooth01((slope - 0.12) / 0.34);
+      color = blend(color, rock, cliff * 0.58);
+      const slopeShade = 0.94 + radialDot * 0.06 - cliff * 0.08;
       const offset = i * 4;
-      const normalY = this.normals[i * 3 + 1];
-      const slope = 1 - Math.max(0, Math.min(1, normalY));
-      const slopeShade = 0.82 + Math.max(0, normalY) * 0.18 - slope * 0.035;
       for (let channel = 0; channel < 3; channel++) {
         this.colors[offset + channel] = color[channel] * slopeShade;
       }
