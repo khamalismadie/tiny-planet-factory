@@ -112,7 +112,7 @@ export function createDebugAssetPreviewHooks(options: {
       }];
       options.refreshScene();
     },
-    focusPreview(dir: [number, number, number]) {
+    focusPreview(dir: [number, number, number], focusOffset = 0) {
       const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
       const normal = [dir[0] / length, dir[1] / length, dir[2] / length] as [number, number, number];
       const state = options.getState();
@@ -134,9 +134,12 @@ export function createDebugAssetPreviewHooks(options: {
         const baseLift = type === 'mountain' ? ASSET_GEOMETRY.mountain.baseLift : ASSET_GEOMETRY[type].baseLift;
         contact = radius + OBJECT_DEFS[type].scale * object!.scale * growth * baseLift;
       }
-      orbit.target.x = normal[0] * contact;
-      orbit.target.y = normal[1] * contact;
-      orbit.target.z = normal[2] * contact;
+      // Aim at the visual center, not the ground contact point.
+      // The offset follows the surface normal (the asset's local up axis).
+      const targetRadius = contact + Math.max(0, focusOffset);
+      orbit.target.x = normal[0] * targetRadius;
+      orbit.target.y = normal[1] * targetRadius;
+      orbit.target.z = normal[2] * targetRadius;
     },
     resetCameraTarget() {
       orbit.target.x = 0;
