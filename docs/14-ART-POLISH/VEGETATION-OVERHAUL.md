@@ -35,6 +35,8 @@ Validation is pending for the latest commits. This is a first-pass ecological pl
 
 A follow-up refinement now increases the lowland moisture contribution while reducing it across exposed highlands, tightens the upper tree-line suitability gate, and prevents grass placement on slopes where the moisture proxy indicates effectively barren ground. Regression checks cover frozen-world tree exclusion, temperature-driven tree reduction, and flower exclusion on infertile terrain.
 
+The forest-composition pass now shapes the existing deterministic clusters into stronger groves with softer outer edges, reserves small deterministic clearing pockets, and favours sheltered foothills / moist low-to-mid elevations for trees. Exposed ridges transition toward lower vegetation. Tree scale varies per placement within a bounded range and tapers slightly near the upper tree line. This remains discrete instanced vegetation, not continuous canopy geometry or a hydrology simulation. The existing per-type batch capacities and player-object priority remain unchanged.
+
 ## Scope
 
 Production builders in `src/render/assetGeometry.ts`:
