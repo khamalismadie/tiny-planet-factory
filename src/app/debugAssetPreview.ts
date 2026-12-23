@@ -40,6 +40,7 @@ export function createDebugAssetPreviewHooks(options: {
       const length = Math.hypot(dir[0], dir[1], dir[2]) || 1;
       const state = options.getState();
       state.objects = state.objects.filter((object) => object.id !== 'qa-asset-preview');
+      state.fauna.agents = state.fauna.agents.filter((agent) => agent.id !== 'qa-asset-preview');
       state.objects.push({
         id: 'qa-asset-preview',
         type,
@@ -59,7 +60,9 @@ export function createDebugAssetPreviewHooks(options: {
       SPECIES_SCALE[id] = scale === null
         ? ORIGINAL_SPECIES_SCALES[id]
         : Math.max(0.01, Math.min(1, scale));
-      options.getState().fauna.agents = [{
+      const state = options.getState();
+      state.objects = state.objects.filter((object) => object.id !== 'qa-asset-preview');
+      state.fauna.agents = [{
         id: 'qa-asset-preview',
         species: id,
         dir: [0, 0.75, 0.66],
