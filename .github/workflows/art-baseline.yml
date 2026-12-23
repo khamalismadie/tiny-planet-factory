@@ -18,7 +18,9 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The full 66-variant gallery takes about an hour at current Playwright
+    # capture speed. Keep enough room for build, browser setup, and artifact upload.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
