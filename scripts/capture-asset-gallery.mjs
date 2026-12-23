@@ -235,7 +235,7 @@ try {
   });
   await mobilePage.waitForFunction(() => {
     const camera = window.__game.camera();
-    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 1.3) <= 0.12;
+    return Math.abs(camera.azimuth) <= 0.02 && Math.abs(camera.polar - 1.09) <= 0.08 && Math.abs(camera.distance - 2.2) <= 0.12;
   }, { timeout: 30_000, polling: 100 });
   for (const item of catalog.filter((entry) => ['grass', 'tree', 'bush', 'flower'].includes(entry.type) && entry.family === 'prop')) {
     for (let index = 0; index < item.labels.length; index++) {
