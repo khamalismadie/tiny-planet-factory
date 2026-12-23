@@ -138,6 +138,23 @@ try {
       console.log(`Captured ${item.family} ${item.type}: ${item.labels[index]} (3 angles)`);
     }
   }
+  // Same-camera scale comparisons: actual production scales, shared planet and lighting.
+  const scaleLineups = [
+    { id: 'major-landforms', types: ['mountain', 'hill', 'tree', 'bush'] },
+    { id: 'small-elements', types: ['deer', 'fox', 'rock', 'bird'] },
+  ];
+  for (const lineup of scaleLineups) {
+    await page.evaluate(({ types }) => {
+      window.__game.previewPropLineup(types);
+      window.__game.setCameraAngles(0, 1.15, 2.55);
+    }, { types: lineup.types });
+    await page.waitForTimeout(250);
+    const file = join(outputDir, 'scale-lineup-' + lineup.id + '.png');
+    await page.locator('canvas').screenshot({ path: file });
+    report.scaleLineups ??= [];
+    report.scaleLineups.push({ ...lineup, camera: await page.evaluate(() => window.__game.camera()), screenshot: file });
+  }
+
   report.pageErrors = pageErrors;
   await context.close();
 
