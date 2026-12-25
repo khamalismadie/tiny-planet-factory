@@ -51,6 +51,7 @@ jobs:
       - run:
           name: Production build
           command: npm run build
+      - install_chromium
       - start_preview
       - run:
           name: Deterministic CI gates
