@@ -25,21 +25,6 @@ commands:
           name: Install Chromium for Playwright
           command: npx playwright install --with-deps chromium
 
-  start_preview:
-    steps:
-      - run:
-          name: Start Vite preview server
-          command: |
-            npm run preview -- --host 127.0.0.1 > /tmp/tpf-preview.log 2>&1 &
-            for attempt in $(seq 1 30); do
-              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
-                exit 0
-              fi
-              sleep 2
-            done
-            cat /tmp/tpf-preview.log
-            exit 1
-
 jobs:
   deterministic-ci:
     docker:
@@ -52,10 +37,33 @@ jobs:
           name: Production build
           command: npm run build
       - install_chromium
-      - start_preview
       - run:
           name: Deterministic CI gates
-          command: npm run test:ci
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+                READY=1
+                break
+              fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then
+              echo "Vite preview did not become ready on port 4173"
+              cat /tmp/tpf-preview.log
+              exit 1
+            fi
+            npm run test:ci
       - run:
           name: App JavaScript chunk budget
           command: |
@@ -79,10 +87,24 @@ jobs:
           name: Build app
           command: npm run build
       - install_chromium
-      - start_preview
       - run:
           name: Capture nine-planet baseline
-          command: npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then READY=1; break; fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then cat /tmp/tpf-preview.log; exit 1; fi
+            npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
       - store_artifacts:
           path: qa-evidence/visual-polish/baseline
           destination: art-baseline-planets
@@ -102,10 +124,24 @@ jobs:
           name: Build app
           command: npm run build
       - install_chromium
-      - start_preview
       - run:
           name: Capture isolated asset gallery
-          command: npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery-<< parameters.batch >> << parameters.batch >>
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then READY=1; break; fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then cat /tmp/tpf-preview.log; exit 1; fi
+            npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery-<< parameters.batch >> << parameters.batch >>
       - store_artifacts:
           path: qa-evidence/visual-polish/asset-gallery-<< parameters.batch >>
           destination: art-gallery-<< parameters.batch >>
