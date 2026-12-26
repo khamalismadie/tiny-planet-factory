@@ -1,10 +1,5 @@
 version: 2.1
 
-parameters:
-  run_art_capture:
-    type: boolean
-    default: false
-
 commands:
   install_project:
     steps:
@@ -151,7 +146,8 @@ workflows:
     jobs:
       - deterministic-ci
   visual-art-capture:
-    when: << pipeline.parameters.run_art_capture >>
+    when:
+      equal: [docs/visual-polish-phase-0-1, << pipeline.git.branch >>]
     jobs:
       - capture-baseline
       - capture-gallery:
