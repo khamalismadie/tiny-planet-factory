@@ -1,33 +1,20 @@
 # Tiny Planet Factory — Woodpecker CI
-# Runs the production build and all deterministic QA gates on pushes and PRs.
+# One container keeps the installed Chromium browser and OS libraries available
+# to every browser-based QA gate in this pipeline.
 
 when:
   - event: [push, pull_request]
-    branch: [main]
+    branch: main
 
 steps:
-  - name: install
+  - name: build-and-qa
     image: node:22-bookworm
+    environment:
+      NODE_OPTIONS: --max-old-space-size=4096
     commands:
       - node --version
       - npm --version
       - npm ci --prefer-offline
       - npx playwright install --with-deps chromium
-
-  - name: build
-    image: node:22-bookworm
-    depends_on:
-      - install
-    environment:
-      NODE_OPTIONS: --max-old-space-size=4096
-    commands:
       - npm run build
-
-  - name: qa
-    image: node:22-bookworm
-    depends_on:
-      - build
-    environment:
-      NODE_OPTIONS: --max-old-space-size=4096
-    commands:
       - npm test
