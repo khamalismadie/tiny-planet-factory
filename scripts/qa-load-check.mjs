@@ -15,7 +15,7 @@ function assert(condition, message) {
 const browser = await chromium.launch({ headless: true, args: [] });
 const context = await browser.newContext({
   viewport: { width: 360, height: 678 },
-  deviceScaleFactor: 3,
+  deviceScaleFactor: Number(process.env.QA_DPR ?? 3),
   hasTouch: true,
   isMobile: true,
 });

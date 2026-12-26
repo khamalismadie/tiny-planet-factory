@@ -399,12 +399,72 @@ function buildGrass(variant = 0): AssetGeometry {
     [0xb5a24e, 0xd0bb63, 0x8f8a43],
     [0x5f9b74, 0x8fc09a, 0x487f63],
   ][variant] ?? [0x7fb44e, 0x9acb62, 0x6fa543];
-  const w = [1, 0.88, 1.04][variant] ?? 1;
-  return defineAsset([
-    widen(cone(0.012, 0.1, 4, colors[0], [-0.018, 0.05, 0], undefined, undefined, 0.22), w),
-    widen(cone(0.012, 0.11, 4, colors[1], [0.018, 0.055, 0.008], undefined, undefined, -0.2), w),
-    widen(cone(0.011, 0.09, 4, colors[2], [0, 0.045, -0.02], undefined, undefined, 0.12), w),
-  ], 0.004, { radius: 0.008, color: PALETTE.shadowCanopy });
+  const width = [1, 0.88, 1.04][variant] ?? 1;
+
+  if (variant === 0) {
+    // Meadow: a loose, multi-directional tuft of five soft blades.
+    const parts: Part[] = [];
+    const blades = [
+      { x: -0.025, z: 0, h: 0.1, lean: -0.28 },
+      { x: 0.022, z: 0.008, h: 0.11, lean: 0.24 },
+      { x: 0, z: -0.022, h: 0.095, lean: 0.08 },
+      { x: -0.008, z: 0.022, h: 0.085, lean: -0.42 },
+      { x: 0.03, z: -0.018, h: 0.09, lean: 0.36 },
+    ];
+    for (const [index, blade] of blades.entries()) {
+      parts.push(widen(
+        cone(0.012, blade.h, 4, colors[index % colors.length],
+          [blade.x, blade.h / 2, blade.z], [0.82, 1, 0.72], index * 1.2, blade.lean),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.008, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Golden grass: dry blades swept consistently by wind, with small seed heads.
+    const parts: Part[] = [];
+    const blades = [
+      { x: -0.026, z: 0, h: 0.105, lean: 0.72 },
+      { x: -0.008, z: 0.018, h: 0.09, lean: 0.58 },
+      { x: 0.014, z: -0.012, h: 0.11, lean: 0.82 },
+      { x: 0.03, z: 0.012, h: 0.08, lean: 0.66 },
+    ];
+    for (const [index, blade] of blades.entries()) {
+      parts.push(widen(
+        cone(0.011, blade.h, 4, colors[index % colors.length],
+          [blade.x, blade.h / 2, blade.z], [0.76, 1, 0.68], -0.35, blade.lean),
+        width,
+      ));
+      parts.push(widen(
+        cone(0.0055, 0.018, 3, 0xd7c16e,
+          [blade.x + 0.012, blade.h - 0.01, blade.z], undefined, -0.35, blade.lean),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.008, color: PALETTE.shadowSoil });
+  }
+
+  // Reed: three upright stalks with distinct seed heads, rather than short grass blades.
+  const parts: Part[] = [];
+  const stalks = [
+    { x: -0.024, z: 0, h: 0.1, lean: -0.08 },
+    { x: 0.006, z: 0.018, h: 0.11, lean: 0.04 },
+    { x: 0.027, z: -0.014, h: 0.095, lean: 0.12 },
+  ];
+  for (const [index, stalk] of stalks.entries()) {
+    parts.push(widen(
+      cylinder(0.0025, 0.0035, stalk.h, 3, colors[index % colors.length],
+        [stalk.x, stalk.h / 2, stalk.z], undefined, stalk.lean),
+      width,
+    ));
+    parts.push(widen(
+      cone(0.006, 0.02, 4, index === 1 ? PALETTE.sunflower : PALETTE.sunflowerLight,
+        [stalk.x, stalk.h - 0.01, stalk.z], [0.8, 1, 0.8], 0, stalk.lean),
+      width,
+    ));
+  }
+  return defineAsset(parts, 0.004, { radius: 0.009, color: PALETTE.shadowCanopy });
 }
 
 function buildSand(variant = 0): AssetGeometry {
@@ -455,16 +515,62 @@ function buildHill(variant = 0): AssetGeometry {
 const MTN_SEGS = 10;
 const MTN_TIERS = 10;
 type Point = [number, number, number];
+
+interface MountainProfile {
+  /** Radial taper: low = broad shoulders, high = steep cone. */
+  taper: number;
+  baseRadius: number;
+  topRadius: number;
+  roughness: number;
+  ridges: number;
+  height: number;
+  /** 0 = centered summit, larger values offset the summit into a ridge. */
+  summitOffset: number;
+  /** Number of distinct summit cones for multi-peak mountain silhouettes. */
+  summitCount?: number;
+}
+
+const MOUNTAIN_PROFILES: MountainProfile[] = [
+  { taper: 0.72, baseRadius: 0.24, topRadius: 0.015, roughness: 0.035, ridges: 5, height: 0.76, summitOffset: 0.02 },
+  { taper: 1.05, baseRadius: 0.245, topRadius: 0.012, roughness: 0.018, ridges: 3, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.42, baseRadius: 0.25, topRadius: 0.035, roughness: 0.012, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.45, baseRadius: 0.205, topRadius: 0.008, roughness: 0.026, ridges: 6, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.58, baseRadius: 0.235, topRadius: 0.07, roughness: 0.012, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.78, baseRadius: 0.245, topRadius: 0.035, roughness: 0.045, ridges: 8, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.66, baseRadius: 0.25, topRadius: 0.025, roughness: 0.055, ridges: 3, height: 0.76, summitOffset: 0.07 },
+  { taper: 0.9, baseRadius: 0.24, topRadius: 0.018, roughness: 0.022, ridges: 2, height: 0.76, summitOffset: 0.12 },
+  { taper: 0.5, baseRadius: 0.25, topRadius: 0.095, roughness: 0.014, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.35, baseRadius: 0.22, topRadius: 0.006, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.82, baseRadius: 0.25, topRadius: 0.012, roughness: 0.07, ridges: 2, height: 0.76, summitOffset: 0.16 },
+  { taper: 0.95, baseRadius: 0.245, topRadius: 0.012, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.10, summitCount: 2 },
+  { taper: 0.88, baseRadius: 0.25, topRadius: 0.01, roughness: 0.045, ridges: 6, height: 0.76, summitOffset: 0.04, summitCount: 3 },
+  { taper: 1.65, baseRadius: 0.19, topRadius: 0.004, roughness: 0.055, ridges: 8, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.2, baseRadius: 0.24, topRadius: 0.012, roughness: 0.065, ridges: 10, height: 0.76, summitOffset: 0.00, summitCount: 3 },
+  { taper: 0.7, baseRadius: 0.25, topRadius: 0.02, roughness: 0.05, ridges: 5, height: 0.76, summitOffset: 0.06 },
+  { taper: 0.48, baseRadius: 0.25, topRadius: 0.045, roughness: 0.06, ridges: 7, height: 0.76, summitOffset: 0.00 },
+  { taper: 0.62, baseRadius: 0.25, topRadius: 0.07, roughness: 0.035, ridges: 4, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.1, baseRadius: 0.235, topRadius: 0.01, roughness: 0.07, ridges: 9, height: 0.76, summitOffset: 0.00 },
+  { taper: 1.4, baseRadius: 0.21, topRadius: 0.005, roughness: 0.035, ridges: 6, height: 0.76, summitOffset: 0.03 },
+];
+
 function mountainPoint(variant: number, tier: number, seg: number): Point {
+  const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
   const t = tier / (MTN_TIERS - 1);
-  const angle = (seg / MTN_SEGS) * Math.PI * 2 + (hash01(variant * 17 + tier, seg) - 0.5) * 0.32;
-  const taper = 0.015 + 0.225 * Math.pow(1 - t, 0.72);
-  const radius = taper * (0.74 + hash01(variant * 31 + seg, tier) * 0.52);
-  const lean = t * 0.06;
+  const bodyHeight = profile.height * (profile.summitCount && profile.summitCount > 1 ? 0.74 : 1);
+  const angle = (seg / MTN_SEGS) * Math.PI * 2
+    + (hash01(variant * 17 + tier, seg) - 0.5) * 0.32;
+  const wave = Math.sin(angle * profile.ridges + variant * 0.73);
+  const noise = hash01(variant * 31 + seg, tier) - 0.5;
+  const taper = profile.topRadius
+    + (profile.baseRadius - profile.topRadius) * Math.pow(1 - t, profile.taper);
+  const radius = Math.max(0.004, taper + wave * profile.roughness * (0.25 + t) + noise * profile.roughness * 0.55);
+  const lean = t * (0.025 + profile.summitOffset);
+  const summitX = Math.cos(variant * 1.7) * profile.summitOffset * t;
+  const summitZ = Math.sin(variant * 1.7) * profile.summitOffset * t;
   return [
-    (hash01(variant + 3, tier) - 0.5) * lean + Math.cos(angle) * radius,
-    0.72 * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.035 * (0.25 + t),
-    (hash01(variant + 7, tier) - 0.5) * lean + Math.sin(angle) * radius,
+    summitX + (hash01(variant + 3, tier) - 0.5) * lean + Math.cos(angle) * radius,
+    bodyHeight * t + (hash01(variant * 13 + seg, tier + 5) - 0.5) * 0.022 * (0.25 + t),
+    summitZ + (hash01(variant + 7, tier) - 0.5) * lean + Math.sin(angle) * radius,
   ];
 }
 function mountainBand(variant: number, from: number, to: number, cap = false): Geometry3D {
@@ -505,7 +611,9 @@ function mountainBand(variant: number, from: number, to: number, cap = false): G
     }
   }
   if (cap) {
-    const apex: Point = [0, 0.76, 0];
+    const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
+    const bodyHeight = profile.height * (profile.summitCount && profile.summitCount > 1 ? 0.74 : 1);
+    const apex: Point = [0, bodyHeight, 0];
     for (let s = 0; s < MTN_SEGS; s++) tri(mountainPoint(variant, to, s), apex, mountainPoint(variant, to, (s + 1) % MTN_SEGS));
   }
   return new Geometry3D({
@@ -523,14 +631,38 @@ function buildMountain(variant = 0): AssetGeometry {
     [PALETTE.stone, PALETTE.stoneLight, PALETTE.crystal, PALETTE.crystalLight, PALETTE.crystal, PALETTE.stoneDark],
     [0xe8d9b8, 0xfff0cf, 0xc9b28e, 0xfff0cf, 0xffffff, 0xa89779],
     [0x51465f, 0x6c5c7d, 0x3c3448, 0x6c5c7d, 0xff9a52, 0x2e2a36],
-  ][variant] ?? [PALETTE.stone, PALETTE.stoneLight, PALETTE.stoneDark, PALETTE.stoneLight, PALETTE.snow, PALETTE.stoneDark];
-  return defineAsset([
+  ][variant % 5] ?? [PALETTE.stone, PALETTE.stoneLight, PALETTE.stoneDark, PALETTE.stoneLight, PALETTE.snow, PALETTE.stoneDark];
+  const profile = MOUNTAIN_PROFILES[variant % MOUNTAIN_PROFILES.length];
+  const summitCount = profile.summitCount ?? 1;
+  const bodyHeight = profile.height * (summitCount > 1 ? 0.74 : 1);
+  const parts: Part[] = [
     { geometry: mountainBand(variant, 0, 4), color: colors[0] },
     { geometry: mountainBand(variant, 4, 7), color: colors[1] },
     { geometry: mountainBand(variant, 7, MTN_TIERS - 1, true), color: colors[4] },
-    rock(0.032, colors[2], [-0.085, 0.012, 0.04], [0.8, 0.55, 0.8]),
-    rock(0.028, colors[5], [0.08, 0.01, -0.05], [0.9, 0.45, 0.9]),
-  ], 0.004, { radius: 0.081, color: PALETTE.shadowStone });
+  ];
+  if (summitCount > 1) {
+    // Multi-peak silhouettes use separate, clearly spaced summit cones instead
+    // of the two decorative boulders used by single-peak profiles.
+    const peakHeight = profile.height - bodyHeight;
+    const positions = summitCount === 2
+      ? [-0.078, 0.078]
+      : [-0.09, 0, 0.09];
+    for (const [index, x] of positions.entries()) {
+      parts.push(cone(
+        summitCount === 2 ? 0.066 : 0.058,
+        peakHeight,
+        5,
+        index % 2 === 0 ? colors[1] : colors[0],
+        [x, bodyHeight + peakHeight / 2, 0],
+      ));
+    }
+  } else {
+    parts.push(
+      rock(0.032, colors[2], [-0.085, 0.012, 0.04], [0.8, 0.55, 0.8]),
+      rock(0.028, colors[5], [0.08, 0.01, -0.05], [0.9, 0.45, 0.9]),
+    );
+  }
+  return defineAsset(parts, 0.004, { radius: 0.081, color: PALETTE.shadowStone });
 }
 
 function buildOcean(variant = 0): AssetGeometry {
@@ -566,51 +698,201 @@ function buildTree(variant = 0): AssetGeometry {
     { trunk: PALETTE.bark, dark: PALETTE.leafPine, mid: PALETTE.leafDark, light: PALETTE.leafPine },
     { trunk: 0x7a5a45, dark: PALETTE.leafSakura, mid: PALETTE.leafSakuraLight, light: PALETTE.petalLight },
   ][variant] ?? { trunk: PALETTE.bark, dark: PALETTE.leafDark, mid: PALETTE.leaf, light: PALETTE.leafLight };
-  const w = [1, 0.86, 1.05][variant] ?? 1;
+  const width = [1, 0.86, 1.05][variant] ?? 1;
+
+  if (variant === 0) {
+    // Oak: broad, irregular deciduous crown supported by visible lateral branches.
+    return defineAsset([
+      widen(cylinder(0.012, 0.019, 0.16, 8, colors.trunk, [0, 0.08, 0]), width),
+      widen(cylinder(0.006, 0.009, 0.078, 6, colors.trunk, [-0.028, 0.145, 0], undefined, -0.72), width),
+      widen(cylinder(0.006, 0.009, 0.074, 6, colors.trunk, [0.028, 0.15, 0.006], undefined, 0.7), width),
+      widen(sphere(0.064, 6, 4, colors.dark, [0, 0.205, 0], [1.12, 1, 1]), width),
+      widen(sphere(0.055, 6, 4, colors.mid, [-0.048, 0.18, 0.012], [1, 1.05, 1]), width),
+      widen(sphere(0.05, 6, 4, colors.light, [0.008, 0.254, 0.012], [1.05, 0.92, 1]), width),
+    ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Pine: a clear leader with four staggered whorls rather than a generic stacked crown.
+    const parts: Part[] = [
+      widen(cylinder(0.008, 0.014, 0.29, 8, colors.trunk, [0, 0.145, 0]), width),
+    ];
+    const tiers = [
+      { y: 0.105, radius: 0.082, height: 0.115, color: colors.dark },
+      { y: 0.165, radius: 0.068, height: 0.105, color: colors.dark },
+      { y: 0.225, radius: 0.052, height: 0.09, color: colors.mid },
+      { y: 0.275, radius: 0.036, height: 0.075, color: colors.light },
+    ];
+    for (const [index, tier] of tiers.entries()) {
+      parts.push(widen(bevelCone(tier.radius, tier.height, 8, tier.color, [0, tier.y, 0]), width));
+      if (index === 0) {
+        const branchY = tier.y + 0.025;
+        const branchLength = tier.radius * 1.35;
+        parts.push(
+          widen(cylinder(0.004, 0.006, branchLength, 6, colors.trunk, [-tier.radius * 0.12, branchY, 0], undefined, -1.08), width),
+          widen(cylinder(0.004, 0.006, branchLength, 6, colors.trunk, [tier.radius * 0.12, branchY + 0.006, 0], undefined, 1.08), width),
+        );
+      }
+    }
+    return defineAsset(parts, 0.004, { radius: 0.048, color: PALETTE.shadowCanopy });
+  }
+
+  // Sakura: open branch structure with separate blossom clusters, not a conical evergreen crown.
   return defineAsset([
-    widen(cylinder(0.016, 0.022, 0.114, 8, colors.trunk, [0, 0.057, 0]), w),
-    widen(cylinder(0.008, 0.011, 0.052, 6, colors.trunk, [-0.032, 0.108, 0], undefined, 0.6), w),
-    widen(cylinder(0.008, 0.011, 0.052, 6, colors.trunk, [0.032, 0.114, 0.008], undefined, -0.6), w),
-    widen(bevelCone(0.08, 0.152, 8, colors.dark, [0, 0.12, 0]), w),
-    widen(bevelCone(0.065, 0.139, 8, colors.mid, [0, 0.183, 0], undefined, 0.24), w),
-    widen(bevelCone(0.048, 0.12, 7, colors.light, [0, 0.24, 0], undefined, -0.31), w),
+    widen(cylinder(0.011, 0.017, 0.17, 8, colors.trunk, [0, 0.085, 0]), width),
+    widen(cylinder(0.006, 0.008, 0.085, 6, colors.trunk, [-0.025, 0.15, 0], undefined, -0.7), width),
+    widen(cylinder(0.006, 0.008, 0.082, 6, colors.trunk, [0.026, 0.158, 0.004], undefined, 0.72), width),
+    widen(sphere(0.046, 6, 4, colors.dark, [-0.055, 0.19, 0.008], [1.08, 0.92, 1]), width),
+    widen(sphere(0.049, 6, 4, colors.mid, [0.052, 0.2, 0.012], [1.1, 0.96, 1]), width),
+    widen(sphere(0.043, 6, 4, colors.light, [0.004, 0.25, -0.012], [1.05, 0.94, 1]), width),
   ], 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
 }
 
 function buildBush(variant = 0): AssetGeometry {
-  const colors = [
-    [PALETTE.leaf, PALETTE.leafLight, PALETTE.leafDark],
-    [PALETTE.lavender, PALETTE.lavenderLight, PALETTE.leafDark],
-    [PALETTE.moss, PALETTE.leafLight, PALETTE.leafDark],
-  ][variant] ?? [PALETTE.leaf, PALETTE.leafLight, PALETTE.leafDark];
-  const w = [1, 0.9, 0.82][variant] ?? 1;
-  return defineAsset([
-    widen(sphere(0.06, 9, 6, colors[0], [-0.035, 0.075, 0], [1, 1.25, 1]), w),
-    widen(sphere(0.065, 8, 5, colors[1], [0.035, 0.082, 0.015], [1, 1.31, 1]), w),
-    widen(sphere(0.05, 8, 5, colors[2], [0, 0.095, -0.035], [1, 1.3, 1]), w),
-  ], 0.004, { radius: 0.055, color: PALETTE.shadowCanopy });
+  const width = [1, 0.9, 0.82][variant] ?? 1;
+
+  if (variant === 0) {
+    // Fern: a low radial crown of long fronds with paired leaflets.
+    const parts: Part[] = [
+      widen(cylinder(0.009, 0.014, 0.035, 6, PALETTE.leafDark, [0, 0.018, 0]), width),
+    ];
+    for (let frond = 0; frond < 5; frond++) {
+      const angle = (frond / 5) * Math.PI * 2;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+      parts.push(widen(
+        cone(0.014, 0.164, 4, frond % 2 ? PALETTE.leafLight : PALETTE.leaf, [x * 0.018, 0.083, z * 0.018], [0.78, 1, 0.62], angle, x * 0.34),
+        width,
+      ));
+      for (let leaflet = 0; leaflet < 3; leaflet++) {
+        const t = leaflet / 2;
+        const y = 0.045 + t * 0.064;
+        const radius = 0.025 + t * 0.018;
+        for (const side of [-1, 1]) {
+          parts.push(widen(
+            cone(0.0055, 0.022, 3, leaflet % 2 ? PALETTE.leaf : PALETTE.leafLight,
+              [x * radius - z * side * 0.009, y, z * radius + x * side * 0.009],
+              [1.25, 0.72, 0.62], angle, side * 0.88),
+            width,
+          ));
+        }
+      }
+    }
+    return defineAsset(parts, 0.004, { radius: 0.055, color: PALETTE.shadowCanopy });
+  }
+
+  if (variant === 1) {
+    // Lavender: upright stems with segmented purple flower spikes and low leaves.
+    const parts: Part[] = [];
+    for (let stem = 0; stem < 5; stem++) {
+      const angle = (stem / 5) * Math.PI * 2;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+      const lean = (stem % 2 ? 1 : -1) * 0.12;
+      parts.push(widen(
+        cylinder(0.0035, 0.005, 0.125, 4, PALETTE.leafDark, [x * 0.018, 0.062, z * 0.018], undefined, lean),
+        width,
+      ));
+      for (let cluster = 0; cluster < 3; cluster++) {
+        parts.push(widen(
+          cone(0.008, 0.026, 4, cluster % 2 ? PALETTE.lavenderLight : PALETTE.lavender,
+            [x * 0.018, 0.105 + cluster * 0.023, z * 0.018], [0.9, 1, 0.9], angle, lean),
+          width,
+        ));
+      }
+      parts.push(widen(
+        cone(0.009, 0.04, 4, PALETTE.leaf, [x * 0.02, 0.045, z * 0.02], [1.15, 0.8, 0.7], angle, -0.82),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.05, color: PALETTE.shadowCanopy });
+  }
+
+  // Cactus: one ribbed column, two raised arms, and small pale spines.
+  const parts: Part[] = [
+    widen(cylinder(0.021, 0.026, 0.165, 8, 0x4f965b, [0, 0.0825, 0]), width),
+    widen(cylinder(0.015, 0.019, 0.072, 6, 0x43884f, [-0.037, 0.09, 0], undefined, -1.22), width),
+    widen(cylinder(0.014, 0.018, 0.067, 6, 0x5aa267, [0.038, 0.105, 0.004], undefined, 1.18), width),
+  ];
+  for (let spine = 0; spine < 8; spine++) {
+    const angle = (spine / 8) * Math.PI * 2;
+    const x = Math.cos(angle);
+    const z = Math.sin(angle);
+    for (const y of [0.035, 0.075]) {
+      parts.push(widen(
+        cone(0.0028, 0.014, 3, 0xe8dfc4, [x * 0.024, y, z * 0.024], undefined, angle, x * 0.45),
+        width,
+      ));
+    }
+  }
+  return defineAsset(parts, 0.004, { radius: 0.052, color: PALETTE.shadowCanopy });
 }
 
 function buildFlower(variant = 0): AssetGeometry {
   const colors = [
-    { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
+    // Keep palette order aligned with PROP_VARIANT_LABELS: Sunflower, Tulip, Lotus.
     { petal: PALETTE.sunflower, petalLight: PALETTE.sunflowerLight, pollen: 0x7a4a2f },
+    { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
     { petal: PALETTE.lotus, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen },
-  ][variant] ?? { petal: PALETTE.petal, petalLight: PALETTE.petalLight, pollen: PALETTE.pollen };
-  const w = [1, 1.04, 0.94][variant] ?? 1;
-  const parts: Part[] = [widen(cylinder(0.005, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), w)];
-  for (let i = 0; i < 5; i++) {
-    const angle = (i / 5) * Math.PI * 2;
-    parts.push(
-      widen(sphere(0.019, 6, 3, i % 2 ? colors.petalLight : colors.petal, [
-        Math.cos(angle) * 0.023,
-        0.125,
-        Math.sin(angle) * 0.023,
-      ], [1, 0.45, 1]), w),
-    );
+  ][variant] ?? { petal: PALETTE.sunflower, petalLight: PALETTE.sunflowerLight, pollen: 0x7a4a2f };
+  const width = [1, 1.04, 0.94][variant] ?? 1;
+
+  if (variant === 0) {
+    // Sunflower: broad yellow ray petals around a distinct dark pollen disk.
+    const parts: Part[] = [
+      widen(cylinder(0.0045, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leaf, [-0.015, 0.035, 0], [1.1, 0.8, 0.65], -0.4, -0.72), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leafLight, [0.015, 0.04, 0.004], [1.1, 0.8, 0.65], 0.4, 0.72), width),
+    ];
+    for (let petal = 0; petal < 7; petal++) {
+      const angle = (petal / 7) * Math.PI * 2;
+      parts.push(widen(
+        sphere(0.02, 5, 3, petal % 2 ? colors.petalLight : colors.petal,
+          [Math.cos(angle) * 0.026, 0.125, Math.sin(angle) * 0.026], [1, 0.48, 0.72]),
+        width,
+      ));
+    }
+    parts.push(widen(sphere(0.02, 6, 3, colors.pollen, [0, 0.1272, 0]), width));
+    return defineAsset(parts, 0.004, { radius: 0.024, color: PALETTE.shadowSoil });
   }
-  parts.push(widen(sphere(0.012, 6, 4, colors.pollen, [0, 0.132, 0]), w));
-  return defineAsset(parts, 0.004, { radius: 0.022, color: PALETTE.shadowSoil });
+
+  if (variant === 1) {
+    // Tulip: three overlapping upright petals form a closed cup.
+    const parts: Part[] = [
+      widen(cylinder(0.0045, 0.006, 0.11, 6, PALETTE.stem, [0, 0.055, 0]), width),
+      widen(cone(0.009, 0.042, 4, PALETTE.leaf, [-0.014, 0.035, 0], [1.15, 0.8, 0.65], -0.35, -0.78), width),
+      widen(cone(0.009, 0.04, 4, PALETTE.leafLight, [0.014, 0.038, 0.004], [1.15, 0.8, 0.65], 0.35, 0.78), width),
+    ];
+    for (let petal = 0; petal < 3; petal++) {
+      const angle = (petal / 3) * Math.PI * 2;
+      parts.push(widen(
+        sphere(0.022, 6, 4, petal === 1 ? colors.petalLight : colors.petal,
+          [Math.cos(angle) * 0.012, 0.116, Math.sin(angle) * 0.012], [0.78, 1, 0.58]),
+        width,
+      ));
+    }
+    return defineAsset(parts, 0.004, { radius: 0.025, color: PALETTE.shadowSoil });
+  }
+
+  // Lotus: two flat, layered rings of petals around a small raised center.
+  const parts: Part[] = [
+    widen(cylinder(0.004, 0.0055, 0.09, 6, PALETTE.stem, [0, 0.045, 0]), width),
+  ];
+  for (let petal = 0; petal < 4; petal++) {
+    const angle = (petal / 4) * Math.PI * 2;
+    parts.push(widen(
+      bevelCone(0.022, 0.05, 6, petal % 2 ? colors.petalLight : colors.petal,
+        [Math.cos(angle) * 0.026, 0.115, Math.sin(angle) * 0.026], [0.9, 0.78, 0.72], angle, 0.72),
+      width,
+    ));
+    parts.push(widen(
+      bevelCone(0.018, 0.042, 6, colors.petalLight,
+        [Math.cos(angle + 0.78) * 0.014, 0.128, Math.sin(angle + 0.78) * 0.014], [0.9, 0.76, 0.68], angle + 0.78, 0.82),
+      width,
+    ));
+  }
+  parts.push(widen(sphere(0.012, 6, 3, colors.pollen, [0, 0.136, 0]), width));
+  return defineAsset(parts, 0.004, { radius: 0.025, color: PALETTE.shadowSoil });
 }
 
 function buildDeer(variant = 0): AssetGeometry {
@@ -748,7 +1030,7 @@ export const PROP_VARIANT_LABELS: Record<ObjectType, string[]> = {
   sand: ['Dune', 'Coastal', 'Volcanic'],
   rock: ['Granite', 'Sandstone', 'Obsidian'],
   hill: ['Forest', 'Rocky', 'Mossy'],
-  mountain: ['Alpine', 'Volcanic', 'Crystal', 'Limestone', 'Basalt'],
+  mountain: ['Alpine', 'Stratovolcano', 'Shield', 'Cinder Cone', 'Lava Dome', 'Caldera Rim', 'Folded Ridge', 'Fault Block', 'Mesa', 'Horn Peak', 'Arete Ridge', 'Twin Peaks', 'Triple Summit', 'Pinnacle', 'Basalt Spires', 'Glacier Crown', 'Eroded Massif', 'Layered Butte', 'Crater Peak', 'Crystal Spire'],
   ocean: ['Tropical', 'Storm', 'Frozen'],
   lake: ['Clear', 'Reef', 'Crystal'],
   tree: ['Oak', 'Pine', 'Sakura'],
@@ -772,7 +1054,7 @@ export const ASSET_BUILDERS: Record<ObjectType, AssetBuilder[]> = {
   sand: [() => buildSand(0), () => buildSand(1), () => buildSand(2)],
   rock: [() => buildRock(0), () => buildRock(1), () => buildRock(2)],
   hill: [() => buildHill(0), () => buildHill(1), () => buildHill(2)],
-  mountain: [() => buildMountain(0), () => buildMountain(1), () => buildMountain(2), () => buildMountain(3), () => buildMountain(4)],
+  mountain: Array.from({ length: MOUNTAIN_PROFILES.length }, (_, index) => () => buildMountain(index)),
   ocean: [() => buildOcean(0), () => buildOcean(1), () => buildOcean(2)],
   lake: [() => buildLake(0), () => buildLake(1), () => buildLake(2)],
   tree: [() => buildTree(0), () => buildTree(1), () => buildTree(2)],
@@ -806,13 +1088,13 @@ const PLANET_BIAS: Record<string, Partial<Record<ObjectType, number>>> = {
 const PLANET_FORCE: Record<string, Partial<Record<ObjectType, number>>> = {
   terra: { tree: 0, rock: 0, ocean: 0, lake: 0 },
   dune: { sand: 0, rock: 1, bush: 2, grass: 1, mountain: 0, ocean: 0, tree: 0 },
-  glaciere: { grass: 2, rock: 2, ocean: 2, lake: 2, mountain: 2, tree: 1 },
-  inferna: { sand: 2, rock: 2, mountain: 1, ocean: 1, lake: 0 },
-  aquaria: { lake: 1, ocean: 0, flower: 2, grass: 2, mountain: 0, tree: 0, sand: 1 },
+  glaciere: { grass: 2, rock: 2, ocean: 2, lake: 2, tree: 1 },
+  inferna: { sand: 2, rock: 2, ocean: 1, lake: 0 },
+  aquaria: { lake: 1, ocean: 0, flower: 2, grass: 2, tree: 0, sand: 1 },
   mycelia: { bush: 2, grass: 2, hill: 2, flower: 1, tree: 0 },
   sakura: { tree: 2, bush: 1, flower: 1, hill: 0 },
   aurelia: { tree: 1, bush: 1, hill: 2, flower: 0 },
-  cosmos: { mountain: 2, rock: 2, lake: 2, hill: 2, ocean: 2 },
+  cosmos: { rock: 2, lake: 2, hill: 2, ocean: 2 },
 };
 
 const SPECIES_PLANET_BIAS: Record<string, Partial<Record<SpeciesId, number>>> = {
@@ -845,6 +1127,11 @@ function variantHash(seed: number, planetId: string, key: string): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+export function mountainVariantIndexForSlot(slot: number, offset: number, count = ASSET_BUILDERS.mountain.length): number {
+  const safeCount = Math.max(1, Math.trunc(count));
+  return ((Math.trunc(slot) + Math.trunc(offset)) % safeCount + safeCount) % safeCount;
+}
+
 export function propVariantIndex(type: ObjectType, seed: number, planetId: string): number {
   const count = ASSET_BUILDERS[type].length;
   const forced = PLANET_FORCE[planetId]?.[type];
@@ -874,6 +1161,10 @@ function cachedAsset(key: string, build: AssetBuilder): AssetGeometry {
 
 export interface AssetResolvers {
   props: PropResolver;
+  /** Resolve any of the 20 production mountain silhouettes on demand. */
+  mountainVariant: (index: number) => AssetGeometry;
+  /** Seeded starting point for a balanced per-world mountain rotation. */
+  mountainVariantOffset: number;
   species: SpeciesResolver;
   indices: {
     props: Record<ObjectType, number>;
@@ -899,6 +1190,12 @@ export function createAssetResolvers(seed: number, planetId: string): AssetResol
       cachedAsset(`prop:${type}:${propIndices[type]}`, ASSET_BUILDERS[type][propIndices[type]]),
     ]),
   ) as Record<ObjectType, AssetGeometry>;
+  const mountainVariantOffset = variantHash(seed, planetId, 'mountain:distribution') % ASSET_BUILDERS.mountain.length;
+  const mountainVariant = (index: number) => {
+    const normalized = ((Math.trunc(index) % ASSET_BUILDERS.mountain.length) + ASSET_BUILDERS.mountain.length) % ASSET_BUILDERS.mountain.length;
+    return cachedAsset(`prop:mountain:${normalized}`, ASSET_BUILDERS.mountain[normalized]);
+  };
+
   const speciesAssets = Object.fromEntries(
     SPECIES_ORDER.map((id) => [
       id,
@@ -908,6 +1205,8 @@ export function createAssetResolvers(seed: number, planetId: string): AssetResol
 
   return {
     props: (type) => propAssets[type],
+    mountainVariant,
+    mountainVariantOffset,
     species: (id) => speciesAssets[id],
     indices: { props: propIndices, species: speciesIndices },
     labels: {

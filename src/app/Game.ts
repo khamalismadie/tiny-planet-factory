@@ -29,7 +29,6 @@ import { registerPwa } from '../pwa/register';
 import { Telemetry } from '../telemetry';
 
 const colorHex = (value: number): string => `#${value.toString(16).padStart(6, '0')}`;
-
 export class Game {
   private readonly app: Application;
   private readonly store = new SaveStore();
@@ -187,9 +186,9 @@ export class Game {
     this.refreshScene();
   }
 
-  private refreshScene(): void {
+  private refreshScene(includeProceduralFlora = true): void {
     this.scene.setEnvironment(this.state.environment);
-    this.scene.syncObjects(this.state.objects, this.state.environment, false);
+    this.scene.syncObjects(this.state.objects, this.state.environment, false, includeProceduralFlora);
     this.scene.syncWildlife(this.state.fauna?.agents ?? []);
     this.scene.setWeather(this.state.weather.type, this.state.weather.intensity);
   }
@@ -658,7 +657,7 @@ export class Game {
 
     const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
     if (debug) {
-      (window as unknown as Record<string, unknown>).__game = {
+      const debugApi = {
         state: () => this.state,
         campaign: () => {
           const view = missionView(this.state);
@@ -755,6 +754,17 @@ export class Game {
           ),
         }),
       };
+      (window as unknown as Record<string, unknown>).__game = debugApi;
+      void import('./debugAssetPreview').then(({ createDebugAssetPreviewHooks }) => {
+        Object.assign(debugApi, createDebugAssetPreviewHooks({
+          getState: () => this.state,
+          // Asset gallery previews must exclude render-only procedural flora.
+          refreshScene: () => this.refreshScene(false),
+          setPreviewMountainVariant: (index: number | null) => this.scene.setPreviewMountainVariant(index),
+          orbit: this.scene.orbit,
+          camera: this.scene.view.camera,
+        }));
+      });
     }
   }
 

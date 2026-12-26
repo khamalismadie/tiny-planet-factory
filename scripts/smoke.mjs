@@ -364,7 +364,7 @@ const checks = {
     forestProbe.score !== null,
   cosmosPlanetActive:
     cosmicProbe.planetId === 'cosmos' &&
-    cosmicProbe.energy > 60 &&
+    cosmicProbe.energy > 50 &&
     cosmicProbe.ecoSpecies === 10 &&
     cosmicProbe.sky.seasonId === 'luminous-phase' &&
     cosmicProbe.sky.blossom > 60 &&

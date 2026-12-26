@@ -1,0 +1,156 @@
+version: 2.1
+
+commands:
+  install_project:
+    steps:
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+
+  install_chromium:
+    steps:
+      - run:
+          name: Install Chromium for Playwright
+          command: npx playwright install --with-deps chromium
+
+jobs:
+  deterministic-ci:
+    docker:
+      - image: cimg/node:20.19
+    resource_class: medium
+    steps:
+      - checkout
+      - install_project
+      - run:
+          name: Production build
+          command: npm run build
+      - install_chromium
+      - run:
+          name: Deterministic CI gates
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+                READY=1
+                break
+              fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then
+              echo "Vite preview did not become ready on port 4173"
+              cat /tmp/tpf-preview.log
+              exit 1
+            fi
+            npm run test:ci
+      - run:
+          name: App JavaScript chunk budget
+          command: |
+            APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
+            test -n "$APP_JS"
+            SIZE=$(stat -c %s "$APP_JS")
+            echo "app chunk: $SIZE bytes; budget 108032 bytes"
+            node -e "if (Number(process.argv[1]) >= 108032) process.exit(1)" "$SIZE"
+      - run:
+          name: Whitespace check
+          command: git diff --check
+
+  capture-baseline:
+    docker:
+      - image: cimg/node:20.19
+    resource_class: medium
+    steps:
+      - checkout
+      - install_project
+      - run:
+          name: Build app
+          command: npm run build
+      - install_chromium
+      - run:
+          name: Capture nine-planet baseline
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then READY=1; break; fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then cat /tmp/tpf-preview.log; exit 1; fi
+            npm run capture:art-baseline -- qa-evidence/visual-polish/baseline 1337
+      - store_artifacts:
+          path: qa-evidence/visual-polish/baseline
+          destination: art-baseline-planets
+
+  capture-gallery:
+    parameters:
+      batch:
+        type: enum
+        enum: [landforms, vegetation, fauna]
+    docker:
+      - image: cimg/node:20.19
+    resource_class: medium
+    steps:
+      - checkout
+      - install_project
+      - run:
+          name: Build app
+          command: npm run build
+      - install_chromium
+      - run:
+          name: Capture isolated asset gallery
+          command: |
+            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/tpf-preview.log 2>&1 &
+            PREVIEW_PID=$!
+            cleanup() {
+              kill "$PREVIEW_PID" 2>/dev/null || true
+              wait "$PREVIEW_PID" 2>/dev/null || true
+            }
+            trap cleanup EXIT
+            READY=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then READY=1; break; fi
+              if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$READY" -ne 1 ]; then cat /tmp/tpf-preview.log; exit 1; fi
+            npm run capture:asset-gallery -- qa-evidence/visual-polish/asset-gallery-<< parameters.batch >> << parameters.batch >>
+      - store_artifacts:
+          path: qa-evidence/visual-polish/asset-gallery-<< parameters.batch >>
+          destination: art-gallery-<< parameters.batch >>
+
+workflows:
+  build-and-test:
+    jobs:
+      - deterministic-ci
+  visual-art-capture:
+    when:
+      equal: [docs/visual-polish-phase-0-1, << pipeline.git.branch >>]
+    jobs:
+      - capture-baseline
+      - capture-gallery:
+          matrix:
+            parameters:
+              batch: [landforms, vegetation, fauna]
