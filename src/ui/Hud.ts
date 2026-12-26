@@ -11,6 +11,7 @@ import { habitatContextFor } from '../sim/eco/manager';
 import { eraForLevel } from '../sim/progression';
 import type { EnvKey, ObjectType, PlanetState } from '../sim/types';
 import type { TutorialView } from './tutorial';
+import { CATEGORY_ICONS, ENV_ICONS, OBJECT_ICONS, UI_ICONS, weatherEmojiIcon } from './icons';
 
 export interface HudCallbacks {
   onSelect: (type: ObjectType) => void;
@@ -27,6 +28,9 @@ export interface HudCallbacks {
   onTelemetryChange: (enabled: boolean) => void;
   onTelemetryExport: () => string;
   onTelemetryClear: () => void;
+  onUndo: () => void;
+  onSpeedCycle: () => void;
+  onToggleMute: () => void;
 }
 
 const ENV_LABELS: Record<EnvKey, string> = {
@@ -70,6 +74,10 @@ export class Hud {
   private readonly stageLabel = document.getElementById('stage-label')!;
   private readonly levelLabel = document.getElementById('level-label')!;
   private readonly pauseButton = document.getElementById('pause-btn') as HTMLButtonElement;
+  private readonly speedButton = document.getElementById('speed-btn') as HTMLButtonElement | null;
+  private readonly soundButton = document.getElementById('sound-btn') as HTMLButtonElement | null;
+  private readonly undoButton = document.getElementById('undo-btn') as HTMLButtonElement | null;
+  private readonly objectCountLabel = document.getElementById('object-count');
   private readonly toast = document.getElementById('toast')!;
   private readonly modal = document.getElementById('dna-modal')!;
   private readonly dnaInput = document.getElementById('dna-input') as HTMLInputElement;
@@ -93,15 +101,19 @@ export class Hud {
     for (const category of CATEGORIES) {
       const section = document.createElement('div');
       section.className = 'category';
+      section.dataset.category = category;
       const title = document.createElement('span');
-      title.textContent = CATEGORY_LABELS[category];
+      title.className = 'category-title';
+      title.innerHTML = `${CATEGORY_ICONS[category]}<span>${CATEGORY_LABELS[category]}</span>`;
       section.appendChild(title);
       const items = document.createElement('div');
       items.className = 'items';
       for (const type of OBJECT_ORDER.filter((candidate) => OBJECT_DEFS[candidate].category === category)) {
         const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tool-btn';
         button.dataset.type = type;
-        button.textContent = OBJECT_DEFS[type].label;
+        button.innerHTML = `${OBJECT_ICONS[type]}<span class="tool-label">${OBJECT_DEFS[type].label}</span>`;
         button.addEventListener('click', () => this.callbacks.onSelect(type));
         items.appendChild(button);
       }
@@ -110,8 +122,10 @@ export class Hud {
     }
     for (const type of OBJECT_ORDER) {
       const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'inv-btn';
       button.dataset.object = type;
-      button.textContent = OBJECT_DEFS[type].label;
+      button.innerHTML = `${OBJECT_ICONS[type]}<span class="tool-label">${OBJECT_DEFS[type].label}</span>`;
       button.addEventListener('click', () => this.callbacks.onSelect(type));
       this.objectList.appendChild(button);
     }
@@ -121,22 +135,47 @@ export class Hud {
     for (const key of ENV_KEYS) {
       const row = document.createElement('div');
       row.className = 'stat';
-      row.innerHTML = `<div class="row"><span>${ENV_LABELS[key]}</span><span data-value="${key}">0</span></div><div class="bar"><i data-bar="${key}"></i></div>`;
+      row.dataset.stat = key;
+      row.innerHTML = `<div class="row"><span class="stat-label">${ENV_ICONS[key]}<span>${ENV_LABELS[key]}</span></span><span class="stat-val" data-value="${key}">0</span></div><div class="bar"><i data-bar="${key}"></i></div>`;
       this.statsRoot.appendChild(row);
     }
   }
 
   private bindTopBar(): void {
+    this.pauseButton.setAttribute('aria-pressed', 'false');
     this.pauseButton.addEventListener('click', () => {
       const paused = this.pauseButton.textContent === 'Jeda';
       this.callbacks.onPause(paused);
-      this.pauseButton.textContent = paused ? 'Lanjut' : 'Jeda';
+      this.setPaused(paused);
     });
-    document.getElementById('menu-btn')!.addEventListener('click', () => this.callbacks.onMenu());
-    document.getElementById('dna-btn')!.addEventListener('click', () => this.openDna());
-    document.getElementById('dna-close')!.addEventListener('click', () => {
+    this.speedButton?.addEventListener('click', () => this.callbacks.onSpeedCycle());
+    this.soundButton?.addEventListener('click', () => this.callbacks.onToggleMute());
+    if (this.undoButton) {
+      this.undoButton.innerHTML = `${UI_ICONS.undo}<span>Undo</span>`;
+      this.undoButton.addEventListener('click', () => this.callbacks.onUndo());
+    }
+    this.setMuted(false);
+    const closeDna = (): void => {
+      if (this.modal.classList.contains('hidden')) return;
       this.callbacks.onCloseDna();
       this.modal.classList.add('hidden');
+    };
+    const closeTelemetry = (): void => {
+      this.telemetryModal.classList.add('hidden');
+    };
+    document.getElementById('menu-btn')!.addEventListener('click', () => this.callbacks.onMenu());
+    document.getElementById('dna-btn')!.addEventListener('click', () => this.openDna());
+    document.getElementById('dna-close')!.addEventListener('click', closeDna);
+    this.modal.addEventListener('click', (event) => {
+      if (event.target === this.modal) closeDna();
+    });
+    this.telemetryModal.addEventListener('click', (event) => {
+      if (event.target === this.telemetryModal) closeTelemetry();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!this.modal.classList.contains('hidden')) closeDna();
+      else if (!this.telemetryModal.classList.contains('hidden')) closeTelemetry();
     });
     const copy = async (text: string, label: string): Promise<void> => {
       try {
@@ -200,7 +239,7 @@ export class Hud {
       this.callbacks.onTelemetryClear();
       this.notify('Data telemetri dihapus.');
     });
-    document.getElementById('telemetry-close')!.addEventListener('click', () => this.telemetryModal.classList.add('hidden'));
+    document.getElementById('telemetry-close')!.addEventListener('click', closeTelemetry);
   }
 
   openDna(): void {
@@ -229,6 +268,34 @@ export class Hud {
     this.tutorialView = view;
   }
 
+  setPaused(paused: boolean): void {
+    this.pauseButton.textContent = paused ? 'Lanjut' : 'Jeda';
+    this.pauseButton.setAttribute('aria-pressed', String(paused));
+    this.pauseButton.classList.toggle('active', paused);
+  }
+
+  setSpeed(speed: 1 | 2 | 4): void {
+    if (!this.speedButton) return;
+    this.speedButton.textContent = `${speed}×`;
+    this.speedButton.classList.toggle('active', speed > 1);
+    this.speedButton.setAttribute('aria-label', `Kecepatan simulasi ${speed}x`);
+  }
+
+  setMuted(muted: boolean): void {
+    if (!this.soundButton) return;
+    this.soundButton.innerHTML = muted ? UI_ICONS.soundOff : UI_ICONS.soundOn;
+    this.soundButton.classList.toggle('muted', muted);
+    this.soundButton.setAttribute('aria-pressed', String(muted));
+    this.soundButton.setAttribute('aria-label', muted ? 'Nyalakan suara' : 'Bisukan suara');
+    this.soundButton.title = muted ? 'Nyalakan suara' : 'Bisukan suara';
+  }
+
+  pulseLevel(): void {
+    this.levelLabel.classList.remove('level-pulse');
+    void this.levelLabel.offsetWidth;
+    this.levelLabel.classList.add('level-pulse');
+  }
+
   update(planet: PlanetState, selected: ObjectType | null): void {
     this.nameLabel.textContent = planet.name;
     this.stageLabel.textContent = `Tahap ${planet.stage} — ${STAGE_NAMES[planet.stage]}`;
@@ -241,45 +308,59 @@ export class Hud {
     for (const key of ENV_KEYS) {
       const value = planet.environment[key];
       const display = key === 'temperature' ? `${value.toFixed(1)}°` : Math.round(value).toString();
+      const row = this.statsRoot.querySelector<HTMLElement>(`[data-stat="${key}"]`);
+      if (row) {
+        const status = key === 'temperature'
+          ? (value < 5 || value > 42 ? 'low' : value >= 14 && value <= 28 ? 'good' : 'normal')
+          : (value < 25 ? 'low' : value >= 65 ? 'good' : 'normal');
+        row.dataset.status = status;
+      }
       (this.statsRoot.querySelector(`[data-value="${key}"]`) as HTMLElement).textContent = display;
-      (this.statsRoot.querySelector(`[data-bar="${key}"]`) as HTMLElement).style.width = `${Math.max(0, Math.min(100, value))}%`;
+      const barWidth = key === 'temperature'
+        ? Math.max(0, Math.min(100, ((value + 20) / 80) * 100))
+        : Math.max(0, Math.min(100, value));
+      (this.statsRoot.querySelector(`[data-bar="${key}"]`) as HTMLElement).style.width = `${barWidth}%`;
     }
 
     const eco = planet.ecosystem;
     const fauna = planet.fauna;
     const extinctLabels = (fauna?.extinct ?? []).map((id) => SPECIES_DEFS[id].label).join(', ');
     this.ecosystem.innerHTML =
-      `<strong>Ekosistem</strong><br>` +
-      `Vegetasi ${Math.round(eco.vegetation)} · Satwa ${Math.round(eco.wildlife)}<br>` +
-      `Populasi ${eco.population} · Kesehatan ${eco.health}<br>` +
-      `Fauna ${fauna?.agents.length ?? 0} agen · ${fauna?.discovered.length ?? 0} spesies ditemukan` +
-      (extinctLabels ? `<br>Punah: ${extinctLabels}` : '');
+      `<strong class="section-head">${UI_ICONS.leaf}<span>Ekosistem</span></strong>` +
+      `<div class="eco-grid">` +
+      `<div class="eco-cell"><span>Vegetasi</span><b>${Math.round(eco.vegetation)}</b></div>` +
+      `<div class="eco-cell"><span>Satwa</span><b>${Math.round(eco.wildlife)}</b></div>` +
+      `<div class="eco-cell"><span>Populasi</span><b>${eco.population}</b></div>` +
+      `<div class="eco-cell"><span>Kesehatan</span><b>${eco.health}</b></div>` +
+      `</div>` +
+      `<div class="eco-meta">Fauna ${fauna?.agents.length ?? 0} agen · ${fauna?.discovered.length ?? 0} spesies ditemukan</div>` +
+      (extinctLabels ? `<div class="eco-extinct">Punah: ${extinctLabels}</div>` : '');
     this.renderEcoDetail(planet);
 
     const weather = WEATHER_DEFS[planet.weather.type];
     this.weatherRoot.innerHTML =
-      `<strong>Cuaca: ${weather.label}</strong><br>` +
-      `Intensitas ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} tick lagi`;
+      `<strong class="section-head">${weatherEmojiIcon(planet.weather.type)}<span>Cuaca: ${weather.label}</span></strong>` +
+      `<div class="weather-meta">Intensitas ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} tick lagi</div>`;
 
     if (!planet.events) planet.events = {};
     this.eventsRoot.innerHTML =
-      '<strong>Event Opsional</strong>' +
+      `<strong class="section-head">${UI_ICONS.flag}<span>Event Opsional</span></strong>` +
       EVENT_DEFS.map((event) => {
         const progress = planet.events[event.id] ?? { status: 'active', progress: 0 };
         const done = progress.status === 'complete';
-        return `<div class="event${done ? ' done' : ''}" data-event="${event.id}">${done ? '✓' : '○'} ${event.title} <span>${event.progressLabel(progress.progress, event.target)}</span></div>`;
+        return `<div class="event${done ? ' done' : ''}" data-event="${event.id}"><span class="event-mark">${done ? '✓' : '○'}</span><span class="event-body"><b>${event.title}</b> <span>${event.progressLabel(progress.progress, event.target)}</span></span></div>`;
       }).join('');
 
     const view = missionView(planet);
     const era = eraForLevel(level);
     const percent = Math.round(view.progress * 100);
     const missionDone = view.status === 'complete';
-    const systemLine = view.system ? `<br>Sistem ${view.system}: ${view.systemScore}/100` : '';
+    const systemLine = view.system ? `<div class="mission-meta">Sistem ${view.system}: ${view.systemScore}/100</div>` : '';
     this.mission.innerHTML = missionDone
-      ? `<strong>Misi selesai</strong><br>${view.title} ✓<br>${MISSION_TYPE_LABELS[view.type]} · +${view.rewardXp} XP`
+      ? `<strong class="section-head done">${UI_ICONS.target}<span>Misi selesai</span></strong><div class="mission-title">${view.title} ✓</div><div class="mission-meta">${MISSION_TYPE_LABELS[view.type]} · +${view.rewardXp} XP</div>`
       : view.locked
-        ? `<strong>Misi: ${view.title}</strong><br>Terkunci — mekanik era ini belum tersedia.`
-        : `<strong>Misi: ${view.title}</strong><br>${MISSION_TYPE_LABELS[view.type]} · progres ${percent}%${systemLine}<br>Tahan ${view.holdTicks}/3 tick · +${view.rewardXp} XP`;
+        ? `<strong class="section-head">${UI_ICONS.lock}<span>Misi: ${view.title}</span></strong><div class="mission-meta">Terkunci — mekanik era ini belum tersedia.</div>`
+        : `<strong class="section-head">${UI_ICONS.target}<span>Misi: ${view.title}</span></strong><div class="mission-meta">${MISSION_TYPE_LABELS[view.type]} · progres ${percent}%</div>${systemLine}<div class="mission-bar"><i style="width:${Math.max(0, Math.min(100, percent))}%"></i></div><div class="mission-meta">Tahan ${view.holdTicks}/3 tick · +${view.rewardXp} XP</div>`;
 
     const stage = Math.max(1, Math.min(6, planet.stage));
     const missionLine = missionDone
@@ -295,22 +376,58 @@ export class Hud {
     for (const button of this.categoryRoot.querySelectorAll<HTMLButtonElement>('[data-type]')) {
       const type = button.dataset.type as ObjectType;
       const locked = !planet.progression.unlockedObjects.includes(type);
+      const isSelected = !locked && selected === type;
       button.disabled = locked;
       button.title = locked ? `Terbuka di level ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
-      button.classList.toggle('active', !locked && selected === type);
+      button.classList.toggle('active', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
     }
     for (const button of this.objectList.querySelectorAll<HTMLButtonElement>('[data-object]')) {
       const type = button.dataset.object as ObjectType;
       const locked = !planet.progression.unlockedObjects.includes(type);
+      const isSelected = !locked && selected === type;
       button.disabled = locked;
       button.title = locked ? `Terbuka di level ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
-      button.classList.toggle('active', !locked && selected === type);
+      button.classList.toggle('active', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
     }
     if (this.objectInfo) {
-      this.objectInfo.textContent = selected ? this.describeObject(selected) : '';
-      this.objectInfo.style.display = selected ? 'block' : 'none';
+      if (selected) {
+        this.objectInfo.innerHTML = this.renderObjectInfoChips(selected);
+        this.objectInfo.style.display = 'flex';
+      } else {
+        this.objectInfo.innerHTML = '';
+        this.objectInfo.style.display = 'none';
+      }
+    }
+    if (this.undoButton) {
+      this.undoButton.disabled = planet.objects.length === 0;
+      this.undoButton.title = planet.objects.length > 0 ? 'Batalkan objek terakhir (Z)' : 'Belum ada objek';
+    }
+    if (this.objectCountLabel) {
+      this.objectCountLabel.textContent = `${planet.objects.length} objek`;
     }
     this.applyTutorial();
+  }
+
+  private renderObjectInfoChips(type: ObjectType): string {
+    const def = OBJECT_DEFS[type];
+    const chips: string[] = [];
+    for (const [key, value] of Object.entries(def.effects)) {
+      if (typeof value !== 'number' || Math.abs(value) <= 0.0001) continue;
+      const label = ENV_LABELS[key as EnvKey] ?? key;
+      const sign = value > 0 ? '+' : '';
+      chips.push(`<span class="effect-chip ${value > 0 ? 'pos' : 'neg'}">${label} ${sign}${value.toFixed(2)}</span>`);
+    }
+    if (def.ecoEffects) {
+      for (const [key, value] of Object.entries(def.ecoEffects)) {
+        if (typeof value !== 'number' || Math.abs(value) <= 0.0001) continue;
+        const label = key === 'vegetation' ? 'Vegetasi' : key === 'wildlife' ? 'Satwa' : key === 'population' ? 'Populasi' : key;
+        const sign = value > 0 ? '+' : '';
+        chips.push(`<span class="effect-chip ${value > 0 ? 'pos' : 'neg'}">${label} ${sign}${value.toFixed(2)}</span>`);
+      }
+    }
+    return `<strong class="object-info-name">${def.label}</strong>${chips.join('')}`;
   }
 
   private applyTutorial(): void {
@@ -415,11 +532,12 @@ export class Hud {
       `<div class="eco-list">${guildRows}</div>`;
   }
 
-  notify(message: string, warn = false): void {
+  notify(message: string, tone: boolean | 'celebrate' = false): void {
     window.clearTimeout(this.toastTimer);
     this.toast.textContent = message;
-    this.toast.classList.toggle('warn', warn);
+    this.toast.classList.toggle('warn', tone === true);
+    this.toast.classList.toggle('celebrate', tone === 'celebrate');
     this.toast.classList.add('show');
-    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('show'), 3200);
+    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('show'), tone === 'celebrate' ? 3800 : 3200);
   }
 }

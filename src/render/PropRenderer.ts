@@ -39,10 +39,13 @@ export class PropRenderer {
   private readonly spin = new Quaternion();
   private readonly matrix = new Matrix4();
   private readonly normal = new Vector3();
+  private readonly swayQ = new Quaternion();
   private readonly position = new Vector3();
   private readonly scale = new Vector3();
+  private readonly ageById = new Map<string, number>();
   private seed: number;
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
+  private time = 0;
 
   constructor(
     view: View3D,
@@ -88,6 +91,7 @@ export class PropRenderer {
   setSeed(seed: number, terrain: TerrainConfig = this.terrain): void {
     this.seed = seed;
     this.terrain = { ...terrain };
+    this.ageById.clear();
   }
 
   setAssets(resolver: PropResolver): void {
@@ -108,6 +112,7 @@ export class PropRenderer {
     for (const type of OBJECT_ORDER) byType.set(type, []);
     for (const object of objects) byType.get(object.type)?.push(object);
 
+    const aliveIds = new Set<string>();
     const vegetationScale = 0.55 + Math.max(0, Math.min(1, (env.oxygen - 8) / 70)) * 0.75;
 
     for (const type of OBJECT_ORDER) {
@@ -121,10 +126,14 @@ export class PropRenderer {
           entry.batch.setVisibleAt(slot, false);
           continue;
         }
-        if (entry.ids[slot] !== object.id) {
-          entry.ids[slot] = object.id;
-          entry.ages[slot] = animateNew ? 0 : POP_DURATION;
+        aliveIds.add(object.id);
+        let age = this.ageById.get(object.id);
+        if (age === undefined) {
+          age = animateNew ? 0 : POP_DURATION;
+          this.ageById.set(object.id, age);
         }
+        entry.ids[slot] = object.id;
+        entry.ages[slot] = age;
         const [x, y, z] = object.dir;
         const length = Math.hypot(x, y, z) || 1;
         this.normal.set(x / length, y / length, z / length);
@@ -146,26 +155,42 @@ export class PropRenderer {
         entry.rotations[r + 2] = this.q.z;
         entry.rotations[r + 3] = this.q.w;
         entry.sizes[slot] = size;
-        this.writeSlot(entry, slot);
+        this.writeSlot(type, entry, slot);
       }
+    }
+    for (const id of this.ageById.keys()) {
+      if (!aliveIds.has(id)) this.ageById.delete(id);
     }
   }
 
   update(deltaSeconds: number): void {
-    for (const entry of this.batches.values()) {
+    this.time += deltaSeconds;
+    for (const [type, entry] of this.batches.entries()) {
+      const sways = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass';
       for (let slot = 0; slot < this.capacity; slot++) {
-        if (!entry.ids[slot] || entry.ages[slot] >= POP_DURATION) continue;
-        entry.ages[slot] = Math.min(POP_DURATION, entry.ages[slot] + deltaSeconds);
-        this.writeSlot(entry, slot);
+        const id = entry.ids[slot];
+        if (!id) continue;
+        const popping = entry.ages[slot] < POP_DURATION;
+        if (popping) {
+          entry.ages[slot] = Math.min(POP_DURATION, entry.ages[slot] + deltaSeconds);
+          this.ageById.set(id, entry.ages[slot]);
+        }
+        if (popping || sways) this.writeSlot(type, entry, slot);
       }
     }
   }
 
-  private writeSlot(entry: Batch, slot: number): void {
+  private writeSlot(type: ObjectType, entry: Batch, slot: number): void {
     const t = Math.min(1, Math.max(0, entry.ages[slot] / POP_DURATION));
     const pop = 0.45 + 0.55 * easeOutBack(t);
     const r = slot * 4;
     this.q.set(entry.rotations[r], entry.rotations[r + 1], entry.rotations[r + 2], entry.rotations[r + 3]);
+    if (type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass') {
+      const amp = type === 'flower' ? 0.055 : type === 'tree' ? 0.032 : 0.04;
+      const sway = Math.sin(this.time * 1.9 + slot * 1.37) * amp;
+      this.swayQ.setFromEuler({ x: sway * 0.45, y: 0, z: sway });
+      this.q.multiply(this.swayQ);
+    }
     this.matrix.makeRotationFromQuaternion(this.q);
     const size = entry.sizes[slot] * pop;
     this.scale.set(size, size, size);

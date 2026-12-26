@@ -26,6 +26,11 @@ export default defineConfig({
   // Relative asset URLs keep the build portable across LAN root, GitHub Pages
   // subpaths, and any future custom domain without a rebuild.
   base: './',
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+  },
   plugins: [pwaPrecache()],
   build: {
     // PixiJS is intentionally split into two cacheable vendor chunks (~540 kB
@@ -38,6 +43,8 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/@pixi/3d')) return 'pixi-3d';
           if (id.includes('node_modules/@pixi') || id.includes('node_modules/pixi.js')) return 'pixi-core';
+          if (id.includes('src/ui/icons.ts') || id.includes('src/ui/MainMenu.ts')) return 'ui-shell';
+          if (id.includes('src/render/assetGeometry.ts')) return 'asset-geometry';
           if (
             id.includes('src/content/') ||
             id.includes('src/sim/eco/factory.ts') ||

@@ -3,12 +3,14 @@ import {
   CylinderGeometry,
   Material3D,
   Matrix4,
+  Quaternion,
   RenderPassBit,
   SphereGeometry,
   Vector3,
   View3D,
 } from '@pixi/3d';
-import type { WeatherType } from '../sim/types';
+import { DEFAULT_TERRAIN_CONFIG, type TerrainConfig, type WeatherType } from '../sim/types';
+import { terrainRadius } from './terrain';
 
 const DEFAULT_CLOUDS = 14;
 const DEFAULT_DROPS = 80;
@@ -16,15 +18,15 @@ const DEFAULT_DROPS = 80;
 // Render-space proportions. The planet radius is ~1 and a tree is ~0.045,
 // so clouds stay just above the surface and precipitation stays below tree height.
 export const WEATHER_VISUAL = {
-  cloudRadius: 0.045,
-  cloudOrbit: 1.08,
-  cloudOrbitStep: 0.028,
+  cloudRadius: 0.046,
+  cloudOrbit: 1.09,
+  cloudOrbitStep: 0.026,
   cloudLift: 0.2,
   cloudStormScale: 1.32,
-  rainRadius: 0.0011,
-  rainLength: 0.03,
-  snowRadius: 0.003,
-  dropAltitude: 0.12,
+  rainRadius: 0.0012,
+  rainLength: 0.032,
+  snowRadius: 0.0032,
+  dropAltitude: 0.14,
 } as const;
 
 export class WeatherFx {
@@ -50,36 +52,57 @@ export class WeatherFx {
     widthSegments: 4,
     heightSegments: 3,
   });
+  private readonly up = new Vector3(0, 1, 0);
+  private readonly q = new Quaternion();
+  private readonly slantQ = new Quaternion();
+  private readonly dirVec = new Vector3();
   private readonly matrix = new Matrix4();
   private readonly position = new Vector3();
   private readonly scale = new Vector3();
   private readonly phases: Float32Array;
   private readonly dropDirections: Float32Array;
+  private readonly dropGroundRadii: Float32Array;
+  private readonly maxCloudCapacity: number;
+  private readonly maxDropCapacity: number;
   private cloudCount: number;
   private dropCount: number;
+  private seed: number;
+  private terrain: TerrainConfig;
   private type: WeatherType = 'sunny';
   private intensity = 0.6;
   private time = 0;
   private needsReset = true;
 
-  constructor(view: View3D, seed: number, maxClouds = DEFAULT_CLOUDS, maxDrops = DEFAULT_DROPS) {
-    this.cloudCount = maxClouds;
-    this.dropCount = maxDrops;
-    this.phases = new Float32Array(maxDrops);
-    this.dropDirections = new Float32Array(maxDrops * 3);
-    this.clouds = new BatchedMesh3D({ size: maxClouds });
-    this.drops = new BatchedMesh3D({ size: maxDrops });
+  constructor(
+    view: View3D,
+    seed: number,
+    maxClouds = DEFAULT_CLOUDS,
+    maxDrops = DEFAULT_DROPS,
+    terrain: TerrainConfig = DEFAULT_TERRAIN_CONFIG,
+  ) {
+    this.seed = seed;
+    this.terrain = { ...terrain };
+    this.maxCloudCapacity = Math.max(1, maxClouds);
+    this.maxDropCapacity = Math.max(1, maxDrops);
+    this.cloudCount = this.maxCloudCapacity;
+    this.dropCount = this.maxDropCapacity;
+    this.phases = new Float32Array(this.maxDropCapacity);
+    this.dropDirections = new Float32Array(this.maxDropCapacity * 3);
+    this.dropGroundRadii = new Float32Array(this.maxDropCapacity);
+    this.clouds = new BatchedMesh3D({ size: this.maxCloudCapacity });
+    this.drops = new BatchedMesh3D({ size: this.maxDropCapacity });
     view.root.addChild(this.clouds, this.drops);
 
-    for (let i = 0; i < maxClouds; i++) {
+    for (let i = 0; i < this.maxCloudCapacity; i++) {
       this.clouds.setGeometryAt(i, this.cloudGeometry);
+      this.clouds.setMaterialAt(i, this.cloudLight);
       this.clouds.setPassesAt(i, RenderPassBit.OPAQUE);
     }
 
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < maxDrops; i++) {
+    for (let i = 0; i < this.maxDropCapacity; i++) {
       this.phases[i] = ((i * 2654435761 + seed) >>> 0) / 4294967296;
-      const y = 1 - 2 * (i + 0.5) / maxDrops;
+      const y = 1 - (2 * (i + 0.5)) / this.maxDropCapacity;
       const ring = Math.sqrt(Math.max(0, 1 - y * y));
       const theta = goldenAngle * i;
       this.dropDirections[i * 3] = Math.cos(theta) * ring;
@@ -90,11 +113,58 @@ export class WeatherFx {
       this.drops.setPassesAt(i, RenderPassBit.OPAQUE);
       this.drops.setVisibleAt(i, false);
     }
+    this.recomputeDropRadii();
+  }
+
+  private recomputeDropRadii(): void {
+    for (let i = 0; i < this.maxDropCapacity; i++) {
+      const o = i * 3;
+      const r = terrainRadius(
+        this.dropDirections[o],
+        this.dropDirections[o + 1],
+        this.dropDirections[o + 2],
+        this.seed,
+        this.terrain,
+      );
+      this.dropGroundRadii[i] = Math.max(r, this.terrain.seaLevel - 0.01);
+    }
+  }
+
+  setTerrain(seed: number, terrain: TerrainConfig): void {
+    this.seed = seed;
+    this.terrain = { ...terrain };
+    this.recomputeDropRadii();
+    this.needsReset = true;
+  }
+
+  setBiomeTint(planetId: string): void {
+    const tint =
+      planetId === 'sakura'
+        ? { rain: 0xf6c2dc, snow: 0xffe4ef, cloudLight: 0xfff5f9, cloudDark: 0x907b96 }
+        : planetId === 'inferna'
+          ? { rain: 0xffa458, snow: 0xd8a890, cloudLight: 0xccb8b0, cloudDark: 0x5c4240 }
+          : planetId === 'mycelia'
+            ? { rain: 0xa4f0d8, snow: 0xd7f2b0, cloudLight: 0xe6e0fa, cloudDark: 0x62587e }
+            : planetId === 'cosmos'
+              ? { rain: 0x9ca4ff, snow: 0xf2e8a8, cloudLight: 0xdad8ff, cloudDark: 0x4b4675 }
+              : planetId === 'dune'
+                ? { rain: 0x7fc8e0, snow: 0xf8e7c4, cloudLight: 0xfff5e4, cloudDark: 0x9c8668 }
+                : planetId === 'aurelia'
+                  ? { rain: 0x9cd0e8, snow: 0xfff0cc, cloudLight: 0xfff1dc, cloudDark: 0x866c62 }
+                  : planetId === 'glaciere'
+                    ? { rain: 0xa8e0ff, snow: 0xf4fbff, cloudLight: 0xf0f8ff, cloudDark: 0x6c88a8 }
+                    : planetId === 'aquaria'
+                      ? { rain: 0x6ee4ff, snow: 0xe8f9ff, cloudLight: 0xf0fbff, cloudDark: 0x527d99 }
+                      : { rain: 0x7fd8ff, snow: 0xffffff, cloudLight: 0xffffff, cloudDark: 0x7a86a8 };
+    this.rainMaterial.baseColor = tint.rain;
+    this.snowMaterial.baseColor = tint.snow;
+    this.cloudLight.baseColor = tint.cloudLight;
+    this.cloudDark.baseColor = tint.cloudDark;
   }
 
   setBudget(maxClouds: number, maxDrops: number): void {
-    this.cloudCount = Math.min(this.cloudCount, maxClouds);
-    this.dropCount = Math.min(this.dropCount, maxDrops);
+    this.cloudCount = Math.max(1, Math.min(this.maxCloudCapacity, maxClouds));
+    this.dropCount = Math.max(1, Math.min(this.maxDropCapacity, maxDrops));
     this.needsReset = true;
   }
 
@@ -104,7 +174,7 @@ export class WeatherFx {
     this.intensity = intensity;
     this.needsReset = true;
     const material = type === 'storm' ? this.cloudDark : this.cloudLight;
-    for (let i = 0; i < this.cloudCount; i++) this.clouds.setMaterialAt(i, material);
+    for (let i = 0; i < this.maxCloudCapacity; i++) this.clouds.setMaterialAt(i, material);
   }
 
   update(deltaSeconds: number): void {
@@ -112,22 +182,28 @@ export class WeatherFx {
 
     const storm = this.type === 'storm';
     const snow = this.type === 'snow';
-    const cloudFraction = storm ? 1 : this.type === 'sunny' ? 0.4 : snow ? 0.7 : 0.8;
+    const cloudFraction = storm ? 1 : this.type === 'sunny' ? 0.45 : snow ? 0.75 : 0.85;
     const visibleClouds = Math.max(1, Math.round(this.cloudCount * cloudFraction));
-    const cloudScale = storm ? WEATHER_VISUAL.cloudStormScale : this.type === 'sunny' ? 0.82 : 1;
+    const cloudScale = storm ? WEATHER_VISUAL.cloudStormScale : this.type === 'sunny' ? 0.86 : 1.04;
+    const baseOrbit = Math.max(WEATHER_VISUAL.cloudOrbit, this.terrain.seaLevel + 0.14);
 
     for (let i = 0; i < this.cloudCount; i++) {
       if (i >= visibleClouds) {
         this.clouds.setVisibleAt(i, false);
         continue;
       }
-      const phase = (i / visibleClouds) * Math.PI * 2 + this.time * (storm ? 0.075 : 0.045);
-      const tilt = Math.sin(i * 1.7) * 0.12;
-      const orbit = WEATHER_VISUAL.cloudOrbit + (i % 3) * WEATHER_VISUAL.cloudOrbitStep;
-      const lift = WEATHER_VISUAL.cloudLift - (storm ? 0.05 : 0) + tilt;
-      this.position.set(Math.cos(phase) * orbit, lift, Math.sin(phase) * orbit);
-      this.scale.set(cloudScale, 0.42 * cloudScale, cloudScale);
-      this.matrix.makeTranslation(this.position.x, this.position.y, this.position.z).scale(this.scale);
+      const speed = storm ? 0.08 : 0.042 + (i % 3) * 0.008;
+      const phase = (i / visibleClouds) * Math.PI * 2 + this.time * speed;
+      // Spread clouds across tropical, temperate, and near-polar latitudes.
+      const lat = Math.sin(i * 2.3999) * 0.62;
+      const ring = Math.sqrt(Math.max(0.25, 1 - lat * lat));
+      const orbit = baseOrbit + (i % 3) * WEATHER_VISUAL.cloudOrbitStep - (storm ? 0.02 : 0);
+      this.dirVec.set(Math.cos(phase) * ring, lat, Math.sin(phase) * ring).normalize();
+      this.position.set(this.dirVec.x * orbit, this.dirVec.y * orbit, this.dirVec.z * orbit);
+      const puffStretch = 1.25 + (i % 3) * 0.22;
+      this.scale.set(cloudScale * puffStretch, 0.38 * cloudScale, cloudScale);
+      this.q.setFromUnitVectors(this.up, this.dirVec);
+      this.matrix.makeRotationFromQuaternion(this.q).scale(this.scale).setPosition(this.position);
       this.clouds.setMatrixAt(i, this.matrix);
       this.clouds.setVisibleAt(i, true);
     }
@@ -136,11 +212,12 @@ export class WeatherFx {
     const active = this.type === 'rain' || snow || storm;
     const geometry = snow ? this.snowGeometry : this.rainGeometry;
     const material = snow ? this.snowMaterial : this.rainMaterial;
-    const density = storm ? 0.75 + this.intensity * 0.25 : 0.35 + this.intensity * (snow ? 0.4 : 0.55);
+    const density = storm ? 0.75 + this.intensity * 0.25 : 0.38 + this.intensity * (snow ? 0.42 : 0.55);
     const count = active ? Math.round(this.dropCount * density) : 0;
-    const speed = storm ? 3.2 : snow ? 0.8 : 2.2;
-    const slant = storm ? -0.3 : snow ? -0.08 : -0.12;
-    const lengthScale = snow ? 1 : storm ? 1.15 : 0.85 + this.intensity * 0.25;
+    const speed = storm ? 3.2 : snow ? 0.75 : 2.2;
+    const slant = storm ? -0.22 : snow ? -0.06 : -0.09;
+    const lengthScale = snow ? 1 : storm ? 1.2 : 0.88 + this.intensity * 0.28;
+    this.slantQ.setFromEuler({ x: 0, y: 0, z: slant });
 
     for (let i = 0; i < this.dropCount; i++) {
       if (i >= count) {
@@ -148,15 +225,18 @@ export class WeatherFx {
         continue;
       }
       const progress = (this.phases[i] + this.time * speed) % 1;
-      const radius = 1 + WEATHER_VISUAL.dropAltitude * (1 - progress);
+      const surface = this.dropGroundRadii[i];
+      const radius = surface + WEATHER_VISUAL.dropAltitude * (1 - progress);
       const dir = i * 3;
-      this.position.set(
-        this.dropDirections[dir] * radius,
-        this.dropDirections[dir + 1] * radius,
-        this.dropDirections[dir + 2] * radius,
-      );
+      const dx = this.dropDirections[dir];
+      const dy = this.dropDirections[dir + 1];
+      const dz = this.dropDirections[dir + 2];
+      this.dirVec.set(dx, dy, dz);
+      this.position.set(dx * radius, dy * radius, dz * radius);
+      this.q.setFromUnitVectors(this.up, this.dirVec);
+      if (!snow) this.q.multiply(this.slantQ);
       this.scale.set(1, lengthScale, 1);
-      this.matrix.makeRotationZ(slant).scale(this.scale).setPosition(this.position);
+      this.matrix.makeRotationFromQuaternion(this.q).scale(this.scale).setPosition(this.position);
       if (this.needsReset || !this.drops.getVisibleAt(i)) {
         this.drops.setGeometryAt(i, geometry);
         this.drops.setMaterialAt(i, material);

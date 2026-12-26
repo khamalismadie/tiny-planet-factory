@@ -228,6 +228,14 @@ export function placeObject(
   return object;
 }
 
+/** Deterministically removes the most recently placed object (no schema change). */
+export function undoLastObject(planet: PlanetState): PlacedObject | null {
+  if (planet.objects.length === 0) return null;
+  const removed = planet.objects.pop() ?? null;
+  planet.updatedAt = Date.now();
+  return removed;
+}
+
 export function computeStage(planet: PlanetState): number {
   const { environment: e, ecosystem: eco, objects } = planet;
   if (objects.length === 0) return 1;

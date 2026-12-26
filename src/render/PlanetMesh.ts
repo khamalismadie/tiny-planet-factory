@@ -10,7 +10,25 @@ import {
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type TerrainConfig } from '../sim/types';
 import { terrainRadius } from './terrain';
 
-const PALETTE = {
+export interface BiomePalette {
+  background: number;
+  primary: number;
+  secondary: number;
+  accent: number;
+  water: number;
+}
+
+interface SurfacePalette {
+  barren: number;
+  dry: number;
+  ocean: number;
+  grass: number;
+  lush: number;
+  rock: number;
+  snow: number;
+}
+
+const DEFAULT_SURFACE_PALETTE: SurfacePalette = {
   barren: 0xd2bd7e,
   dry: 0xe8cf93,
   ocean: 0x36a7e8,
@@ -19,6 +37,34 @@ const PALETTE = {
   rock: 0xa8a094,
   snow: 0xf4f9ff,
 };
+
+function mixHex(a: number, b: number, t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  const ar = (a >> 16) & 255;
+  const ag = (a >> 8) & 255;
+  const ab = a & 255;
+  const br = (b >> 16) & 255;
+  const bg = (b >> 8) & 255;
+  const bb = b & 255;
+  const r = Math.round(ar + (br - ar) * k);
+  const g = Math.round(ag + (bg - ag) * k);
+  const bl = Math.round(ab + (bb - ab) * k);
+  return (r << 16) | (g << 8) | bl;
+}
+
+function deriveSurfacePalette(planetId: string, biome?: BiomePalette): SurfacePalette {
+  if (!biome || planetId === 'terra') return DEFAULT_SURFACE_PALETTE;
+  const liftedBg = mixHex(biome.background, 0xffffff, 0.28);
+  return {
+    barren: mixHex(liftedBg, biome.accent, 0.48),
+    dry: mixHex(biome.accent, biome.secondary, 0.35),
+    ocean: biome.water,
+    grass: mixHex(biome.secondary, biome.primary, 0.42),
+    lush: biome.primary,
+    rock: mixHex(liftedBg, 0x9ea2aa, 0.52),
+    snow: mixHex(biome.secondary, 0xf6faff, 0.72),
+  };
+}
 
 function linear(hex: number): [number, number, number] {
   return [
@@ -52,9 +98,19 @@ export class PlanetMesh {
   private readonly indices: Uint32Array;
   private env: Environment = { ...INITIAL_ENV };
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
+  private planetId = 'terra';
+  private surfacePalette: SurfacePalette = DEFAULT_SURFACE_PALETTE;
 
-  constructor(seed: number, detail = 4, terrain: TerrainConfig = DEFAULT_TERRAIN_CONFIG) {
+  constructor(
+    seed: number,
+    detail = 4,
+    terrain: TerrainConfig = DEFAULT_TERRAIN_CONFIG,
+    planetId = 'terra',
+    biome?: BiomePalette,
+  ) {
     this.terrain = { ...terrain };
+    this.planetId = planetId;
+    this.surfacePalette = deriveSurfacePalette(planetId, biome);
     const base = new IcosahedronGeometry({ radius: 1, detail });
     this.sourcePositions = getAttributeData(base, 'aPosition', 3);
     this.sourceNormals = getAttributeData(base, 'aNormal', 3);
@@ -87,8 +143,15 @@ export class PlanetMesh {
     this.update(this.env);
   }
 
-  reseed(seed: number, terrain: TerrainConfig = this.terrain): void {
+  reseed(
+    seed: number,
+    terrain: TerrainConfig = this.terrain,
+    planetId = this.planetId,
+    biome?: BiomePalette,
+  ): void {
     this.terrain = { ...terrain };
+    this.planetId = planetId;
+    this.surfacePalette = deriveSurfacePalette(planetId, biome);
     this.rebuild(seed);
     this.update(this.env);
   }
@@ -171,29 +234,31 @@ export class PlanetMesh {
     const green = Math.max(0, Math.min(1, (env.oxygen - 10) / 55));
     const wet = Math.max(0, Math.min(1, (env.water - 20) / 45));
     const cold = Math.max(0, Math.min(1, (18 - env.temperature) / 25));
-    const barren = linear(PALETTE.barren);
-    const dry = linear(PALETTE.dry);
-    const ocean = linear(PALETTE.ocean);
-    const grass = linear(PALETTE.grass);
-    const lush = linear(PALETTE.lush);
-    const rock = linear(PALETTE.rock);
-    const snow = linear(PALETTE.snow);
+    const palette = this.surfacePalette;
+    const barren = linear(palette.barren);
+    const dry = linear(palette.dry);
+    const ocean = linear(palette.ocean);
+    const grass = linear(palette.grass);
+    const lush = linear(palette.lush);
+    const rock = linear(palette.rock);
+    const snow = linear(palette.snow);
+    const isVolcanic = this.planetId === 'inferna';
 
     for (let i = 0; i < this.heights.length; i++) {
       const h = this.heights[i];
       const lowland = h < 0.42;
-      const waterLevel = 0.18 + (1 - wet) * 0.12;
+      const waterLevel = isVolcanic ? 0.22 : 0.18 + (1 - wet) * 0.12;
       let from: [number, number, number];
       let to: [number, number, number];
       let mix: number;
-      if (lowland && wet > 0.35 && h < waterLevel) {
-        from = barren;
+      if (lowland && (isVolcanic ? h < waterLevel : wet > 0.35 && h < waterLevel)) {
+        from = isVolcanic ? rock : barren;
         to = ocean;
-        mix = 0.85;
+        mix = isVolcanic ? 0.72 : 0.85;
       } else if (h > 0.78) {
         from = rock;
-        to = cold > 0.35 ? snow : rock;
-        mix = cold > 0.35 ? cold : 0;
+        to = cold > 0.35 || this.planetId === 'glaciere' ? snow : rock;
+        mix = this.planetId === 'glaciere' ? Math.max(0.65, cold) : cold > 0.35 ? cold : 0;
       } else {
         from = green > 0.25 ? dry : barren;
         to = green > 0.55 ? lush : grass;

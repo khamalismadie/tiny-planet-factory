@@ -624,10 +624,10 @@ function buildDeer(variant = 0): AssetGeometry {
     widen(sphere(0.053, 12, 8, colors.body, [0, 0.076, 0], [1.7, 0.9, 0.9]), w),
     widen(sphere(0.032, 8, 6, colors.light, [0.045, 0.068, 0.018], [1.3, 1.1, 0.8]), w),
     widen(sphere(0.022, 7, 5, colors.light, [0.073, 0.12, 0]), w),
-    widen(sphere(0.005, 5, 4, colors.light, [0, 0.162, 0]), w),
-    widen(cone(0.008, 0.026, 6, colors.light, [0.073, 0.138, -0.006], undefined, undefined, 1.35), w),
-    widen(cone(0.006, 0.022, 6, colors.light, [0.03, 0.16, -0.008], undefined, undefined, 0.6), w),
-    widen(cone(0.006, 0.022, 6, colors.light, [-0.03, 0.16, 0.008], undefined, undefined, -0.6), w),
+    widen(sphere(0.005, 5, 4, colors.light, [0.073, 0.162, 0]), w),
+    widen(cone(0.008, 0.026, 6, colors.light, [0.078, 0.136, -0.006], undefined, undefined, 1.35), w),
+    widen(cone(0.006, 0.022, 6, colors.light, [0.073, 0.156, -0.014], undefined, undefined, 0.55), w),
+    widen(cone(0.006, 0.022, 6, colors.light, [0.073, 0.156, 0.014], undefined, undefined, -0.55), w),
   ];
   for (const side of [-1, 1]) {
     parts.push(widen(cone(0.009, 0.024, 6, colors.light, [0.074, 0.145, side * 0.015], undefined, undefined, side * 0.5), w));

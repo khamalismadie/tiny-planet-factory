@@ -10,16 +10,17 @@ import { CAMPAIGN, campaignMissionForLevel, MISSION_TYPE_LABELS } from '../sim/c
 import { scoreHabitat } from '../sim/eco/habitat';
 import { ecosystemConfigFor, ecosystemConfigOf, foodWebLinks, guildStatus, isSupportedPlanet, supportedPlanetIds } from '../sim/eco/guilds';
 import { habitatContextFor } from '../sim/eco/manager';
-import { placeObject, createPlanet, planetNameFromSeed, simulateTick, STAGE_NAMES, TICK_MS } from '../sim/engine';
+import { placeObject, createPlanet, planetNameFromSeed, simulateTick, STAGE_NAMES, TICK_MS, undoLastObject } from '../sim/engine';
 import { decodePlanetDna, encodePlanetDna, type PlanetDnaCodes } from '../sim/dna';
 import { migratePlanet } from '../sim/migrate';
 import { ERAS, eraForLevel, MAX_LEVEL } from '../sim/progression';
 import type { ObjectType, PlanetState, SpeciesId } from '../sim/types';
-import { ASSET_GEOMETRY, PROP_VARIANT_LABELS, SPECIES_GEOMETRY, SPECIES_VARIANT_LABELS } from '../render/assetGeometry';
+import { type AssetGeometry } from '../render/assetGeometry';
 import { detectQuality, QUALITY, type QualitySettings, type QualityTier } from './quality';
 import { PerfMonitor } from './PerfMonitor';
 import { QaProbe, type QaReport } from './QaProbe';
 import { Hud } from '../ui/Hud';
+import { OBJECT_ICONS, SPECIES_ICONS } from '../ui/icons';
 import { MainMenu, type MainMenuInfo, type PlanetChoice } from '../ui/MainMenu';
 import { Tutorial, type TutorialSignals } from '../ui/tutorial';
 import { SurfaceInput } from '../input/SurfaceInput';
@@ -46,6 +47,8 @@ export class Game {
   private perf!: PerfMonitor;
   private selected: ObjectType | null = 'grass';
   private paused = false;
+  private simSpeed: 1 | 2 | 4 = 1;
+  private sfxMuted = false;
   private accumulator = 0;
   private saveHandle = 0;
   private drawCalls = 0;
@@ -71,10 +74,15 @@ export class Game {
   private sessionEnded = false;
   private walkEnabled = false;
   private readonly walkKeys = new Set<string>();
-  private walkLook = { yaw: 0, pitch: 0.2, dist: 4, x: 0, y: 0 };
+  private walkLook = { yaw: 0, pitch: 0.2, dist: 4, x: 0, y: 0, dragging: false };
+  private walkPointerDownHandler: ((event: Event) => void) | null = null;
   private walkPointerHandler: ((event: Event) => void) | null = null;
+  private walkPointerUpHandler: (() => void) | null = null;
   private gallerySelection: string | null = null;
   private galleryPreviewToken = 0;
+  private galleryAsset: AssetGeometry | null = null;
+  private galleryAngle = { yaw: -0.58, pitch: 0.42 };
+  private galleryDragBound = false;
 
   private constructor(app: Application, bootStart: number) {
     this.app = app;
@@ -138,7 +146,24 @@ export class Game {
     }
     document.getElementById('walk-mode-btn')?.addEventListener('click', () => this.toggleWalkMode());
     document.getElementById('gallery-btn')?.addEventListener('click', () => this.toggleGallery());
-    document.getElementById('gallery-close')?.addEventListener('click', () => document.getElementById('gallery-modal')?.classList.add('hidden'));
+    const closeGallery = (): void => {
+      document.getElementById('gallery-modal')?.classList.add('hidden');
+      document.getElementById('gallery-btn')?.classList.remove('active');
+    };
+    document.getElementById('gallery-close')?.addEventListener('click', closeGallery);
+    document.getElementById('gallery-modal')?.addEventListener('click', (event) => {
+      if (event.target === event.currentTarget) closeGallery();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        const galleryModal = document.getElementById('gallery-modal');
+        if (galleryModal && !galleryModal.classList.contains('hidden')) closeGallery();
+        else if (this.campaignPanel && !this.campaignPanel.classList.contains('hidden')) this.campaignPanel.classList.add('hidden');
+        else if (this.walkEnabled) this.toggleWalkMode(false);
+        return;
+      }
+      this.handleShortcut(event);
+    });
     document.getElementById('guide-btn')?.addEventListener('click', () => document.getElementById('menu-guide')?.click());
     const skipMenu = params.has('debug') || params.has('qa') || params.has('campaign') || params.has('planet') || params.get('menu') === '0';
     const tutorialParam = params.get('tutorial');
@@ -164,7 +189,8 @@ export class Game {
   }
 
   private buildScene(): void {
-    this.scene = new GameScene(this.state.seed, this.settings, this.state.terrainConfig, this.state.planetId);
+    const palette = ecosystemConfigFor(this.state.planetId)?.palette;
+    this.scene = new GameScene(this.state.seed, this.settings, this.state.terrainConfig, this.state.planetId, palette);
     this.app.stage.addChild(this.scene.view);
     this.scene.setEnvironment(this.state.environment);
     this.scene.syncObjects(this.state.objects, this.state.environment, false);
@@ -183,7 +209,8 @@ export class Game {
   private rebuildScene(): void {
     // Reuse the renderer and GPU buffers: recreating View3D during a context
     // loss can invalidate shader resources on constrained devices.
-    this.scene.reseed(this.state.seed, this.state.terrainConfig, this.state.planetId);
+    const palette = ecosystemConfigFor(this.state.planetId)?.palette;
+    this.scene.reseed(this.state.seed, this.state.terrainConfig, this.state.planetId, palette);
     this.refreshScene();
   }
 
@@ -230,8 +257,18 @@ export class Game {
       onTelemetryChange: (enabled) => this.telemetry.setOptIn(enabled),
       onTelemetryExport: () => this.telemetry.exportJson(),
       onTelemetryClear: () => this.telemetry.clear(),
+      onUndo: () => this.undo(),
+      onSpeedCycle: () => this.cycleSpeed(),
+      onToggleMute: () => void this.toggleMute(),
     });
     this.hud.setTelemetryEnabled(this.telemetry.optedIn);
+    this.hud.setSpeed(this.simSpeed);
+    try {
+      this.sfxMuted = localStorage.getItem('tpf.sfx.muted') === '1';
+    } catch {
+      this.sfxMuted = false;
+    }
+    this.hud.setMuted(this.sfxMuted);
     this.syncHud();
   }
 
@@ -293,6 +330,7 @@ export class Game {
 
   private openMenu(): void {
     if (this.menuOpen) return;
+    if (this.walkEnabled) this.toggleWalkMode(false);
     this.menuWasPaused = this.paused;
     this.menuOpen = true;
     this.menu.show(this.menuInfo());
@@ -434,15 +472,110 @@ export class Game {
     new SurfaceInput(this.scene.view, this.scene.planet.mesh, {
       getSelectedType: () => this.selected,
       onPlace: (type, dir) => this.place(type, dir),
-      onInspect: (dir) => {
-        const count = this.state.objects.filter((object) =>
-          Math.hypot(object.dir[0] - dir[0], object.dir[1] - dir[1], object.dir[2] - dir[2]) < 0.2,
-        ).length;
-        this.hud.notify(
-          `Suhu ${this.state.environment.temperature.toFixed(1)}° · Air ${Math.round(this.state.environment.water)} · Objek di area: ${count}`,
-        );
-      },
+      onHover: (dir) => this.scene.setHoverPreview(this.menuOpen ? null : dir, this.selected),
+      onInspect: (dir) => this.inspectAt(dir),
     });
+  }
+
+  private inspectAt(dir: [number, number, number]): void {
+    let bestObj: { type: ObjectType; dist: number } | null = null;
+    let localCount = 0;
+    for (const object of this.state.objects) {
+      const dist = Math.hypot(object.dir[0] - dir[0], object.dir[1] - dir[1], object.dir[2] - dir[2]);
+      if (dist < 0.22) localCount++;
+      if (!bestObj || dist < bestObj.dist) bestObj = { type: object.type, dist };
+    }
+    let bestAgent: { species: SpeciesId; energy: number; dist: number } | null = null;
+    for (const agent of this.state.fauna?.agents ?? []) {
+      const dist = Math.hypot(agent.dir[0] - dir[0], agent.dir[1] - dir[1], agent.dir[2] - dir[2]);
+      if (!bestAgent || dist < bestAgent.dist) bestAgent = { species: agent.species, energy: agent.energy, dist };
+    }
+    const labels = this.scene.variantLabels();
+    if (bestAgent && bestAgent.dist < 0.16 && (!bestObj || bestAgent.dist < bestObj.dist)) {
+      const name = SPECIES_DEFS[bestAgent.species].label;
+      const variant = labels.species[bestAgent.species];
+      const tag = variant && variant !== name ? ` (${variant})` : '';
+      this.hud.notify(`Satwa: ${name}${tag} · energi ${Math.round(bestAgent.energy)}% · area: ${localCount} objek`);
+    } else if (bestObj && bestObj.dist < 0.18) {
+      const name = OBJECT_DEFS[bestObj.type].label;
+      const variant = labels.props[bestObj.type];
+      const tag = variant && variant !== name ? ` (${variant})` : '';
+      this.hud.notify(`${name}${tag} · area: ${localCount} objek · Suhu ${this.state.environment.temperature.toFixed(1)}°`);
+    } else {
+      this.hud.notify(
+        `Suhu ${this.state.environment.temperature.toFixed(1)}° · Air ${Math.round(this.state.environment.water)} · Objek di area: ${localCount}`,
+      );
+    }
+    this.sfx('click');
+  }
+
+  private sfx(kind: 'terrain' | 'geography' | 'water' | 'vegetation' | 'wildlife' | 'undo' | 'click' | 'celebrate'): void {
+    if (this.sfxMuted) return;
+    void import('../audio/sfx').then((mod) => mod.playSfx(kind));
+  }
+
+  private toggleMute(): void {
+    this.sfxMuted = !this.sfxMuted;
+    this.hud.setMuted(this.sfxMuted);
+    this.hud.notify(this.sfxMuted ? 'Suara dimatikan.' : 'Suara diaktifkan.');
+    void import('../audio/sfx').then(({ setSfxMuted, playSfx }) => {
+      setSfxMuted(this.sfxMuted);
+      if (!this.sfxMuted) playSfx('click');
+    });
+  }
+
+  private cycleSpeed(): void {
+    this.simSpeed = this.simSpeed === 1 ? 2 : this.simSpeed === 2 ? 4 : 1;
+    this.hud.setSpeed(this.simSpeed);
+    this.sfx('click');
+    this.hud.notify(`Kecepatan simulasi: ${this.simSpeed}×`);
+  }
+
+  private undo(): void {
+    const removed = undoLastObject(this.state);
+    if (!removed) {
+      this.hud.notify('Belum ada objek untuk dibatalkan.', true);
+      return;
+    }
+    this.scene.syncObjects(this.state.objects, this.state.environment, false);
+    this.syncHud();
+    this.sfx('undo');
+    this.hud.notify(`Dibatalkan: ${OBJECT_DEFS[removed.type].label}.`);
+    this.queueSave();
+  }
+
+  private handleShortcut(event: KeyboardEvent): void {
+    if (this.menuOpen || this.walkEnabled) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+    const modalOpen = Array.from(document.querySelectorAll<HTMLElement>('.modal')).some((el) => !el.classList.contains('hidden'));
+    if (modalOpen) return;
+
+    if (event.code === 'Space') {
+      event.preventDefault();
+      this.paused = !this.paused;
+      this.hud.setPaused(this.paused);
+      this.sfx('click');
+      this.hud.notify(this.paused ? 'Simulasi dijeda.' : 'Simulasi dilanjutkan.');
+      return;
+    }
+    if (event.code === 'KeyZ' && !event.altKey) {
+      event.preventDefault();
+      this.undo();
+      return;
+    }
+    if (event.code === 'KeyR' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      this.scene.resetCamera();
+      this.sfx('click');
+      this.hud.notify('Kamera kembali ke sudut awal.');
+      return;
+    }
+    if (event.key >= '1' && event.key <= '9' && !event.ctrlKey && !event.metaKey) {
+      const idx = Number(event.key) - 1;
+      const type = OBJECT_ORDER[idx];
+      if (type) this.select(type);
+    }
   }
 
   private toggleGallery(): void {
@@ -459,11 +592,21 @@ export class Game {
 
   private renderGallery(list: HTMLElement): void {
     const items = [
-      ...SPECIES_ORDER.map((id) => ({ key: `species:${id}`, label: SPECIES_DEFS[id].label })),
-      ...OBJECT_ORDER.map((type) => ({ key: `object:${type}`, label: OBJECT_DEFS[type].label })),
+      ...SPECIES_ORDER.map((id) => ({
+        key: `species:${id}`,
+        label: SPECIES_DEFS[id].label,
+        kind: 'Satwa',
+        icon: SPECIES_ICONS[id],
+      })),
+      ...OBJECT_ORDER.map((type) => ({
+        key: `object:${type}`,
+        label: OBJECT_DEFS[type].label,
+        kind: 'Objek',
+        icon: OBJECT_ICONS[type],
+      })),
     ];
     list.innerHTML = items
-      .map((item) => `<button type="button" class="gallery-item" data-gallery-item="${item.key}">${item.label}</button>`)
+      .map((item) => `<button type="button" class="gallery-item" data-gallery-item="${item.key}"><span class="gallery-item-head">${item.icon}<span class="name">${item.label}</span></span><span class="gallery-kind">${item.kind}</span></button>`)
       .join('');
     list.querySelectorAll<HTMLButtonElement>('[data-gallery-item]').forEach((button) => {
       button.addEventListener('click', () => this.selectGalleryItem(button.dataset.galleryItem ?? '', list));
@@ -472,25 +615,65 @@ export class Game {
     this.selectGalleryItem(initial, list);
   }
 
+  private bindGalleryDrag(stage: HTMLElement): void {
+    if (this.galleryDragBound) return;
+    this.galleryDragBound = true;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    const render = async (): Promise<void> => {
+      if (!this.galleryAsset) return;
+      const asset = this.galleryAsset;
+      const token = ++this.galleryPreviewToken;
+      const { galleryPreviewSvg } = await import('../render/GalleryPreview');
+      if (token !== this.galleryPreviewToken) return;
+      stage.innerHTML = galleryPreviewSvg(asset, this.galleryAngle);
+    };
+    stage.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      stage.setPointerCapture?.(event.pointerId);
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      this.galleryAngle.yaw += dx * 0.014;
+      this.galleryAngle.pitch = Math.max(-1.05, Math.min(1.05, this.galleryAngle.pitch + dy * 0.01));
+      void render();
+    });
+    const end = (): void => {
+      dragging = false;
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+  }
+
   private async selectGalleryItem(key: string, list: HTMLElement): Promise<void> {
     const [kind, id] = key.split(':');
-    let asset;
+    const labels = this.scene.variantLabels();
+    let asset: AssetGeometry | undefined;
     let label = '';
     let variant = '';
     if (kind === 'species' && SPECIES_ORDER.includes(id as SpeciesId)) {
       const species = id as SpeciesId;
-      asset = SPECIES_GEOMETRY[species];
+      asset = this.scene.speciesAsset(species);
       label = SPECIES_DEFS[species].label;
-      variant = SPECIES_VARIANT_LABELS[species][0];
+      variant = labels.species[species];
     } else if (kind === 'object' && OBJECT_ORDER.includes(id as ObjectType)) {
       const type = id as ObjectType;
-      asset = ASSET_GEOMETRY[type];
+      asset = this.scene.propAsset(type);
       label = OBJECT_DEFS[type].label;
-      variant = PROP_VARIANT_LABELS[type][0];
+      variant = labels.props[type];
     }
     if (!asset) return;
 
     this.gallerySelection = key;
+    this.galleryAsset = asset;
+    this.galleryAngle = { yaw: -0.58, pitch: 0.42 };
     list.querySelectorAll<HTMLButtonElement>('[data-gallery-item]').forEach((button) => {
       button.classList.toggle('active', button.dataset.galleryItem === key);
     });
@@ -499,22 +682,25 @@ export class Game {
     if (name) name.textContent = label;
     const tag = document.getElementById('gallery-preview-variant');
     if (tag) tag.textContent = variant;
+    if (stage) this.bindGalleryDrag(stage);
     const token = ++this.galleryPreviewToken;
     const { galleryPreviewSvg } = await import('../render/GalleryPreview');
     if (token !== this.galleryPreviewToken) return;
-    if (stage) stage.innerHTML = galleryPreviewSvg(asset);
+    if (stage) stage.innerHTML = galleryPreviewSvg(asset, this.galleryAngle);
   }
 
-  private toggleWalkMode(): void {
-    this.walkEnabled = !this.walkEnabled;
+  private toggleWalkMode(force?: boolean): void {
+    const next = force !== undefined ? force : !this.walkEnabled;
+    if (next === this.walkEnabled) return;
+    this.walkEnabled = next;
     const button = document.getElementById('walk-mode-btn');
     button?.classList.toggle('active', this.walkEnabled);
+    button?.setAttribute('aria-pressed', String(this.walkEnabled));
     const orbit = this.scene.orbit;
+    const canvas = document.querySelector('#app canvas') as HTMLElement | null;
     if (this.walkEnabled) {
       window.addEventListener('keydown', this.walkKeydown);
       window.addEventListener('keyup', this.walkKeyup);
-      const canvas = document.querySelector('#app canvas') as HTMLElement | null;
-      const rect = canvas?.getBoundingClientRect();
       const camera = this.scene.view.camera;
       const ox = camera.position.x - orbit.target.x;
       const oy = camera.position.y - orbit.target.y;
@@ -524,49 +710,87 @@ export class Game {
         yaw: Math.atan2(ox, -oz),
         pitch: Math.max(-1.2, Math.min(1.2, Math.asin(oy / len))),
         dist: Math.max(1.15, Math.min(6, len)),
-        x: rect ? rect.left + rect.width / 2 : 0,
-        y: rect ? rect.top + rect.height / 2 : 0,
+        x: 0,
+        y: 0,
+        dragging: false,
+      };
+      this.walkPointerDownHandler = (event) => {
+        const mouse = event as PointerEvent;
+        this.walkLook.dragging = true;
+        this.walkLook.x = mouse.clientX;
+        this.walkLook.y = mouse.clientY;
       };
       this.walkPointerHandler = (event) => {
+        if (!this.walkLook.dragging) return;
         const mouse = event as PointerEvent;
         const dx = mouse.clientX - this.walkLook.x;
         const dy = mouse.clientY - this.walkLook.y;
         this.walkLook.x = mouse.clientX;
         this.walkLook.y = mouse.clientY;
-        this.walkLook.yaw -= dx * 0.004;
-        this.walkLook.pitch = Math.max(-1.2, Math.min(1.2, this.walkLook.pitch - dy * 0.004));
+        this.walkLook.yaw -= dx * 0.005;
+        this.walkLook.pitch = Math.max(-1.2, Math.min(1.2, this.walkLook.pitch - dy * 0.005));
       };
+      this.walkPointerUpHandler = () => {
+        this.walkLook.dragging = false;
+      };
+      canvas?.addEventListener('pointerdown', this.walkPointerDownHandler as unknown as EventListener);
       canvas?.addEventListener('pointermove', this.walkPointerHandler as unknown as EventListener);
+      window.addEventListener('pointerup', this.walkPointerUpHandler);
+      window.addEventListener('pointercancel', this.walkPointerUpHandler);
       orbit.enabled = false;
       orbit.enableDamping = false;
       orbit.minDistance = 1.15;
       orbit.maxDistance = 6;
-      this.hud.notify('FPS: planet diam, kamera mengitari. Mouse/Arrow putar, W/S zoom, Space/Shift naik-turun. Klik lagi keluar.', true);
+      this.hud.notify('Modus FPS aktif: geser untuk memutar, W/S zoom, A/D/Arrow putar, Space/Shift naik-turun, Esc keluar.', true);
     } else {
       window.removeEventListener('keydown', this.walkKeydown);
       window.removeEventListener('keyup', this.walkKeyup);
-      const canvas = document.querySelector('#app canvas');
-      if (this.walkPointerHandler) canvas?.removeEventListener('pointermove', this.walkPointerHandler);
+      if (this.walkPointerDownHandler) canvas?.removeEventListener('pointerdown', this.walkPointerDownHandler as unknown as EventListener);
+      if (this.walkPointerHandler) canvas?.removeEventListener('pointermove', this.walkPointerHandler as unknown as EventListener);
+      if (this.walkPointerUpHandler) {
+        window.removeEventListener('pointerup', this.walkPointerUpHandler);
+        window.removeEventListener('pointercancel', this.walkPointerUpHandler);
+      }
+      this.walkPointerDownHandler = null;
       this.walkPointerHandler = null;
-      this.walkLook = { yaw: 0, pitch: 0.2, dist: 4, x: 0, y: 0 };
+      this.walkPointerUpHandler = null;
+      this.walkLook = { yaw: 0, pitch: 0.2, dist: 4, x: 0, y: 0, dragging: false };
       this.walkKeys.clear();
       orbit.enabled = true;
       orbit.enableDamping = true;
       orbit.minDistance = 2.2;
       orbit.maxDistance = 9;
-      this.hud.notify('Jalan dimatikan.', true);
+      this.hud.notify('Modus FPS dimatikan.', true);
     }
+  }
+
+  private isWalkControlKey(code: string): boolean {
+    return (
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight' ||
+      code === 'ArrowUp' ||
+      code === 'ArrowDown' ||
+      code === 'KeyA' ||
+      code === 'KeyD' ||
+      code === 'KeyW' ||
+      code === 'KeyS' ||
+      code === 'Space' ||
+      code === 'ShiftLeft'
+    );
   }
 
   private walkKeydown = (event: KeyboardEvent): void => {
     if (!this.walkEnabled) return;
-    const key = event.code;
-    this.walkKeys.add(key);
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+    if (!this.isWalkControlKey(event.code)) return;
+    this.walkKeys.add(event.code);
     event.preventDefault();
   };
 
   private walkKeyup = (event: KeyboardEvent): void => {
     if (!this.walkEnabled) return;
+    if (!this.walkKeys.has(event.code)) return;
     this.walkKeys.delete(event.code);
     event.preventDefault();
   };
@@ -614,9 +838,9 @@ export class Game {
       this.walkUpdate(ticker.deltaMS / 1000);
       this.scene.update(ticker.deltaMS / 1000);
       if (!this.paused && !this.menuOpen) {
-        this.accumulator += ticker.deltaMS;
+        this.accumulator += ticker.deltaMS * this.simSpeed;
         let guard = 0;
-        while (this.accumulator >= TICK_MS && guard++ < 5) {
+        while (this.accumulator >= TICK_MS && guard++ < 8) {
           this.accumulator -= TICK_MS;
           this.tickOnce();
         }
@@ -791,6 +1015,7 @@ export class Game {
     }
     this.selected = type;
     this.syncHud();
+    this.sfx('click');
     this.hud.notify(`${this.hud.describeObject(type)}. Ketuk planet untuk menanam.`);
   }
 
@@ -801,8 +1026,9 @@ export class Game {
       return;
     }
     this.scene.syncObjects(this.state.objects, this.state.environment);
-    this.scene.flashPlacement(dir);
+    this.scene.flashPlacement(dir, type);
     this.syncHud();
+    this.sfx(OBJECT_DEFS[type].category);
     this.hud.notify(this.hud.describeObject(type));
     this.telemetry.record('placement', { type, total: this.state.objects.length, tick: this.state.tick });
     this.queueSave();
@@ -829,15 +1055,24 @@ export class Game {
     if (missionBefore === 'active' && this.state.mission.status === 'complete') {
       this.telemetry.record('mission_complete', this.telemetryContext());
       this.logJournal(`Misi selesai: ${this.state.mission.id}`);
+      this.hud.pulseLevel();
+      this.hud.notify(`Misi selesai! Hadiah XP diperoleh.`, 'celebrate');
+      this.sfx('celebrate');
     }
     if (this.state.stage !== stageBefore) {
       this.telemetry.record('stage_reached', this.telemetryContext({ from: stageBefore, to: this.state.stage }));
       this.telemetry.record('objective_shown', this.telemetryContext());
       this.logJournal(`Tahap naik ke ${this.state.stage}.`);
+      this.hud.pulseLevel();
+      this.hud.notify(`Tahap baru: ${STAGE_NAMES[this.state.stage]}!`, 'celebrate');
+      this.sfx('celebrate');
     }
     if (this.state.progression.level !== levelBefore) {
       this.telemetry.record('level_reached', this.telemetryContext({ from: levelBefore, to: this.state.progression.level }));
       this.logJournal(`Naik ke level ${this.state.progression.level}.`);
+      this.hud.pulseLevel();
+      this.hud.notify(`Naik ke Level ${this.state.progression.level}!`, 'celebrate');
+      this.sfx('celebrate');
     }
     const seasonAfter = this.currentSeasonId();
     if (seasonAfter !== seasonBefore) {
@@ -992,6 +1227,7 @@ export class Game {
 
   private switchPlanet(planetId: string, seed = Math.floor(Math.random() * 0xffffffff)): void {
     if (!isSupportedPlanet(planetId)) return;
+    if (this.walkEnabled) this.toggleWalkMode(false);
     const from = this.state.planetId;
     this.state = createPlanet(seed >>> 0, planetNameFromSeed(seed >>> 0), planetId);
     this.selected = 'grass';

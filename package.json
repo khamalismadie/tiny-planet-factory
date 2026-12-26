@@ -4,7 +4,7 @@
   "version": "0.21.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc --noEmit && NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "test:sim": "esbuild scripts/sim-test.ts --bundle --platform=node --format=esm --outfile=/tmp/opencode/sim-test.mjs >/dev/null && node /tmp/opencode/sim-test.mjs",
     "test:scale": "esbuild scripts/art-scale-check.ts --bundle --platform=node --format=esm --outfile=/tmp/opencode/art-scale-check.mjs >/dev/null && node /tmp/opencode/art-scale-check.mjs",

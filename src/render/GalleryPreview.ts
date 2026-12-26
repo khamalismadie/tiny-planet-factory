@@ -36,7 +36,13 @@ interface Face {
   markup: string;
 }
 
-const CACHE = new WeakMap<Geometry3D, string>();
+const DEFAULT_CACHE = new WeakMap<Geometry3D, string>();
+const ANGLE_CACHE = new WeakMap<Geometry3D, Map<string, string>>();
+
+export interface GalleryAngle {
+  yaw?: number;
+  pitch?: number;
+}
 
 function toSrgb(value: number): number {
   const linear = Math.max(0, Math.min(1, value));
@@ -61,15 +67,17 @@ function project(
   r: number,
   g: number,
   b: number,
+  yaw: number,
+  pitch: number,
 ): Projected {
-  const cosYaw = Math.cos(YAW);
-  const sinYaw = Math.sin(YAW);
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
   const turnedX = x * cosYaw + z * sinYaw;
   const turnedZ = -x * sinYaw + z * cosYaw;
   const turnedNx = nx * cosYaw + nz * sinYaw;
   const turnedNz = -nx * sinYaw + nz * cosYaw;
-  const cosPitch = Math.cos(PITCH);
-  const sinPitch = Math.sin(PITCH);
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
   return {
     x: turnedX,
     y: y * cosPitch - turnedZ * sinPitch,
@@ -83,10 +91,19 @@ function project(
   };
 }
 
-export function galleryPreviewSvg(asset: AssetGeometry): string {
+export function galleryPreviewSvg(asset: AssetGeometry, angle?: GalleryAngle): string {
   const geometry = asset.geometry;
-  const cached = CACHE.get(geometry);
-  if (cached) return cached;
+  const yaw = angle?.yaw ?? YAW;
+  const pitch = angle?.pitch ?? PITCH;
+  const isDefault = yaw === YAW && pitch === PITCH;
+  const angleKey = isDefault ? '' : `${yaw.toFixed(2)}:${pitch.toFixed(2)}`;
+  if (isDefault) {
+    const cached = DEFAULT_CACHE.get(geometry);
+    if (cached) return cached;
+  } else {
+    const cached = ANGLE_CACHE.get(geometry)?.get(angleKey);
+    if (cached) return cached;
+  }
 
   const positions = getAttributeData(geometry, 'aPosition', 3);
   const normals = getAttributeData(geometry, 'aNormal', 3);
@@ -110,6 +127,8 @@ export function galleryPreviewSvg(asset: AssetGeometry): string {
       colors[vertex * 4],
       colors[vertex * 4 + 1],
       colors[vertex * 4 + 2],
+      yaw,
+      pitch,
     );
     points[vertex] = point;
     minX = Math.min(minX, point.x);
@@ -172,6 +191,16 @@ export function galleryPreviewSvg(asset: AssetGeometry): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}" role="img" aria-label="Pratinjau model low-poly">${visible
     .map((face) => face.markup)
     .join('')}</svg>`;
-  CACHE.set(geometry, svg);
+  if (isDefault) {
+    DEFAULT_CACHE.set(geometry, svg);
+  } else {
+    let map = ANGLE_CACHE.get(geometry);
+    if (!map) {
+      map = new Map<string, string>();
+      ANGLE_CACHE.set(geometry, map);
+    }
+    if (map.size > 48) map.clear();
+    map.set(angleKey, svg);
+  }
   return svg;
 }
