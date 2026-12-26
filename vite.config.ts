@@ -46,6 +46,11 @@ export default defineConfig({
           if (id.includes('src/ui/icons.ts') || id.includes('src/ui/MainMenu.ts')) return 'ui-shell';
           if (id.includes('src/render/assetGeometry.ts')) return 'asset-geometry';
           if (
+            id.includes('src/render/PlanetMesh.ts') ||
+            id.includes('src/render/WeatherFx.ts') ||
+            id.includes('src/render/AsteroidBelt.ts')
+          ) return 'planet-visuals';
+          if (
             id.includes('src/content/') ||
             id.includes('src/sim/eco/factory.ts') ||
             id.includes('src/sim/dna.ts')

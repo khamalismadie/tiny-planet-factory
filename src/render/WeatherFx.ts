@@ -1,6 +1,8 @@
 import {
   BatchedMesh3D,
   CylinderGeometry,
+  Geometry3D,
+  IcosahedronGeometry,
   Material3D,
   Matrix4,
   Quaternion,
@@ -8,6 +10,8 @@ import {
   SphereGeometry,
   Vector3,
   View3D,
+  getAttributeData,
+  srgbToLinear,
 } from '@pixi/3d';
 import { DEFAULT_TERRAIN_CONFIG, type TerrainConfig, type WeatherType } from '../sim/types';
 import { terrainRadius } from './terrain';
@@ -29,16 +33,88 @@ export const WEATHER_VISUAL = {
   dropAltitude: 0.14,
 } as const;
 
+function buildCloudGeometry(radius: number): Geometry3D {
+  const puffs: Array<{ x: number; y: number; z: number; rx: number; ry: number; rz: number }> = [
+    { x: 0, y: 0.16, z: 0, rx: 0.62, ry: 0.72, rz: 0.56 },
+    { x: -0.58, y: -0.02, z: 0.04, rx: 0.5, ry: 0.52, rz: 0.48 },
+    { x: 0.56, y: -0.04, z: -0.02, rx: 0.52, ry: 0.5, rz: 0.48 },
+    { x: -0.24, y: -0.06, z: -0.28, rx: 0.44, ry: 0.42, rz: 0.44 },
+    { x: 0.26, y: -0.05, z: 0.28, rx: 0.46, ry: 0.44, rz: 0.44 },
+  ];
+  const base = new IcosahedronGeometry({ radius, detail: 1 });
+  const srcPos = getAttributeData(base, 'aPosition', 3);
+  const srcIdx = base.indices
+    ? new Uint32Array(base.indices)
+    : Uint32Array.from({ length: srcPos.length / 3 }, (_, i) => i);
+  const facesPerPuff = srcIdx.length / 3;
+  const totalVerts = puffs.length * facesPerPuff * 3;
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const colors = new Float32Array(totalVerts * 4);
+  const indices = new Uint32Array(totalVerts);
+
+  const topR = srgbToLinear(1);
+  const topG = srgbToLinear(1);
+  const topB = srgbToLinear(1);
+  const lowR = srgbToLinear(0.8);
+  const lowG = srgbToLinear(0.87);
+  const lowB = srgbToLinear(0.96);
+
+  let out = 0;
+  for (const puff of puffs) {
+    for (let f = 0; f < facesPerPuff; f++) {
+      const pts: Array<[number, number, number]> = [];
+      for (let k = 0; k < 3; k++) {
+        const i = srcIdx[f * 3 + k] * 3;
+        pts.push([
+          srcPos[i] * puff.rx + puff.x * radius,
+          srcPos[i + 1] * puff.ry + puff.y * radius,
+          srcPos[i + 2] * puff.rz + puff.z * radius,
+        ]);
+      }
+      const ux = pts[1][0] - pts[0][0];
+      const uy = pts[1][1] - pts[0][1];
+      const uz = pts[1][2] - pts[0][2];
+      const vx = pts[2][0] - pts[0][0];
+      const vy = pts[2][1] - pts[0][1];
+      const vz = pts[2][2] - pts[0][2];
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len;
+      ny /= len;
+      nz /= len;
+      const shadeT = Math.max(0, Math.min(1, 0.55 + ny * 0.5));
+      const cr = lowR + (topR - lowR) * shadeT;
+      const cg = lowG + (topG - lowG) * shadeT;
+      const cb = lowB + (topB - lowB) * shadeT;
+      for (const pt of pts) {
+        positions[out * 3] = pt[0];
+        positions[out * 3 + 1] = pt[1];
+        positions[out * 3 + 2] = pt[2];
+        normals[out * 3] = nx;
+        normals[out * 3 + 1] = ny;
+        normals[out * 3 + 2] = nz;
+        colors[out * 4] = cr;
+        colors[out * 4 + 1] = cg;
+        colors[out * 4 + 2] = cb;
+        colors[out * 4 + 3] = 1;
+        indices[out] = out;
+        out++;
+      }
+    }
+  }
+  return new Geometry3D({ positions, normals, uvs, colors, indices });
+}
+
 export class WeatherFx {
   private readonly clouds: BatchedMesh3D;
   private readonly drops: BatchedMesh3D;
-  private readonly cloudGeometry = new SphereGeometry({
-    radius: WEATHER_VISUAL.cloudRadius,
-    widthSegments: 10,
-    heightSegments: 6,
-  });
-  private readonly cloudLight = new Material3D({ baseColor: 0xffffff, roughness: 1, flatShading: true });
-  private readonly cloudDark = new Material3D({ baseColor: 0x7a86a8, roughness: 1, flatShading: true });
+  private readonly cloudGeometry = buildCloudGeometry(WEATHER_VISUAL.cloudRadius);
+  private readonly cloudLight = new Material3D({ baseColor: 0xffffff, vertexColors: true, roughness: 0.96, flatShading: true });
+  private readonly cloudDark = new Material3D({ baseColor: 0x7a86a8, vertexColors: true, roughness: 0.96, flatShading: true });
   private readonly rainMaterial = new Material3D({ baseColor: 0x7fd8ff, roughness: 0.4 });
   private readonly snowMaterial = new Material3D({ baseColor: 0xffffff, roughness: 1 });
   private readonly rainGeometry = new CylinderGeometry({
@@ -200,8 +276,8 @@ export class WeatherFx {
       const orbit = baseOrbit + (i % 3) * WEATHER_VISUAL.cloudOrbitStep - (storm ? 0.02 : 0);
       this.dirVec.set(Math.cos(phase) * ring, lat, Math.sin(phase) * ring).normalize();
       this.position.set(this.dirVec.x * orbit, this.dirVec.y * orbit, this.dirVec.z * orbit);
-      const puffStretch = 1.25 + (i % 3) * 0.22;
-      this.scale.set(cloudScale * puffStretch, 0.38 * cloudScale, cloudScale);
+      const puffStretch = 1.18 + (i % 3) * 0.16;
+      this.scale.set(cloudScale * puffStretch, 0.62 * cloudScale, 1.05 * cloudScale);
       this.q.setFromUnitVectors(this.up, this.dirVec);
       this.matrix.makeRotationFromQuaternion(this.q).scale(this.scale).setPosition(this.position);
       this.clouds.setMatrixAt(i, this.matrix);

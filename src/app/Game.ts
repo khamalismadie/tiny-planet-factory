@@ -93,7 +93,7 @@ export class Game {
     const app = new Application();
     await app.init({
       resizeTo: window,
-      backgroundColor: 0x0d1117,
+      backgroundAlpha: 0,
       antialias: QUALITY[detectQuality()].tier !== 'low',
     });
     container.appendChild(app.canvas);

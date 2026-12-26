@@ -2,87 +2,98 @@ import type { ObjectCategory } from '../content/objects';
 import type { EnvKey, ObjectType } from '../sim/types';
 
 /**
- * Unified 18x18 storybook-line icon library (rounded ink strokes + soft semantic fills).
- * Decorative only (aria-hidden="true"), containing no text nodes so button.textContent
- * stays identical for localization and automated UI checks.
+ * Unified crisp storybook icon library matching the low-poly diorama palette.
+ * Rounded ink strokes + layered highlight/shadow fills, decorative only (aria-hidden="true"),
+ * containing no text nodes so button.textContent stays identical for localization and checks.
  */
 const wrap = (body: string, viewBox = '0 0 20 20', cls = 'ui-icon'): string =>
-  `<svg class="${cls}" viewBox="${viewBox}" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  `<svg class="${cls}" viewBox="${viewBox}" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 
 export const OBJECT_ICONS: Record<ObjectType, string> = {
   grass: wrap(
-    '<path d="M4 16h12" opacity=".45"/>' +
-    '<path d="M6 16c0-4-1.5-6-2.5-7.5C6 9 7.5 11.5 8 16" fill="#8fc15c"/>' +
-    '<path d="M9.5 16c0-5 .5-8 1-10.5 1 2.5 2 6 2 10.5" fill="#70ad47"/>' +
-    '<path d="M12.5 16c.5-3.5 1.8-5.5 3.5-6.5-1 2.2-1.5 4.2-1.5 6.5" fill="#9fd166"/>',
+    '<path d="M3.5 16.5h13" stroke="#5a8f3a" opacity=".55"/>' +
+    '<path d="M6.2 16.2C5.8 11.8 4.4 9.5 3.2 8.2c2.8.8 4.3 3.2 4.8 8z" fill="#63ad44"/>' +
+    '<path d="M8.8 16.2c-.2-5.4.5-8.5 1.4-11 1 2.8 2 6.5 1.8 11z" fill="#82cc58"/>' +
+    '<path d="M12.2 16.2c.6-3.8 2-5.8 4.2-6.8-1.2 2.4-1.8 4.6-1.8 6.8z" fill="#529a3b"/>',
   ),
   sand: wrap(
-    '<path d="M2.5 14.5C5 10.5 8 10 10.5 12c2.2 1.7 4.7 1.3 7-1.2V16h-15z" fill="#e5cc88"/>' +
-    '<circle cx="7" cy="14" r=".7" fill="currentColor" stroke="none"/>' +
-    '<circle cx="12.5" cy="13.5" r=".7" fill="currentColor" stroke="none"/>' +
-    '<path d="M4 8.2c2-1 4-1 6 0" opacity=".45"/>',
+    '<path d="M2.2 14.8C4.8 10 8 9.2 10.6 11.6c2.2 2 4.8 1.5 7.2-1.4v6.2H2.2z" fill="#e5bf6e"/>' +
+    '<path d="M2.2 14.8C4.8 11.4 7.5 10.9 10 12.7c-1.8 1.6-4.4 2.4-7.8 2.1z" fill="#f7dea0" stroke="none"/>' +
+    '<circle cx="7.4" cy="14.5" r=".75" fill="#9b7038" stroke="none"/>' +
+    '<circle cx="13" cy="13.8" r=".75" fill="#9b7038" stroke="none"/>',
   ),
   rock: wrap(
-    '<path d="M3.5 15.5 5 9l4.5-3.5 5 2 2 5-1.5 3z" fill="#a8b0ba"/>' +
-    '<path d="M5 9l4.5 1.5L14.5 7.5" opacity=".55"/>' +
-    '<path d="M9.5 10.5v5" opacity=".4"/>',
+    '<path d="M3 16 4.8 8.8l4.8-3.8 5.2 2.4 2.2 5.4-1.8 3.2z" fill="#9c8e80"/>' +
+    '<path d="M4.8 8.8 9.6 5l2.2 5.4-3.8 1.2z" fill="#c7baa8" stroke="none"/>' +
+    '<path d="M9.6 10.4 14.8 7.4 17 12.8 15.2 16H9.6z" fill="#73665c" stroke="none"/>' +
+    '<path d="M3 16 4.8 8.8l4.8-3.8 5.2 2.4 2.2 5.4-1.8 3.2z"/>' +
+    '<path d="M4.8 8.8 9.6 10.4 14.8 7.4M9.6 10.4V16" opacity=".48"/>',
   ),
   hill: wrap(
-    '<path d="M2 15.5C4.5 8 7.5 6.5 10 6.5s5.5 1.5 8 9z" fill="#86ad63"/>' +
-    '<path d="M7.5 15.5C9 11 11 10 13 10c1.8 0 3.2 1 5 5.5z" fill="#6b944f" opacity=".65"/>',
+    '<path d="M1.8 16C4.4 7.6 7.5 5.8 10.2 5.8S16 7.6 18.2 16z" fill="#74b84c"/>' +
+    '<path d="M7.2 16C8.8 10.8 11 9.6 13.2 9.6c2 0 3.5 1.2 5 6.4z" fill="#4f9642" stroke="none"/>' +
+    '<path d="M1.8 16C4.4 7.6 7.5 5.8 10.2 5.8S16 7.6 18.2 16z"/>',
   ),
   mountain: wrap(
-    '<path d="M2 16 8.2 5l3.6 5.2L14 7.5 18 16z" fill="#8b93a0"/>' +
-    '<path d="M6.4 8.2 8.2 5l2.2 3.2-1.4-.6-1 1z" fill="#eef4ff"/>' +
-    '<path d="M12.7 9.4 14 7.5l1.6 2.8-1.3-.5z" fill="#eef4ff"/>',
+    '<path d="M1.8 16.2 8.2 4.4l3.6 5.4L14.2 6.8l4 9.4z" fill="#7d7778"/>' +
+    '<path d="M8.2 4.4 11.8 9.8l-.6 6.4H4.6z" fill="#9e9590" stroke="none"/>' +
+    '<path d="M6.2 8 8.2 4.4l2.4 3.6-1.5-.8-1.1 1.2z" fill="#f4f9ff"/>' +
+    '<path d="M12.7 9 14.2 6.8l1.6 3-1.4-.6z" fill="#f4f9ff"/>',
   ),
   ocean: wrap(
-    '<path d="M2 7c2 0 2-1.5 4-1.5S8 7 10 7s2-1.5 4-1.5S16 7 18 7v9H2z" fill="#3f8fd0"/>' +
-    '<path d="M3.5 11.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.3 1.2 1.7-1.2 3.3-1.2 1.6 1.2 3.2 1.2" stroke="#eef4ff"/>' +
-    '<path d="M5 14c1.3 0 1.3-.9 2.5-.9s1.2.9 2.5.9 1.2-.9 2.5-.9 1.2.9 2.5.9" stroke="#eef4ff" opacity=".75"/>',
+    '<path d="M2 7c2 0 2-1.6 4-1.6S8 7 10 7s2-1.6 4-1.6S16 7 18 7v9.2H2z" fill="#2996d8"/>' +
+    '<path d="M2 10.6h16v5.6H2z" fill="#1d7cb8" stroke="none"/>' +
+    '<path d="M3.4 11c1.6 0 1.6-1.2 3.3-1.2s1.6 1.2 3.3 1.2 1.7-1.2 3.3-1.2 1.7 1.2 3.3 1.2" stroke="#dff6ff"/>' +
+    '<path d="M4.8 14c1.3 0 1.3-.9 2.6-.9s1.3.9 2.6.9 1.3-.9 2.6-.9 1.3.9 2.6.9" stroke="#9be4fa" opacity=".85"/>',
   ),
   lake: wrap(
-    '<ellipse cx="10" cy="12" rx="7.5" ry="4" fill="#63b7d8"/>' +
-    '<path d="M6.2 11.5c1.2-.7 2.6-.7 3.8 0s2.6.7 3.8 0" stroke="#eef4ff"/>' +
-    '<path d="M7.5 6.8c0-1.5 1-2.6 1-2.6s1 1.1 1 2.6a1 1 0 1 1-2 0z" fill="#63b7d8" stroke="none"/>',
+    '<ellipse cx="10" cy="12" rx="8" ry="4.4" fill="#d9f4fc"/>' +
+    '<ellipse cx="10" cy="12.2" rx="6.4" ry="3.2" fill="#42b6e8" stroke="#2c7ea8" stroke-width="1"/>' +
+    '<path d="M6.4 11.6c1.2-.8 2.4-.8 3.6 0s2.4.8 3.6 0" stroke="#e8fbff"/>' +
+    '<path d="M7.6 6.2c0-1.5 1-2.6 1-2.6s1 1.1 1 2.6a1 1 0 1 1-2 0z" fill="#55c4f0" stroke="none"/>',
   ),
   tree: wrap(
-    '<path d="M10 17v-5" stroke="#6f4e37" stroke-width="2.4"/>' +
-    '<path d="M10 3 5.2 9.5h2.6L4.5 14h11l-3.3-4.5h2.6z" fill="#4f9d69"/>',
+    '<path d="M10 17.2v-3.6" stroke="#6f472c" stroke-width="2.6"/>' +
+    '<path d="M10 2.5 5.4 8.2h2.2L4.2 12.6h2.1L3.6 15.2h12.8l-2.7-2.6h2.1l-3.4-4.4h2.2z" fill="#3a944e"/>' +
+    '<path d="M10 2.5 7 7.6h3zM10 6.8 6.4 11.8H10z" fill="#72c75a" stroke="none"/>' +
+    '<path d="M10 2.5 5.4 8.2h2.2L4.2 12.6h2.1L3.6 15.2h12.8l-2.7-2.6h2.1l-3.4-4.4h2.2z"/>',
   ),
   bush: wrap(
-    '<path d="M4 15.5a3 3 0 0 1 .7-5.8A3.8 3.8 0 0 1 10 6.5a3.8 3.8 0 0 1 5.3 3.2 3 3 0 0 1 .7 5.8z" fill="#5aa85a"/>' +
-    '<circle cx="7.5" cy="11.5" r=".9" fill="#ffc94d" stroke="none"/>' +
-    '<circle cx="12.5" cy="12.2" r=".9" fill="#ff7a66" stroke="none"/>',
+    '<path d="M3.8 15.6a3 3 0 0 1 .7-5.8A3.8 3.8 0 0 1 10 6.2a3.8 3.8 0 0 1 5.5 3.6 3 3 0 0 1 .7 5.8z" fill="#4fa850"/>' +
+    '<path d="M5.4 11.6a3.1 3.1 0 0 1 4.4-3.8c1.1-.4 2.4-.1 3.1.8-2.4-.2-4.6.8-7.5 3z" fill="#82cf60" stroke="none"/>' +
+    '<circle cx="7.4" cy="11.8" r="1.05" fill="#ffd24d" stroke="none"/>' +
+    '<circle cx="12.6" cy="12.4" r="1.05" fill="#ff846a" stroke="none"/>' +
+    '<circle cx="10.4" cy="9.8" r=".85" fill="#ffdf80" stroke="none"/>',
   ),
   flower: wrap(
-    '<path d="M10 17v-5.5" stroke="#3f8f4a"/>' +
-    '<path d="M10 15c-2.2 0-3-1.4-3-2 2.2 0 3 .9 3 2z" fill="#5aa85a"/>' +
-    '<circle cx="10" cy="5.5" r="2.2" fill="#f09ec2"/>' +
-    '<circle cx="6.5" cy="8.2" r="2.2" fill="#f09ec2"/>' +
-    '<circle cx="13.5" cy="8.2" r="2.2" fill="#f09ec2"/>' +
-    '<circle cx="10" cy="10.2" r="2.2" fill="#f09ec2"/>' +
-    '<circle cx="10" cy="8" r="2.1" fill="#ffc94d"/>',
+    '<path d="M10 17.2v-5.6" stroke="#3f8f46" stroke-width="2"/>' +
+    '<path d="M10 15.2c-2.4 0-3.2-1.5-3.2-2.2 2.4 0 3.2 1 3.2 2.2z" fill="#64b856"/>' +
+    '<circle cx="10" cy="5.2" r="2.2" fill="#f49bc2"/>' +
+    '<circle cx="6.4" cy="8.2" r="2.2" fill="#ffb8d8"/>' +
+    '<circle cx="13.6" cy="8.2" r="2.2" fill="#f49bc2"/>' +
+    '<circle cx="10" cy="10.4" r="2.2" fill="#ffb8d8"/>' +
+    '<circle cx="10" cy="8" r="2.2" fill="#ffd447"/>',
   ),
   deer: wrap(
-    '<path d="M6.5 6.5 4.8 3.5M6.5 6.5 7.4 3.8M13.5 6.5 15.2 3.5M13.5 6.5 12.6 3.8"/>' +
-    '<path d="M6 10.5c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5v1.5c0 2.2-1.8 4-4 4s-4-1.8-4-4z" fill="#d09a64"/>' +
-    '<circle cx="8.6" cy="10.5" r=".8" fill="currentColor" stroke="none"/>' +
-    '<circle cx="11.4" cy="10.5" r=".8" fill="currentColor" stroke="none"/>' +
-    '<ellipse cx="10" cy="13.2" rx="1.6" ry="1.1" fill="#26334d" stroke="none"/>',
+    '<path d="M6.6 6.8 4.6 3.2M6.6 6.8 7.6 3.6M13.4 6.8 15.4 3.2M13.4 6.8 12.4 3.6" stroke="#7d4f2d"/>' +
+    '<path d="M5.8 10.6c0-2.6 1.9-4.6 4.2-4.6s4.2 2 4.2 4.6v1.4c0 2.3-1.9 4.2-4.2 4.2s-4.2-1.9-4.2-4.2z" fill="#c7844a"/>' +
+    '<ellipse cx="10" cy="13.2" rx="2.6" ry="1.9" fill="#f0d5ad" stroke="none"/>' +
+    '<circle cx="8.3" cy="10.4" r=".9" fill="#26334d" stroke="none"/>' +
+    '<circle cx="11.7" cy="10.4" r=".9" fill="#26334d" stroke="none"/>' +
+    '<ellipse cx="10" cy="13.3" rx="1.4" ry="1" fill="#3a2a20" stroke="none"/>',
   ),
   fox: wrap(
-    '<path d="M4.5 9 4 4l4 2.5h4L16 4l-.5 5c1 2.8-.6 6-5.5 7.2C5.1 15 3.5 11.8 4.5 9z" fill="#e27a3f"/>' +
-    '<path d="M5.5 11.8C7 14 8.5 15 10 15.6c1.5-.6 3-1.6 4.5-3.8-.7 1.2-2.2 1.2-3 .5L10 13.5l-1.5-1.2c-.8.7-2.3.7-3-.5z" fill="#fffaf0" stroke="none"/>' +
-    '<circle cx="7.8" cy="10.2" r=".85" fill="currentColor" stroke="none"/>' +
-    '<circle cx="12.2" cy="10.2" r=".85" fill="currentColor" stroke="none"/>' +
-    '<circle cx="10" cy="13.6" r="1" fill="#26334d" stroke="none"/>',
+    '<path d="M4.4 9.2 3.8 3.6l4.2 2.8h4L16.2 3.6l-.6 5.6c1 2.8-.6 6-5.6 7.2-5-1.2-6.6-4.4-5.6-7.2z" fill="#eb6e34"/>' +
+    '<path d="M5.4 12C7 14.3 8.5 15.2 10 15.8c1.5-.6 3-1.5 4.6-3.8-.8 1.2-2.2 1.2-3 .5L10 13.7l-1.6-1.2c-.8.7-2.2.7-3-.5z" fill="#fffaf2" stroke="none"/>' +
+    '<circle cx="7.6" cy="10.2" r=".9" fill="#26334d" stroke="none"/>' +
+    '<circle cx="12.4" cy="10.2" r=".9" fill="#26334d" stroke="none"/>' +
+    '<circle cx="10" cy="13.7" r="1.05" fill="#26334d" stroke="none"/>',
   ),
   bird: wrap(
-    '<path d="M3.5 12c2.5-5 7-7 11-4.5l2.5 1-2 1.8c-.4 3.5-3.4 5.7-7 5.7-1.6 0-3-.5-4.5-1.5 1.5-.8 1.5-1.7 0-2.5z" fill="#6fc5e8"/>' +
-    '<path d="M7.5 11.5c1.5-1.5 3.4-1.5 4.5-.2" stroke="#eef4ff"/>' +
-    '<circle cx="12.2" cy="8.8" r=".85" fill="#26334d" stroke="none"/>' +
-    '<path d="M14.5 7.5 17 8.5l-2 1" fill="#ffc94d"/>',
+    '<path d="M3.2 12c2.5-5 7-7 11-4.5l2.6 1-2 1.8c-.4 3.5-3.4 5.7-7 5.7-1.6 0-3-.5-4.6-1.5 1.5-.8 1.5-1.7 0-2.5z" fill="#4ccaf2"/>' +
+    '<path d="M7.2 11.4c1.6-1.6 3.5-1.6 4.7-.2-.8 1.8-2.8 2.6-4.7 1.6z" fill="#cbf4fc" stroke="none"/>' +
+    '<circle cx="12.2" cy="8.8" r=".9" fill="#26334d" stroke="none"/>' +
+    '<path d="M14.5 7.4 17.4 8.5l-2.2 1.1" fill="#ffb838"/>',
   ),
 };
 
@@ -91,44 +102,45 @@ export const SPECIES_ICONS: Record<'deer' | 'fox' | 'bird' | 'fish' | 'insect', 
   fox: OBJECT_ICONS.fox,
   bird: OBJECT_ICONS.bird,
   fish: wrap(
-    '<path d="M3 10c2.6-3.8 6.4-4.5 9.8-2.2L17 5.5v9l-4.2-2.3C9.4 14.5 5.6 13.8 3 10z" fill="#55b8ee"/>' +
-    '<circle cx="7.2" cy="9.5" r=".9" fill="#26334d" stroke="none"/>' +
-    '<path d="M9.6 8.2c.8 1.2.8 2.4 0 3.6" stroke="#eef4ff"/>',
+    '<path d="M2.8 10c2.7-3.9 6.5-4.6 10-2.2l4.4-2.3v9l-4.4-2.3c-3.5 2.4-7.3 1.7-10-2.2z" fill="#40bae6"/>' +
+    '<path d="M5 10c1.8 1.6 4.4 2 6.8.9-2.2-.2-4.6-.4-6.8-.9z" fill="#b4f2fc" stroke="none"/>' +
+    '<circle cx="7.2" cy="9.4" r=".95" fill="#26334d" stroke="none"/>' +
+    '<path d="M9.8 8.2c.8 1.2.8 2.4 0 3.6" stroke="#e8fbff"/>',
   ),
   insect: wrap(
-    '<ellipse cx="7.2" cy="8.2" rx="3.4" ry="2.4" fill="#ffc94d" transform="rotate(-20 7.2 8.2)"/>' +
-    '<ellipse cx="12.8" cy="8.2" rx="3.4" ry="2.4" fill="#ffc94d" transform="rotate(20 12.8 8.2)"/>' +
-    '<ellipse cx="7.6" cy="12.4" rx="2.3" ry="1.8" fill="#ff9c6e" transform="rotate(20 7.6 12.4)"/>' +
-    '<ellipse cx="12.4" cy="12.4" rx="2.3" ry="1.8" fill="#ff9c6e" transform="rotate(-20 12.4 12.4)"/>' +
-    '<path d="M10 6v8.5" stroke="#26334d" stroke-width="2"/>',
+    '<ellipse cx="7" cy="8" rx="3.4" ry="2.4" fill="#ffe066" transform="rotate(-20 7 8)"/>' +
+    '<ellipse cx="13" cy="8" rx="3.4" ry="2.4" fill="#ffe066" transform="rotate(20 13 8)"/>' +
+    '<ellipse cx="7.5" cy="12.4" rx="2.4" ry="1.8" fill="#64d8e8" transform="rotate(20 7.5 12.4)"/>' +
+    '<ellipse cx="12.5" cy="12.4" rx="2.4" ry="1.8" fill="#b486f4" transform="rotate(-20 12.5 12.4)"/>' +
+    '<path d="M10 5.6v9" stroke="#26334d" stroke-width="2.1"/>',
   ),
 };
 
 export const CATEGORY_ICONS: Record<ObjectCategory, string> = {
-  terrain: wrap('<path d="M2.5 15.5h15L14 9l-3.5 2.5L7.5 7z" fill="#d8c389"/>', '0 0 20 20', 'cat-icon'),
-  geography: wrap('<path d="M2 16 8 5.5l3.5 5L14 7.5 18 16z" fill="#8b93a0"/>', '0 0 20 20', 'cat-icon'),
-  water: wrap('<path d="M10 3.5C7 8 5 10.6 5 13a5 5 0 0 0 10 0c0-2.4-2-5-5-9.5z" fill="#55b8ee"/>', '0 0 20 20', 'cat-icon'),
-  vegetation: wrap('<path d="M10 17V9M10 9c0-3.5 2.5-5.5 6-5.5 0 3.5-2.5 5.5-6 5.5zm0 2c0-2.8-2.2-4.5-5.5-4.5 0 2.8 2.2 4.5 5.5 4.5z" fill="#4fd1a5"/>', '0 0 20 20', 'cat-icon'),
-  wildlife: wrap('<circle cx="10" cy="12" r="3.4" fill="#d9a441"/><circle cx="5.8" cy="8.5" r="1.5" fill="#d9a441"/><circle cx="8.4" cy="6" r="1.5" fill="#d9a441"/><circle cx="11.6" cy="6" r="1.5" fill="#d9a441"/><circle cx="14.2" cy="8.5" r="1.5" fill="#d9a441"/>', '0 0 20 20', 'cat-icon'),
+  terrain: wrap('<path d="M2 16h16l-3.8-7.2-3.6 2.6L7.4 6.8z" fill="#d8b272"/><path d="M7.4 6.8 10.6 11.4 8.5 16H2z" fill="#ebd09a" stroke="none"/>', '0 0 20 20', 'cat-icon'),
+  geography: wrap('<path d="M1.8 16.2 8 5.2l3.6 5.2L14 7.4l4.2 8.8z" fill="#8f8680"/><path d="M6.4 8.2 8 5.2l2 3.2-1.4-.6-.9 1z" fill="#f4f9ff" stroke="none"/>', '0 0 20 20', 'cat-icon'),
+  water: wrap('<path d="M10 3.2C6.8 7.8 4.8 10.6 4.8 13.2a5.2 5.2 0 0 0 10.4 0c0-2.6-2-5.4-5.2-10z" fill="#3bb6ea"/><path d="M7.8 12.8c0 1.4 1 2.4 2.2 2.4" stroke="#e6f9ff"/>', '0 0 20 20', 'cat-icon'),
+  vegetation: wrap('<path d="M10 17.2V9M10 9c0-3.6 2.6-5.8 6.2-5.8 0 3.6-2.6 5.8-6.2 5.8zm0 2.2c0-2.9-2.3-4.7-5.6-4.7 0 2.9 2.3 4.7 5.6 4.7z" fill="#63bd54"/>', '0 0 20 20', 'cat-icon'),
+  wildlife: wrap('<circle cx="10" cy="12.2" r="3.4" fill="#c7844a"/><circle cx="5.6" cy="8.6" r="1.55" fill="#c7844a"/><circle cx="8.3" cy="5.8" r="1.55" fill="#c7844a"/><circle cx="11.7" cy="5.8" r="1.55" fill="#c7844a"/><circle cx="14.4" cy="8.6" r="1.55" fill="#c7844a"/>', '0 0 20 20', 'cat-icon'),
 };
 
 export const ENV_ICONS: Record<EnvKey, string> = {
-  temperature: wrap('<path d="M10 11.5V4.5a1.5 1.5 0 1 1 3 0v7a3.5 3.5 0 1 1-3 0z" fill="#ff9c6e" transform="translate(-1.5 0)"/>', '0 0 20 20', 'stat-icon'),
-  water: wrap('<path d="M10 3.5C7 8 5 10.6 5 13a5 5 0 0 0 10 0c0-2.4-2-5-5-9.5z" fill="#55b8ee"/>', '0 0 20 20', 'stat-icon'),
-  humidity: wrap('<path d="M5.5 13a3.5 3.5 0 0 1 .4-6.9A4.5 4.5 0 0 1 14.5 7a3 3 0 0 1-.5 6z" fill="#9ad7ef"/><path d="M8 15.5l-.8 1.5M12 15.5l-.8 1.5"/>', '0 0 20 20', 'stat-icon'),
-  oxygen: wrap('<circle cx="8" cy="10" r="4" fill="#9ef0d2"/><circle cx="14.2" cy="13" r="2.2" fill="#4fd1a5"/>', '0 0 20 20', 'stat-icon'),
-  fertility: wrap('<path d="M4 15.5h12M10 15.5V9M10 9C10 6 12.2 4.5 15 4.5c0 3-2.2 4.5-5 4.5zm0 2.5C10 9 8 7.6 5.3 7.6c0 2.7 2 3.9 4.7 3.9z" fill="#8fc15c"/>', '0 0 20 20', 'stat-icon'),
-  biodiversity: wrap('<circle cx="10" cy="6" r="2.5" fill="#f0a8c8"/><circle cx="6.2" cy="12.5" r="2.5" fill="#ffc94d"/><circle cx="13.8" cy="12.5" r="2.5" fill="#b18bff"/>', '0 0 20 20', 'stat-icon'),
-  energy: wrap('<path d="M11.2 2.5 4.8 11h4.7L8.8 17.5 15.2 9h-4.7z" fill="#ffc94d"/>', '0 0 20 20', 'stat-icon'),
-  stability: wrap('<path d="M10 2.8 16 5.5v4.3c0 3.7-2.6 6.3-6 7.4-3.4-1.1-6-3.7-6-7.4V5.5z" fill="#8cc0d6"/>', '0 0 20 20', 'stat-icon'),
+  temperature: wrap('<path d="M10 11.4V4.4a1.6 1.6 0 1 1 3.2 0v7a3.6 3.6 0 1 1-3.2 0z" fill="#f0784e" transform="translate(-1.6 0)"/><circle cx="10" cy="14" r="1.4" fill="#ffd8c2" stroke="none"/>', '0 0 20 20', 'stat-icon'),
+  water: wrap('<path d="M10 3.2C6.8 7.8 4.8 10.6 4.8 13.2a5.2 5.2 0 0 0 10.4 0c0-2.6-2-5.4-5.2-10z" fill="#3bb6ea"/><path d="M7.9 12.8c0 1.2.8 2.1 1.9 2.3" stroke="#e4f9ff"/>', '0 0 20 20', 'stat-icon'),
+  humidity: wrap('<path d="M5.2 13a3.5 3.5 0 0 1 .4-6.9A4.5 4.5 0 0 1 14.6 7a3 3 0 0 1-.5 6z" fill="#a8e2f8"/><path d="M8 15.4l-.8 1.6M12 15.4l-.8 1.6" stroke="#3bb6ea"/>', '0 0 20 20', 'stat-icon'),
+  oxygen: wrap('<circle cx="8" cy="10" r="4" fill="#7be8be"/><circle cx="14.4" cy="13" r="2.3" fill="#46cc98"/>', '0 0 20 20', 'stat-icon'),
+  fertility: wrap('<path d="M3.8 15.8h12.4M10 15.8V9M10 9C10 5.8 12.2 4.2 15.2 4.2c0 3.2-2.2 4.8-5.2 4.8zm0 2.6C10 9 7.9 7.4 5 7.4c0 2.8 2.1 4.2 5 4.2z" fill="#7cc252"/>', '0 0 20 20', 'stat-icon'),
+  biodiversity: wrap('<circle cx="10" cy="5.8" r="2.5" fill="#f49ec4"/><circle cx="6" cy="12.6" r="2.5" fill="#ffd24d"/><circle cx="14" cy="12.6" r="2.5" fill="#9c86f4"/>', '0 0 20 20', 'stat-icon'),
+  energy: wrap('<path d="M11.4 2.4 4.6 11h4.8L8.6 17.6 15.4 9h-4.8z" fill="#ffd046"/>', '0 0 20 20', 'stat-icon'),
+  stability: wrap('<path d="M10 2.6 16.2 5.4v4.4c0 3.8-2.7 6.4-6.2 7.6-3.5-1.2-6.2-3.8-6.2-7.6V5.4z" fill="#72b6cf"/><path d="M7.5 10.2l1.8 1.8 3.4-3.6" stroke="#f0fcff"/>', '0 0 20 20', 'stat-icon'),
 };
 
 export const UI_ICONS = {
   lock: wrap('<rect x="5" y="9" width="10" height="7.5" rx="2" fill="#d9d2c0"/><path d="M7.5 9V6.8a2.5 2.5 0 0 1 5 0V9"/>', '0 0 20 20', 'lock-icon'),
-  weather: wrap('<circle cx="10" cy="10" r="3.8" fill="#ffc94d"/><path d="M10 2.8v1.8M10 15.4v1.8M2.8 10h1.8M15.4 10h1.8M4.9 4.9l1.3 1.3M13.8 13.8l1.3 1.3M15.1 4.9l-1.3 1.3M6.2 13.8l-1.3 1.3"/>', '0 0 20 20', 'section-icon'),
+  weather: wrap('<circle cx="10" cy="10" r="3.8" fill="#ffd046"/><path d="M10 2.6v1.9M10 15.5v1.9M2.6 10h1.9M15.5 10h1.9M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3"/>', '0 0 20 20', 'section-icon'),
   target: wrap('<circle cx="10" cy="10" r="6.8" fill="#fffaf0"/><circle cx="10" cy="10" r="3.8" fill="#ff7a66"/><circle cx="10" cy="10" r="1.4" fill="#ffc94d" stroke="none"/>', '0 0 20 20', 'section-icon'),
   flag: wrap('<path d="M5 17V3.5M5 4.2h9l-1.8 3.2L14 10.6H5z" fill="#4fd1a5"/>', '0 0 20 20', 'section-icon'),
-  leaf: wrap('<path d="M4.5 15.5c2.2-6.5 6.8-10 11-10.5-.5 5-4 9.5-11 10.5z" fill="#4f9d69"/><path d="M4.5 15.5 11.5 9"/>', '0 0 20 20', 'section-icon'),
+  leaf: wrap('<path d="M4.4 15.6c2.2-6.6 6.8-10.2 11.2-10.6-.5 5-4 9.6-11.2 10.6z" fill="#52b058"/><path d="M4.4 15.6 11.6 8.8"/>', '0 0 20 20', 'section-icon'),
   undo: wrap('<path d="M6.5 8 3 11.5 6.5 15"/><path d="M3.5 11.5H12a4.2 4.2 0 1 1 0 8.4" transform="translate(0 -3)"/>', '0 0 20 20', 'btn-icon'),
   soundOn: wrap('<path d="M3.5 8h3.2L11 4.2v11.6L6.7 12H3.5z" fill="#6fd39b"/><path d="M13.6 7.4a3.8 3.8 0 0 1 0 5.2M15.8 5.2a6.8 6.8 0 0 1 0 9.6"/>', '0 0 20 20', 'btn-icon'),
   soundOff: wrap('<path d="M3.5 8h3.2L11 4.2v11.6L6.7 12H3.5z" fill="#d9d2c0"/><path d="M13.8 7.6 17.4 12.4M17.4 7.6 13.8 12.4" stroke="#b03d2e"/>', '0 0 20 20', 'btn-icon'),

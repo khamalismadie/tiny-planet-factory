@@ -4,7 +4,6 @@ import {
   IcosahedronGeometry,
   Material3D,
   Mesh3D,
-  Vector3,
   srgbToLinear,
 } from '@pixi/3d';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type TerrainConfig } from '../sim/types';
@@ -22,20 +21,105 @@ interface SurfacePalette {
   barren: number;
   dry: number;
   ocean: number;
+  shore: number;
   grass: number;
   lush: number;
   rock: number;
   snow: number;
 }
 
-const DEFAULT_SURFACE_PALETTE: SurfacePalette = {
-  barren: 0xd2bd7e,
-  dry: 0xe8cf93,
-  ocean: 0x36a7e8,
-  grass: 0x6fc45f,
-  lush: 0x38a84e,
-  rock: 0xa8a094,
-  snow: 0xf4f9ff,
+// Curated flat-shaded diorama palettes matching the 9-planet reference sheet.
+const SURFACE_PALETTES: Record<string, SurfacePalette> = {
+  terra: {
+    barren: 0x9b6d48,
+    dry: 0xb7885a,
+    ocean: 0x45b4ea,
+    shore: 0xcfe8f0,
+    grass: 0x7ac14e,
+    lush: 0x459c43,
+    rock: 0x877666,
+    snow: 0xf4f9ff,
+  },
+  dune: {
+    barren: 0xdba95c,
+    dry: 0xf0cc7a,
+    ocean: 0x3db6be,
+    shore: 0xf2e2b2,
+    grass: 0xe4ba66,
+    lush: 0xc99648,
+    rock: 0xbd6e44,
+    snow: 0xf7ecd2,
+  },
+  glaciere: {
+    barren: 0x9fd2ec,
+    dry: 0xcbe8f8,
+    ocean: 0x3b8ec4,
+    shore: 0xdff5ff,
+    grass: 0xb8e0f2,
+    lush: 0x7bbad8,
+    rock: 0x628ea8,
+    snow: 0xf7fbff,
+  },
+  inferna: {
+    barren: 0x463d42,
+    dry: 0x614e4a,
+    ocean: 0xff6e24,
+    shore: 0xffbc3b,
+    grass: 0x804238,
+    lush: 0xc44828,
+    rock: 0x2f2b30,
+    snow: 0xffa64d,
+  },
+  aquaria: {
+    barren: 0xd9bf84,
+    dry: 0xebd89e,
+    ocean: 0x1e86c4,
+    shore: 0x7ce6ea,
+    grass: 0x72c254,
+    lush: 0x3e9e4c,
+    rock: 0x7b9198,
+    snow: 0xeafbff,
+  },
+  sakura: {
+    barren: 0xcfa482,
+    dry: 0xe0c0a0,
+    ocean: 0x5abce0,
+    shore: 0xd4f0f8,
+    grass: 0x8ac264,
+    lush: 0x63a14e,
+    rock: 0x9c929c,
+    snow: 0xffd2e4,
+  },
+  mycelia: {
+    barren: 0x3b2f58,
+    dry: 0x524075,
+    ocean: 0x3cc8d6,
+    shore: 0x8cf0ee,
+    grass: 0x56428c,
+    lush: 0x7b56b8,
+    rock: 0x2d2644,
+    snow: 0xdcf4ff,
+  },
+  aurelia: {
+    barren: 0xb88446,
+    dry: 0xe2c272,
+    ocean: 0x5ea2ad,
+    shore: 0xe4d4a8,
+    grass: 0xd4aa54,
+    lush: 0xb28b3e,
+    rock: 0x8f6b4e,
+    snow: 0xf7edd6,
+  },
+  cosmos: {
+    barren: 0x6b5e54,
+    dry: 0x8e7d6c,
+    ocean: 0x465294,
+    shore: 0x9e9cf0,
+    grass: 0x7e6ea8,
+    lush: 0x5e5488,
+    rock: 0x4f4648,
+    snow: 0xe6dff8,
+  },
 };
 
 function mixHex(a: number, b: number, t: number): number {
@@ -53,16 +137,19 @@ function mixHex(a: number, b: number, t: number): number {
 }
 
 function deriveSurfacePalette(planetId: string, biome?: BiomePalette): SurfacePalette {
-  if (!biome || planetId === 'terra') return DEFAULT_SURFACE_PALETTE;
-  const liftedBg = mixHex(biome.background, 0xffffff, 0.28);
+  const curated = SURFACE_PALETTES[planetId];
+  if (curated) return curated;
+  if (!biome) return SURFACE_PALETTES.terra;
+  const liftedBg = mixHex(biome.background, 0xffffff, 0.24);
   return {
-    barren: mixHex(liftedBg, biome.accent, 0.48),
-    dry: mixHex(biome.accent, biome.secondary, 0.35),
+    barren: mixHex(liftedBg, biome.accent, 0.42),
+    dry: mixHex(biome.accent, biome.secondary, 0.3),
     ocean: biome.water,
-    grass: mixHex(biome.secondary, biome.primary, 0.42),
-    lush: biome.primary,
-    rock: mixHex(liftedBg, 0x9ea2aa, 0.52),
-    snow: mixHex(biome.secondary, 0xf6faff, 0.72),
+    shore: mixHex(biome.water, 0xf2fbff, 0.55),
+    grass: mixHex(biome.secondary, biome.primary, 0.48),
+    lush: mixHex(biome.primary, 0x162418, 0.08),
+    rock: mixHex(liftedBg, 0x7d7a7e, 0.56),
+    snow: mixHex(biome.secondary, 0xf7fbff, 0.78),
   };
 }
 
@@ -72,6 +159,12 @@ function linear(hex: number): [number, number, number] {
     srgbToLinear(((hex >> 8) & 255) / 255),
     srgbToLinear((hex & 255) / 255),
   ];
+}
+
+function hash01(a: number, b: number): number {
+  let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 const INITIAL_ENV: Environment = {
@@ -85,21 +178,30 @@ const INITIAL_ENV: Environment = {
   stability: 38,
 };
 
+/**
+ * Unshared-face low-poly planet sphere: each triangle owns its own vertices,
+ * flat geometric normal, height classification, and subtle facet tone jitter
+ * so the globe reads crisp and sculpted with zero textures and zero extra draw calls.
+ */
 export class PlanetMesh {
   readonly mesh: Mesh3D;
   private readonly geometry: Geometry3D;
-  private readonly colors: Float32Array;
-  private readonly heights: Float32Array;
-  private readonly sourceNormals: Float32Array;
   private readonly sourcePositions: Float32Array;
+  private readonly sourceIndices: Uint32Array;
+  private readonly faceCount: number;
   private readonly positions: Float32Array;
   private readonly normals: Float32Array;
   private readonly uvs: Float32Array;
+  private readonly colors: Float32Array;
   private readonly indices: Uint32Array;
+  private readonly faceHeights: Float32Array;
+  private readonly faceUp: Float32Array;
+  private readonly faceJitter: Float32Array;
+  private readonly faceIsLandSlope: Float32Array;
   private env: Environment = { ...INITIAL_ENV };
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
   private planetId = 'terra';
-  private surfacePalette: SurfacePalette = DEFAULT_SURFACE_PALETTE;
+  private surfacePalette: SurfacePalette = SURFACE_PALETTES.terra;
 
   constructor(
     seed: number,
@@ -113,19 +215,32 @@ export class PlanetMesh {
     this.surfacePalette = deriveSurfacePalette(planetId, biome);
     const base = new IcosahedronGeometry({ radius: 1, detail });
     this.sourcePositions = getAttributeData(base, 'aPosition', 3);
-    this.sourceNormals = getAttributeData(base, 'aNormal', 3);
-    this.uvs = getAttributeData(base, 'aUV', 2);
-    this.indices = new Uint32Array(base.indices as Uint16Array | Uint32Array);
+    this.sourceIndices = base.indices
+      ? new Uint32Array(base.indices)
+      : Uint32Array.from({ length: this.sourcePositions.length / 3 }, (_, i) => i);
+    this.faceCount = this.sourceIndices.length / 3;
+    const vertexCount = this.faceCount * 3;
 
-    this.positions = new Float32Array(this.sourcePositions.length);
-    this.normals = new Float32Array(this.sourcePositions.length);
-    this.colors = new Float32Array((this.sourcePositions.length / 3) * 4);
-    this.heights = new Float32Array(this.sourcePositions.length / 3);
+    this.positions = new Float32Array(vertexCount * 3);
+    this.normals = new Float32Array(vertexCount * 3);
+    this.uvs = new Float32Array(vertexCount * 2);
+    this.colors = new Float32Array(vertexCount * 4);
+    this.indices = new Uint32Array(vertexCount);
+    for (let i = 0; i < vertexCount; i++) this.indices[i] = i;
+
+    this.faceHeights = new Float32Array(this.faceCount);
+    this.faceUp = new Float32Array(this.faceCount);
+    this.faceJitter = new Float32Array(this.faceCount);
+    this.faceIsLandSlope = new Float32Array(this.faceCount);
+
+    for (let f = 0; f < this.faceCount; f++) {
+      this.faceJitter[f] = 0.91 + hash01(f, 31) * 0.18;
+    }
 
     this.geometry = new Geometry3D({
       positions: this.positions,
       normals: this.normals,
-      uvs: new Float32Array(this.uvs),
+      uvs: this.uvs,
       colors: this.colors,
       indices: this.indices,
       dynamic: true,
@@ -133,7 +248,7 @@ export class PlanetMesh {
     });
     this.mesh = new Mesh3D({
       geometry: this.geometry,
-      material: new Material3D({ baseColor: 0xffffff, vertexColors: true, roughness: 0.95, flatShading: true }),
+      material: new Material3D({ baseColor: 0xffffff, vertexColors: true, roughness: 0.92, flatShading: true }),
       eventMode: 'static',
       hitVolume: 'geometry',
       castShadow: false,
@@ -157,6 +272,12 @@ export class PlanetMesh {
   }
 
   private rebuild(seed: number): void {
+    const vertCount = this.sourcePositions.length / 3;
+    const displaced = new Float32Array(this.sourcePositions.length);
+    const heights = new Float32Array(vertCount);
+    const baseline = this.terrain.seaLevel - this.terrain.amplitude * 0.9;
+    const span = Math.max(0.02, this.terrain.amplitude * 2 + this.terrain.ridge * 0.08);
+
     let minX = Infinity;
     let minY = Infinity;
     let minZ = Infinity;
@@ -164,21 +285,23 @@ export class PlanetMesh {
     let maxY = -Infinity;
     let maxZ = -Infinity;
 
-    for (let i = 0; i < this.sourcePositions.length; i += 3) {
-      const length = Math.hypot(this.sourcePositions[i], this.sourcePositions[i + 1], this.sourcePositions[i + 2]) || 1;
-      const nx = this.sourcePositions[i] / length;
-      const ny = this.sourcePositions[i + 1] / length;
-      const nz = this.sourcePositions[i + 2] / length;
+    for (let i = 0; i < vertCount; i++) {
+      const o = i * 3;
+      const sx = this.sourcePositions[o];
+      const sy = this.sourcePositions[o + 1];
+      const sz = this.sourcePositions[o + 2];
+      const len = Math.hypot(sx, sy, sz) || 1;
+      const nx = sx / len;
+      const ny = sy / len;
+      const nz = sz / len;
       const radius = terrainRadius(nx, ny, nz, seed, this.terrain);
       const px = nx * radius;
       const py = ny * radius;
       const pz = nz * radius;
-      this.positions[i] = px;
-      this.positions[i + 1] = py;
-      this.positions[i + 2] = pz;
-      const baseline = this.terrain.seaLevel - this.terrain.amplitude * 0.9;
-      const span = Math.max(0.02, this.terrain.amplitude * 2 + this.terrain.ridge * 0.08);
-      this.heights[i / 3] = (radius - baseline) / span;
+      displaced[o] = px;
+      displaced[o + 1] = py;
+      displaced[o + 2] = pz;
+      heights[i] = (radius - baseline) / span;
       minX = Math.min(minX, px);
       minY = Math.min(minY, py);
       minZ = Math.min(minZ, pz);
@@ -189,40 +312,69 @@ export class PlanetMesh {
 
     this.geometry.bounds3D.set({ x: minX, y: minY, z: minZ }, { x: maxX, y: maxY, z: maxZ });
     this.geometry.boundsSphere.setFromBox(this.geometry.bounds3D);
-    this.normals.fill(0);
-    const a = new Vector3();
-    const b = new Vector3();
-    const c = new Vector3();
-    const edge1 = new Vector3();
-    const edge2 = new Vector3();
-    const faceNormal = new Vector3();
-    for (let i = 0; i < this.indices.length; i += 3) {
-      const ia = this.indices[i] * 3;
-      const ib = this.indices[i + 1] * 3;
-      const ic = this.indices[i + 2] * 3;
-      a.set(this.positions[ia], this.positions[ia + 1], this.positions[ia + 2]);
-      b.set(this.positions[ib], this.positions[ib + 1], this.positions[ib + 2]);
-      c.set(this.positions[ic], this.positions[ic + 1], this.positions[ic + 2]);
-      edge1.copyFrom(b).subtract(a);
-      edge2.copyFrom(c).subtract(a);
-      faceNormal.cross(edge1, edge2);
-      for (const offset of [ia, ib, ic]) {
-        this.normals[offset] += faceNormal.x;
-        this.normals[offset + 1] += faceNormal.y;
-        this.normals[offset + 2] += faceNormal.z;
+
+    for (let f = 0; f < this.faceCount; f++) {
+      const aIdx = this.sourceIndices[f * 3];
+      const bIdx = this.sourceIndices[f * 3 + 1];
+      const cIdx = this.sourceIndices[f * 3 + 2];
+      const ia = aIdx * 3;
+      const ib = bIdx * 3;
+      const ic = cIdx * 3;
+      const ax = displaced[ia];
+      const ay = displaced[ia + 1];
+      const az = displaced[ia + 2];
+      const bx = displaced[ib];
+      const by = displaced[ib + 1];
+      const bz = displaced[ib + 2];
+      const cx = displaced[ic];
+      const cy = displaced[ic + 1];
+      const cz = displaced[ic + 2];
+
+      const ux = bx - ax;
+      const uy = by - ay;
+      const uz = bz - az;
+      const vx = cx - ax;
+      const vy = cy - ay;
+      const vz = cz - az;
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      nx /= nLen;
+      ny /= nLen;
+      nz /= nLen;
+
+      // Ensure face normal points outward from planet center.
+      const mx = (ax + bx + cx) / 3;
+      const my = (ay + by + cy) / 3;
+      const mz = (az + bz + cz) / 3;
+      if (nx * mx + ny * my + nz * mz < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
       }
-    }
-    for (let i = 0; i < this.normals.length; i += 3) {
-      const length = Math.hypot(this.normals[i], this.normals[i + 1], this.normals[i + 2]) || 1;
-      const dot =
-        (this.normals[i] * this.sourceNormals[i] +
-          this.normals[i + 1] * this.sourceNormals[i + 1] +
-          this.normals[i + 2] * this.sourceNormals[i + 2]) /
-        length;
-      const sign = dot < 0 ? -1 : 1;
-      this.normals[i] = (sign * this.normals[i]) / length;
-      this.normals[i + 1] = (sign * this.normals[i + 1]) / length;
-      this.normals[i + 2] = (sign * this.normals[i + 2]) / length;
+
+      const mLen = Math.hypot(mx, my, mz) || 1;
+      const radialDot = Math.max(0, Math.min(1, (nx * mx + ny * my + nz * mz) / mLen));
+
+      this.faceHeights[f] = (heights[aIdx] + heights[bIdx] + heights[cIdx]) / 3;
+      this.faceUp[f] = ny;
+      this.faceIsLandSlope[f] = 1 - radialDot;
+
+      const corners = [
+        [ax, ay, az],
+        [bx, by, bz],
+        [cx, cy, cz],
+      ];
+      for (let k = 0; k < 3; k++) {
+        const o = (f * 3 + k) * 3;
+        this.positions[o] = corners[k][0];
+        this.positions[o + 1] = corners[k][1];
+        this.positions[o + 2] = corners[k][2];
+        this.normals[o] = nx;
+        this.normals[o + 1] = ny;
+        this.normals[o + 2] = nz;
+      }
     }
 
     this.geometry.attributes.aPosition.buffer.update();
@@ -238,40 +390,69 @@ export class PlanetMesh {
     const barren = linear(palette.barren);
     const dry = linear(palette.dry);
     const ocean = linear(palette.ocean);
+    const shore = linear(palette.shore);
     const grass = linear(palette.grass);
     const lush = linear(palette.lush);
     const rock = linear(palette.rock);
     const snow = linear(palette.snow);
     const isVolcanic = this.planetId === 'inferna';
+    const isOceanWorld = this.planetId === 'aquaria';
 
-    for (let i = 0; i < this.heights.length; i++) {
-      const h = this.heights[i];
-      const lowland = h < 0.42;
-      const waterLevel = isVolcanic ? 0.22 : 0.18 + (1 - wet) * 0.12;
+    for (let f = 0; f < this.faceCount; f++) {
+      const h = this.faceHeights[f];
+      const slope = this.faceIsLandSlope[f];
+      const lowland = isOceanWorld ? h < 0.72 : h < 0.44;
+      const waterLevel = isVolcanic ? 0.22 : isOceanWorld ? 0.56 + (1 - wet) * 0.06 : 0.19 + (1 - wet) * 0.11;
+      const isWater = lowland && (isVolcanic ? h < waterLevel : wet > 0.3 && h < waterLevel);
+      const isShore = !isWater && !isVolcanic && wet > 0.34 && h < waterLevel + (isOceanWorld ? 0.07 : 0.055);
+
       let from: [number, number, number];
       let to: [number, number, number];
       let mix: number;
-      if (lowland && (isVolcanic ? h < waterLevel : wet > 0.35 && h < waterLevel)) {
-        from = isVolcanic ? rock : barren;
+
+      if (isWater) {
+        const depth = Math.max(0, Math.min(1, (waterLevel - h) / 0.16));
+        from = shore;
         to = ocean;
-        mix = isVolcanic ? 0.72 : 0.85;
-      } else if (h > 0.78) {
+        mix = 0.55 + depth * 0.45;
+      } else if (isShore) {
+        from = dry;
+        to = shore;
+        mix = 0.35;
+      } else if (h > 0.76 || (h > 0.56 && slope > 0.24)) {
         from = rock;
         to = cold > 0.35 || this.planetId === 'glaciere' ? snow : rock;
-        mix = this.planetId === 'glaciere' ? Math.max(0.65, cold) : cold > 0.35 ? cold : 0;
+        mix = this.planetId === 'glaciere' ? Math.max(0.68, cold) : cold > 0.35 ? cold : 0;
       } else {
-        from = green > 0.25 ? dry : barren;
-        to = green > 0.55 ? lush : grass;
-        mix = Math.max(0, Math.min(1, green * 1.2));
+        // Warm cocoa/biome crust with crisp green/lush meadow patches where thriving.
+        const patchBoost = green * 1.18 + (h > 0.46 && h < 0.68 ? 0.1 : -0.14);
+        const lushMask = Math.max(0, Math.min(1, patchBoost));
+        if (lushMask < 0.38) {
+          from = barren;
+          to = dry;
+          mix = lushMask / 0.38;
+        } else {
+          from = dry;
+          to = lushMask > 0.72 ? lush : grass;
+          mix = (lushMask - 0.38) / 0.62;
+        }
       }
-      const offset = i * 4;
-      const upward = Math.max(0, this.normals[i * 3 + 1]);
-      const slopeShade = 0.93 + upward * 0.07;
-      for (let channel = 0; channel < 3; channel++) {
-        const base = from[channel] + (to[channel] - from[channel]) * mix;
-        this.colors[offset + channel] = base * slopeShade;
+
+      // Cool/warm subtle facet contrast keeps every flat triangle distinct.
+      const upward = Math.max(0, this.faceUp[f]);
+      const jitter = isWater ? 0.96 + (this.faceJitter[f] - 0.91) * 0.45 : this.faceJitter[f];
+      const shade = Math.max(0.76, Math.min(1.16, (0.88 + upward * 0.14) * jitter));
+      const r = (from[0] + (to[0] - from[0]) * mix) * shade;
+      const g = (from[1] + (to[1] - from[1]) * mix) * shade;
+      const b = (from[2] + (to[2] - from[2]) * mix) * shade;
+
+      for (let k = 0; k < 3; k++) {
+        const offset = (f * 3 + k) * 4;
+        this.colors[offset] = r;
+        this.colors[offset + 1] = g;
+        this.colors[offset + 2] = b;
+        this.colors[offset + 3] = 1;
       }
-      this.colors[offset + 3] = 1;
     }
     this.geometry.attributes.aColor.buffer.update();
   }

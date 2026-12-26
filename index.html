@@ -49,23 +49,49 @@
         --stat-stability: #5a87a8;
         --display: "Trebuchet MS", "Avenir Next", "Segoe UI", sans-serif;
         --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+        --nebula-a: rgba(62, 134, 178, .28);
+        --nebula-b: rgba(114, 108, 186, .2);
       }
-      body[data-planet="terra"] { --planet-primary: #4f9d69; --planet-water: #2f7fa8; --planet-accent: #e8c86a; }
-      body[data-planet="dune"] { --planet-primary: #d9a441; --planet-water: #2b8ba0; --planet-accent: #6fb7a1; }
-      body[data-planet="glaciere"] { --planet-primary: #90bfd8; --planet-water: #3a7fa5; --planet-accent: #9ad7ef; }
-      body[data-planet="inferna"] { --planet-primary: #d8542a; --planet-water: #6c2f1a; --planet-accent: #ffa23a; }
-      body[data-planet="aquaria"] { --planet-primary: #2fa4a8; --planet-water: #1b7fb3; --planet-accent: #ff9c6e; }
-      body[data-planet="mycelia"] { --planet-primary: #8a6cd6; --planet-water: #2f6b8a; --planet-accent: #d7f27a; }
-      body[data-planet="sakura"] { --planet-primary: #e48eb5; --planet-water: #5aa8cf; --planet-accent: #ffe6a0; }
-      body[data-planet="aurelia"] { --planet-primary: #d98a32; --planet-water: #3f7f8f; --planet-accent: #f2c85b; }
-      body[data-planet="cosmos"] { --planet-primary: #8f7ce8; --planet-water: #2b3f8a; --planet-accent: #f2e07a; }
+      body[data-planet="terra"] { --planet-primary: #4f9d69; --planet-water: #2f7fa8; --planet-accent: #e8c86a; --nebula-a: rgba(58, 146, 178, .3); --nebula-b: rgba(94, 132, 184, .22); }
+      body[data-planet="dune"] { --planet-primary: #d9a441; --planet-water: #2b8ba0; --planet-accent: #6fb7a1; --nebula-a: rgba(196, 148, 86, .22); --nebula-b: rgba(84, 114, 168, .24); }
+      body[data-planet="glaciere"] { --planet-primary: #90bfd8; --planet-water: #3a7fa5; --planet-accent: #9ad7ef; --nebula-a: rgba(98, 182, 224, .28); --nebula-b: rgba(124, 152, 212, .22); }
+      body[data-planet="inferna"] { --planet-primary: #d8542a; --planet-water: #6c2f1a; --planet-accent: #ffa23a; --nebula-a: rgba(192, 92, 54, .24); --nebula-b: rgba(82, 86, 114, .26); }
+      body[data-planet="aquaria"] { --planet-primary: #2fa4a8; --planet-water: #1b7fb3; --planet-accent: #ff9c6e; --nebula-a: rgba(46, 174, 198, .3); --nebula-b: rgba(62, 112, 178, .26); }
+      body[data-planet="mycelia"] { --planet-primary: #8a6cd6; --planet-water: #2f6b8a; --planet-accent: #d7f27a; --nebula-a: rgba(132, 92, 206, .3); --nebula-b: rgba(56, 168, 178, .24); }
+      body[data-planet="sakura"] { --planet-primary: #e48eb5; --planet-water: #5aa8cf; --planet-accent: #ffe6a0; --nebula-a: rgba(212, 132, 174, .26); --nebula-b: rgba(78, 128, 178, .24); }
+      body[data-planet="aurelia"] { --planet-primary: #d98a32; --planet-water: #3f7f8f; --planet-accent: #f2c85b; --nebula-a: rgba(208, 156, 76, .24); --nebula-b: rgba(72, 108, 158, .24); }
+      body[data-planet="cosmos"] { --planet-primary: #8f7ce8; --planet-water: #2b3f8a; --planet-accent: #f2e07a; --nebula-a: rgba(132, 118, 212, .26); --nebula-b: rgba(64, 92, 158, .24); }
 
       * { box-sizing: border-box; }
       html, body {
         margin: 0; height: 100%; overflow: hidden;
-        background: var(--night); color: var(--ink);
+        color: var(--ink);
         font-family: var(--display);
         -webkit-font-smoothing: antialiased;
+        background-color: #0b1426;
+        background-image:
+          radial-gradient(2px 2px at 11% 18%, rgba(255, 255, 255, .95), transparent),
+          radial-gradient(1.5px 1.5px at 19% 41%, rgba(205, 232, 255, .86), transparent),
+          radial-gradient(1.2px 1.2px at 26% 68%, rgba(210, 234, 255, .88), transparent),
+          radial-gradient(2.2px 2.2px at 34% 24%, rgba(255, 246, 214, .9), transparent),
+          radial-gradient(1.2px 1.2px at 42% 14%, rgba(255, 255, 255, .82), transparent),
+          radial-gradient(1.5px 1.5px at 58% 20%, rgba(214, 238, 255, .82), transparent),
+          radial-gradient(1.2px 1.2px at 66% 36%, rgba(255, 255, 255, .78), transparent),
+          radial-gradient(2px 2px at 78% 18%, rgba(214, 238, 255, .95), transparent),
+          radial-gradient(1.4px 1.4px at 84% 44%, rgba(255, 244, 218, .82), transparent),
+          radial-gradient(1.2px 1.2px at 88% 58%, rgba(255, 255, 255, .84), transparent),
+          radial-gradient(1.8px 1.8px at 32% 84%, rgba(255, 238, 200, .82), transparent),
+          radial-gradient(1.2px 1.2px at 72% 82%, rgba(220, 242, 255, .86), transparent),
+          radial-gradient(1.5px 1.5px at 9% 52%, rgba(255, 255, 255, .78), transparent),
+          radial-gradient(1.3px 1.3px at 54% 88%, rgba(255, 255, 255, .74), transparent),
+          radial-gradient(1.2px 1.2px at 22% 91%, rgba(210, 236, 255, .74), transparent),
+          radial-gradient(1.6px 1.6px at 81% 76%, rgba(255, 255, 255, .85), transparent),
+          radial-gradient(1px 1px at 47% 72%, rgba(205, 232, 255, .7), transparent),
+          radial-gradient(1px 1px at 69% 12%, rgba(255, 255, 255, .75), transparent),
+          radial-gradient(ellipse 62% 44% at 22% 28%, var(--nebula-a), transparent 70%),
+          radial-gradient(ellipse 58% 48% at 78% 70%, var(--nebula-b), transparent 72%),
+          radial-gradient(ellipse 40% 24% at 62% 26%, rgba(164, 214, 244, .11), transparent 72%),
+          radial-gradient(ellipse 92% 72% at 50% 48%, #1d3556 0%, #101e36 58%, #091122 100%);
       }
 
       /* Custom storybook scrollbars */
@@ -761,7 +787,7 @@
         #object-list button { min-height: 48px; }
         #topbar .actions { margin-left: auto; gap: 4px; }
         #topbar .actions button { font-size: 10px; padding: 6px 6px; min-height: 48px; white-space: nowrap; }
-        #toast { top: 116px; max-width: calc(100% - 24px); }
+        #toast { top: 196px; max-width: calc(100% - 24px); font-size: 11px; padding: 6px 10px; }
         #mission { display: none; }
       }
 
@@ -771,7 +797,7 @@
         #topbar .actions { width: 100%; justify-content: space-between; gap: 3px; overflow-x: auto; scrollbar-width: none; }
         #topbar .actions::-webkit-scrollbar { display: none; }
         #topbar .actions button { flex: 0 0 auto; padding: 4px 6px; font-size: 9.5px; letter-spacing: -.01em; }
-        #stats-panel { top: 196px; bottom: 184px; width: 148px; }
+        #stats-panel { top: 196px; bottom: 214px; width: 148px; }
         .main-menu { padding: 12px; }
         .menu-sheet { grid-template-columns: 1fr; gap: 14px; padding: 18px 18px 18px 24px; max-height: calc(100vh - 24px); overflow-y: auto; border-radius: 14px; }
         .menu-planet { width: 58px; height: 58px; }

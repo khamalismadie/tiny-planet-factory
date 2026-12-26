@@ -27,59 +27,60 @@ interface Part {
 }
 
 const PALETTE = {
-  bark: 0x8a5a34,
-  leafDark: 0x2f8a4f,
-  leaf: 0x4fb765,
-  leafLight: 0x7ed889,
-  stone: 0xa8a094,
-  stoneLight: 0xc8c0b2,
-  stoneDark: 0x7c756b,
-  sand: 0xf0d28b,
-  sandLight: 0xffe8ae,
-  water: 0x36a7e8,
-  waterLight: 0x8adaf7,
-  lake: 0x4fd0e8,
-  snow: 0xf4f9ff,
-  petal: 0xf294c0,
-  petalLight: 0xffb7d6,
-  pollen: 0xffd75e,
-  stem: 0x5caf4f,
-  deer: 0xd08a4f,
-  deerLight: 0xf0c493,
-  fox: 0xf4793c,
-  foxLight: 0xffdcc2,
-  bird: 0x5fd4f5,
-  birdLight: 0xc8f0fb,
-  beak: 0xffb43f,
-  fish: 0x42c2df,
-  fishLight: 0xa8edf2,
-  insect: 0x6fd468,
-  insectLight: 0xe6f58b,
-  shadowCanopy: 0x3a5b4a,
-  shadowSoil: 0x4a5542,
-  shadowStone: 0x4e5254,
-  shadowWater: 0x2b5f7a,
-  leafPine: 0x34885f,
-  leafSakura: 0xf4aecd,
-  leafSakuraLight: 0xffd0e2,
-  sunflower: 0xffd04d,
-  sunflowerLight: 0xffe58a,
-  lotus: 0xf0a2cf,
-  lavender: 0xa98be0,
-  lavenderLight: 0xd0b8f2,
-  moss: 0x55a368,
-  arctic: 0xf0f6fa,
-  fennec: 0xf0cd94,
-  parrot: 0x4fd6a0,
-  swallow: 0x5485b8,
-  koi: 0xf28a5e,
-  butterfly: 0xd49ae8,
-  crystal: 0xa48cf0,
-  crystalLight: 0xcfbffa,
-  ice: 0xb8e8fb,
-  storm: 0x5a86a8,
-  lava: 0xf36c3f,
-  ash: 0x5a5a64,
+  bark: 0x6f472c,
+  leafDark: 0x2a7a42,
+  leaf: 0x4db052,
+  leafLight: 0x84d158,
+  stone: 0x9c8e80,
+  stoneLight: 0xc2b4a2,
+  stoneDark: 0x6e6258,
+  sand: 0xebcb7e,
+  sandLight: 0xfce5a4,
+  water: 0x269de0,
+  waterLight: 0x8ee6f5,
+  lake: 0x45bce8,
+  foam: 0xe6f8ff,
+  snow: 0xf7fbff,
+  petal: 0xf49bc2,
+  petalLight: 0xffd2e5,
+  pollen: 0xffd84d,
+  stem: 0x4ea646,
+  deer: 0xbc7742,
+  deerLight: 0xebd0a7,
+  fox: 0xea6d33,
+  foxLight: 0xffebd6,
+  bird: 0x4ccaf2,
+  birdLight: 0xcff4fc,
+  beak: 0xffb236,
+  fish: 0x35c0df,
+  fishLight: 0xb2f2f8,
+  insect: 0x64d464,
+  insectLight: 0xebf88e,
+  shadowCanopy: 0x2e4a38,
+  shadowSoil: 0x4a3d32,
+  shadowStone: 0x423e3b,
+  shadowWater: 0x1e526e,
+  leafPine: 0x2f7d52,
+  leafSakura: 0xf49ec4,
+  leafSakuraLight: 0xffd4e6,
+  sunflower: 0xffcf3d,
+  sunflowerLight: 0xffe885,
+  lotus: 0xf29cd0,
+  lavender: 0xa27ee6,
+  lavenderLight: 0xd4bcf6,
+  moss: 0x56a85c,
+  arctic: 0xf2f8fc,
+  fennec: 0xf0c888,
+  parrot: 0x42d498,
+  swallow: 0x4c7eb8,
+  koi: 0xf27d4e,
+  butterfly: 0xd08eee,
+  crystal: 0x64d8e8,
+  crystalLight: 0xc4f8ff,
+  ice: 0x9eddf8,
+  storm: 0x4e7c9e,
+  lava: 0xff6e24,
+  ash: 0x4a4448,
 };
 
 function linearColor(hex: number): [number, number, number] {
@@ -245,21 +246,46 @@ function mergeParts(parts: Part[], baseLift: number): AssetGeometry {
           : face * 3 + corner;
         return transform(index);
       });
-      const upward = (src[0].ny + src[1].ny + src[2].ny) / 3;
+      // Compute exact flat triangle normal so every facet catches light crisply like carved wood/stone.
+      const ux = src[1].x - src[0].x;
+      const uy = src[1].y - src[0].y;
+      const uz = src[1].z - src[0].z;
+      const vx = src[2].x - src[0].x;
+      const vy = src[2].y - src[0].y;
+      const vz = src[2].z - src[0].z;
+      let fnx = uy * vz - uz * vy;
+      let fny = uz * vx - ux * vz;
+      let fnz = ux * vy - uy * vx;
+      const fnLen = Math.hypot(fnx, fny, fnz) || 1;
+      fnx /= fnLen;
+      fny /= fnLen;
+      fnz /= fnLen;
+      const avgNx = src[0].nx + src[1].nx + src[2].nx;
+      const avgNy = src[0].ny + src[1].ny + src[2].ny;
+      const avgNz = src[0].nz + src[1].nz + src[2].nz;
+      if (fnx * avgNx + fny * avgNy + fnz * avgNz < 0) {
+        fnx = -fnx;
+        fny = -fny;
+        fnz = -fnz;
+      }
+
       const facet = hash01(p, face);
-      const shade = clamp(0.94 + upward * 0.08 + (facet - 0.5) * 0.06, 0.82, 1.1);
+      const shade = clamp(0.89 + fny * 0.14 + (facet - 0.5) * 0.1, 0.72, 1.15);
+      // Warm sunlit upper facets, gently cool shadowed undersides.
+      const warm = fny > 0 ? fny * 0.045 : 0;
+      const cool = fny < 0 ? -fny * 0.065 : 0;
       for (const vertex of src) {
         positions[out * 3] = vertex.x;
         positions[out * 3 + 1] = vertex.y;
         positions[out * 3 + 2] = vertex.z;
-        normals[out * 3] = vertex.nx;
-        normals[out * 3 + 1] = vertex.ny;
-        normals[out * 3 + 2] = vertex.nz;
+        normals[out * 3] = fnx;
+        normals[out * 3 + 1] = fny;
+        normals[out * 3 + 2] = fnz;
         uvs[out * 2] = vertex.u;
         uvs[out * 2 + 1] = vertex.v;
-        colors[out * 4] = cr * shade;
-        colors[out * 4 + 1] = cg * shade;
-        colors[out * 4 + 2] = cb * shade;
+        colors[out * 4] = cr * shade * (1 + warm - cool * 0.55);
+        colors[out * 4 + 1] = cg * shade * (1 + warm * 0.5 - cool * 0.15);
+        colors[out * 4 + 2] = cb * shade * (1 - warm * 0.4 + cool * 0.65);
         colors[out * 4 + 3] = 1;
         indices[out] = out;
         minY = Math.min(minY, vertex.y);
@@ -272,7 +298,7 @@ function mergeParts(parts: Part[], baseLift: number): AssetGeometry {
   const heightSpan = Math.max(1e-6, maxY - minY);
   for (let v = 0; v < vertexCount; v++) {
     const t = (positions[v * 3 + 1] - minY) / heightSpan;
-    const heightShade = 0.9 + t * 0.12;
+    const heightShade = 0.85 + t * 0.19;
     colors[v * 4] *= heightShade;
     colors[v * 4 + 1] *= heightShade;
     colors[v * 4 + 2] *= heightShade;
@@ -535,28 +561,30 @@ function buildMountain(variant = 0): AssetGeometry {
 
 function buildOcean(variant = 0): AssetGeometry {
   const colors = [
-    [PALETTE.water, PALETTE.waterLight, PALETTE.waterLight],
-    [PALETTE.storm, 0x6f97b8, 0xa8c6dc],
-    [PALETTE.ice, PALETTE.snow, PALETTE.waterLight],
-  ][variant] ?? [PALETTE.water, PALETTE.waterLight, PALETTE.waterLight];
+    [PALETTE.water, PALETTE.waterLight, PALETTE.foam, PALETTE.sandLight],
+    [PALETTE.storm, 0x6f97b8, 0xb6d6ec, 0x9ca4b0],
+    [PALETTE.ice, PALETTE.snow, 0xffffff, 0xcbe8f8],
+  ][variant] ?? [PALETTE.water, PALETTE.waterLight, PALETTE.foam, PALETTE.sandLight];
   const w = [1, 0.98, 1.02][variant] ?? 1;
   return defineAsset([
-    widen(cylinder(0.22, 0.22, 0.018, 16, colors[0], [0, 0.009, 0]), w),
-    widen(cylinder(0.07, 0.07, 0.019, 12, colors[1], [-0.075, 0.011, 0.045]), w),
-    widen(cylinder(0.05, 0.05, 0.019, 10, colors[2], [0.09, 0.011, -0.05]), w),
+    widen({ geometry: discGeometry(0.232, 16), color: colors[3], position: [0, 0.0005, 0] }, w),
+    widen(cylinder(0.214, 0.218, 0.018, 16, colors[0], [0, 0.009, 0]), w),
+    widen(cylinder(0.068, 0.068, 0.019, 10, colors[1], [-0.075, 0.011, 0.045]), w),
+    widen(cylinder(0.044, 0.044, 0.019, 8, colors[2], [0.09, 0.011, -0.05]), w),
   ], 0.012);
 }
 
 function buildLake(variant = 0): AssetGeometry {
   const colors = [
-    [PALETTE.lake, PALETTE.waterLight],
-    [0x3fa9a0, 0x9fe0cf],
-    [PALETTE.crystal, PALETTE.crystalLight],
-  ][variant] ?? [PALETTE.lake, PALETTE.waterLight];
+    [PALETTE.lake, PALETTE.waterLight, PALETTE.foam],
+    [0x3fa9a0, 0x9fe0cf, 0xf2e4bc],
+    [PALETTE.crystal, PALETTE.crystalLight, 0xffffff],
+  ][variant] ?? [PALETTE.lake, PALETTE.waterLight, PALETTE.foam];
   const w = [1, 0.97, 1.02][variant] ?? 1;
   return defineAsset([
-    widen(cylinder(0.13, 0.13, 0.018, 14, colors[0], [0, 0.009, 0]), w),
-    widen(cylinder(0.045, 0.045, 0.019, 10, colors[1], [-0.04, 0.011, 0.025]), w),
+    widen({ geometry: discGeometry(0.142, 14), color: colors[2], position: [0, 0.0005, 0] }, w),
+    widen(cylinder(0.128, 0.13, 0.018, 14, colors[0], [0, 0.009, 0]), w),
+    widen(cylinder(0.044, 0.044, 0.019, 9, colors[1], [-0.04, 0.011, 0.025]), w),
   ], 0.012);
 }
 

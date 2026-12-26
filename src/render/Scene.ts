@@ -2,6 +2,7 @@ import { AmbientLight, DirectionalLight, View3D } from '@pixi/3d';
 import { OrbitCamera } from '@pixi/3d/extras';
 import type { QualitySettings } from '../app/quality';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type ObjectType, type PlacedObject, type SpeciesId, type TerrainConfig, type WeatherType, type WildlifeAgent } from '../sim/types';
+import { AsteroidBelt } from './AsteroidBelt';
 import { createAssetResolvers, type AssetGeometry, type AssetResolvers } from './assetGeometry';
 import { PlanetMesh, type BiomePalette } from './PlanetMesh';
 import { PlacementFx } from './PlacementFx';
@@ -28,6 +29,7 @@ export class GameScene {
   private resolvers: AssetResolvers;
   private readonly weatherFx: WeatherFx;
   private readonly placementFx: PlacementFx;
+  private readonly asteroids: AsteroidBelt;
   private seed: number;
   private planetId: string;
   private biomePalette?: BiomePalette;
@@ -53,7 +55,7 @@ export class GameScene {
     this.view = new View3D({
       autoResize: true,
       toneMapping: 'aces',
-      environment: { skyColor: 0xcfe0ff, groundColor: 0x6b6250, intensity: 0.8 },
+      environment: { skyColor: 0xcbe4ff, groundColor: 0x5c4836, intensity: 0.85 },
     });
     this.view.camera.fov = 45;
     this.view.camera.near = 0.1;
@@ -74,14 +76,14 @@ export class GameScene {
       autoUpdate: false,
     });
 
-    this.sun = new DirectionalLight({ color: 0xfff2dc, intensity: 3 });
-    this.sun.position.set(4, 6, 5);
+    this.sun = new DirectionalLight({ color: 0xfff0d2, intensity: 2.85 });
+    this.sun.position.set(4.2, 6.2, 4.8);
     this.sun.lookAt({ x: 0, y: 0, z: 0 });
-    // Cool counter-light separates the planet silhouette from the dark background.
-    this.rim = new DirectionalLight({ color: 0x8fc4ff, intensity: 0.9 });
-    this.rim.position.set(-5, 2, -4);
+    // Cool counter-light carves crisp low-poly silhouette against the starry nebula backdrop.
+    this.rim = new DirectionalLight({ color: 0x8dd2ff, intensity: 1.15 });
+    this.rim.position.set(-5.2, 2.2, -4.2);
     this.rim.lookAt({ x: 0, y: 0, z: 0 });
-    this.ambient = new AmbientLight({ color: 0x8090ff, intensity: 0.3 });
+    this.ambient = new AmbientLight({ color: 0x6c88b8, intensity: 0.38 });
     this.view.root.addChild(this.sun, this.rim, this.ambient);
 
     this.planet = new PlanetMesh(seed, settings.planetDetail, renderTerrain, planetId, palette);
@@ -89,6 +91,8 @@ export class GameScene {
     this.wildlife = new WildlifeRenderer(this.view, settings.wildlifeCapacity, this.resolvers.species);
     this.weatherFx = new WeatherFx(this.view, seed, settings.maxClouds, settings.maxDrops, renderTerrain);
     this.weatherFx.setBiomeTint(planetId);
+    this.asteroids = new AsteroidBelt(this.view);
+    this.asteroids.setBiomeTint(planetId);
     this.placementFx = new PlacementFx(this.view);
     this.view.root.addChild(this.planet.mesh);
     this.applyBiomeLighting('sunny');
@@ -112,19 +116,20 @@ export class GameScene {
     this.wildlife.setAssets(this.resolvers.species);
     this.weatherFx.setTerrain(seed, renderTerrain);
     this.weatherFx.setBiomeTint(planetId);
+    this.asteroids.setBiomeTint(planetId);
     this.placementFx.reset();
     this.applyBiomeLighting('sunny');
   }
 
   private applyBiomeLighting(weather: WeatherType): void {
-    const baseRim = this.biomePalette ? mixLight(this.biomePalette.secondary, 0x9cd0ff, 0.45) : 0x8fc4ff;
-    const baseAmbient = this.biomePalette ? mixLight(this.biomePalette.primary, 0x8090ff, 0.6) : 0x8090ff;
-    const baseSun = this.biomePalette ? mixLight(this.biomePalette.accent, 0xfff5e4, 0.72) : 0xfff2dc;
-    this.sun.color = weather === 'storm' ? mixLight(baseSun, 0x9ab0cc, 0.55) : weather === 'snow' ? mixLight(baseSun, 0xe8f4ff, 0.55) : baseSun;
+    const baseRim = this.biomePalette ? mixLight(this.biomePalette.secondary, 0x92d4ff, 0.5) : 0x8dd2ff;
+    const baseAmbient = this.biomePalette ? mixLight(this.biomePalette.primary, 0x6c88b8, 0.65) : 0x6c88b8;
+    const baseSun = this.biomePalette ? mixLight(this.biomePalette.accent, 0xfff3d8, 0.78) : 0xfff0d2;
+    this.sun.color = weather === 'storm' ? mixLight(baseSun, 0x94acc9, 0.55) : weather === 'snow' ? mixLight(baseSun, 0xe8f5ff, 0.55) : baseSun;
     this.rim.color = baseRim;
-    this.ambient.color = weather === 'storm' ? mixLight(baseAmbient, 0x54688c, 0.5) : baseAmbient;
-    this.sun.intensity = weather === 'storm' ? 1.65 : weather === 'snow' ? 2.1 : weather === 'rain' ? 2.35 : 3;
-    this.rim.intensity = weather === 'storm' ? 1.15 : 0.92;
+    this.ambient.color = weather === 'storm' ? mixLight(baseAmbient, 0x485e82, 0.5) : baseAmbient;
+    this.sun.intensity = weather === 'storm' ? 1.6 : weather === 'snow' ? 2.15 : weather === 'rain' ? 2.35 : 2.85;
+    this.rim.intensity = weather === 'storm' ? 1.25 : 1.15;
   }
 
   propAsset(type: ObjectType): AssetGeometry {
@@ -185,6 +190,7 @@ export class GameScene {
 
   update(deltaSeconds: number): void {
     this.weatherFx.update(deltaSeconds);
+    this.asteroids.update(deltaSeconds);
     this.props.update(deltaSeconds);
     this.wildlife.update(deltaSeconds);
     this.placementFx.update(deltaSeconds);
