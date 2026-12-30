@@ -28,7 +28,12 @@ const topbarLayout = await page.evaluate(() => {
   const container = actions.getBoundingClientRect();
   const scrollable = actions.scrollWidth > actions.clientWidth + 1
     && getComputedStyle(actions).overflowX === 'auto';
-  const lastButton = actions.querySelector('button:last-of-type');
+  const visibleButtons = [...actions.querySelectorAll('button')].filter((button) => {
+    const style = getComputedStyle(button);
+    const rect = button.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+  });
+  const lastButton = visibleButtons.at(-1);
   if (lastButton) {
     actions.scrollLeft = Math.max(0, actions.scrollWidth - actions.clientWidth);
   }
