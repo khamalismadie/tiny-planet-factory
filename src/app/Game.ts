@@ -834,6 +834,7 @@ export class Game {
       }
     }
     this.app.ticker.add((ticker) => {
+      const frameWorkStartedAt = performance.now();
       this.scene.updateCamera();
       this.walkUpdate(ticker.deltaMS / 1000);
       this.scene.update(ticker.deltaMS / 1000);
@@ -858,7 +859,8 @@ export class Game {
         this.telemetry.record('objective_shown', this.telemetryContext());
       }
       this.perf.add(ticker.deltaMS);
-      this.qa?.add(ticker.deltaMS);
+      // Measure application update work separately from the runner's RAF cadence.
+      this.qa?.add(ticker.deltaMS, performance.now() - frameWorkStartedAt);
       const qaReport = this.qa?.tick(performance.now());
       if (qaReport) this.finishQa(qaReport);
       this.frameCount++;
