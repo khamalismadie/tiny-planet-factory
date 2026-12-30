@@ -925,6 +925,30 @@ export class Game {
           return config && definition ? scoreHabitat(definition, habitatContextFor(this.state, config)) : null;
         },
         metrics: () => this.metrics(),
+        drawBreakdown: async () => {
+          const root = this.scene.view.root as unknown as {
+            children?: Array<{ visible: boolean; constructor?: { name?: string } }>;
+          };
+          if (!root.children) return { error: 'scene root children unavailable' };
+          const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          await nextFrame();
+          const baseline = this.lastDraws;
+          const samples: Array<{ node: string; hiddenDrawCalls: number; savedDrawCalls: number }> = [];
+          for (const child of root.children) {
+            const wasVisible = child.visible;
+            child.visible = false;
+            await nextFrame();
+            const hiddenDrawCalls = this.lastDraws;
+            samples.push({
+              node: child.constructor?.name ?? 'unknown',
+              hiddenDrawCalls,
+              savedDrawCalls: baseline - hiddenDrawCalls,
+            });
+            child.visible = wasVisible;
+            await nextFrame();
+          }
+          return { baseline, samples };
+        },
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
         telemetry: () => this.telemetry.exportJson(),
         camera: () => ({
