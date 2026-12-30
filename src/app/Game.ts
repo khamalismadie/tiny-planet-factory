@@ -61,6 +61,8 @@ export class Game {
   private nextDrawVertexArrayId = 1;
   private drawCallsByProgram: Record<string, number> = {};
   private drawCallsByVertexArray: Record<string, number> = {};
+  private drawCallSignatures: Record<string, number> = {};
+  private lastDrawCallSignatures: Record<string, number> = {};
   private lastDrawCallsByProgram: Record<string, number> = {};
   private lastDrawCallsByVertexArray: Record<string, number> = {};
   private envHistory: Array<{ tick: number; fertility: number; water: number; biodiversity: number; health: number }> = [];
@@ -851,15 +853,19 @@ export class Game {
             this.drawCallsByProgram[key] = (this.drawCallsByProgram[key] ?? 0) + 1;
           }
           const vertexArray = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
+          let vertexArrayId = 0;
           if (vertexArray) {
             let id = this.drawVertexArrayIds.get(vertexArray);
             if (!id) {
               id = this.nextDrawVertexArrayId++;
               this.drawVertexArrayIds.set(vertexArray, id);
             }
+            vertexArrayId = id;
             const key = `vao-${id}`;
             this.drawCallsByVertexArray[key] = (this.drawCallsByVertexArray[key] ?? 0) + 1;
           }
+          const signature = `${name}|${args.map((value) => typeof value === 'number' ? value : String(value)).join(',')}|vao-${vertexArrayId}`;
+          this.drawCallSignatures[signature] = (this.drawCallSignatures[signature] ?? 0) + 1;
           return (original as (...a: unknown[]) => unknown)(...args);
         };
       }
@@ -913,10 +919,12 @@ export class Game {
       this.lastDrawCallKinds = { ...this.drawCallKinds };
       this.lastDrawCallsByProgram = { ...this.drawCallsByProgram };
       this.lastDrawCallsByVertexArray = { ...this.drawCallsByVertexArray };
+      this.lastDrawCallSignatures = { ...this.drawCallSignatures };
       this.drawCalls = 0;
       this.drawCallKinds = {};
       this.drawCallsByProgram = {};
       this.drawCallsByVertexArray = {};
+      this.drawCallSignatures = {};
     }, undefined, UPDATE_PRIORITY.HIGH);
 
     const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
@@ -967,6 +975,7 @@ export class Game {
           byWebGLCall: { ...this.lastDrawCallKinds },
           byProgram: { ...this.lastDrawCallsByProgram },
           byVertexArray: { ...this.lastDrawCallsByVertexArray },
+          bySignature: { ...this.lastDrawCallSignatures },
         }),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
         telemetry: () => this.telemetry.exportJson(),
