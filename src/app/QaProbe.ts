@@ -63,6 +63,7 @@ export interface QaReport {
   frames: number;
   p50ms: number;
   p95ms: number;
+  frameIntervalP95ms: number;
   fps: number;
   bootMs: number;
   quality: {
@@ -110,6 +111,7 @@ function percentile(sorted: number[], p: number): number {
 
 export class QaProbe {
   private readonly samples: number[] = [];
+  private readonly frameIntervals: number[] = [];
   private readonly startedAt = performance.now();
   private finishedAt = 0;
   private installPromptSeen = false;
@@ -123,8 +125,10 @@ export class QaProbe {
     }, { once: true });
   }
 
-  add(ms: number): void {
-    if (!this.finishedAt) this.samples.push(ms);
+  add(frameIntervalMs: number, workloadMs: number): void {
+    if (this.finishedAt) return;
+    this.frameIntervals.push(frameIntervalMs);
+    this.samples.push(workloadMs);
   }
 
   tick(now: number): QaReport | null {
@@ -135,7 +139,9 @@ export class QaProbe {
 
   report(): QaReport {
     const sorted = [...this.samples].sort((a, b) => a - b);
+    const intervals = [...this.frameIntervals].sort((a, b) => a - b);
     const p50ms = percentile(sorted, 0.5);
+    const intervalP50ms = percentile(intervals, 0.5);
     const nav = navigator as Navigator & { deviceMemory?: number };
     const ctx = this.context();
     return {
@@ -146,7 +152,8 @@ export class QaProbe {
       frames: sorted.length,
       p50ms: Number(p50ms.toFixed(2)),
       p95ms: Number(percentile(sorted, 0.95).toFixed(2)),
-      fps: Number((p50ms > 0 ? 1000 / p50ms : 0).toFixed(1)),
+      frameIntervalP95ms: Number(percentile(intervals, 0.95).toFixed(2)),
+      fps: Number((intervalP50ms > 0 ? 1000 / intervalP50ms : 0).toFixed(1)),
       bootMs: Math.round(ctx.bootMs),
       quality: {
         tier: ctx.qualityTier,

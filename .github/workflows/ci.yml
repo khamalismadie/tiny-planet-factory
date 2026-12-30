@@ -5,25 +5,102 @@ on:
     branches: ["main"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  gates:
+  build:
+    name: Build and bundle budget
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Eight gates
-        run: npm test
       - name: Build
         run: npm run build
       - name: App chunk budget
         run: |
           APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
+          test -n "$APP_JS"
           SIZE=$(stat -c %s "$APP_JS")
           echo "app chunk: $SIZE bytes ($APP_JS)"
           node -e "if (Number(process.argv[1]) >= 100000) { console.error('app chunk >= 100 kB'); process.exit(1); }" "$SIZE"
       - name: Whitespace check
         run: git diff --check
+
+  sim:
+    name: QA - simulation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:sim
+
+  scale:
+    name: QA - art scale
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:scale
+
+  terrain:
+    name: QA - terrain render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:terrain
+
+  browser:
+    name: QA - browser gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build preview
+        run: npm run build
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Preview server is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/tpf-preview.log
+          echo "Preview server failed to start"
+          exit 1
+      - name: Smoke gate
+        run: npm run test:smoke
+      - name: Device gate
+        run: npm run test:device
+      - name: Performance gate
+        run: npm run test:qa-load
+      - name: Menu gate
+        run: npm run test:menu
+      - name: Layout gate
+        run: npm run test:layout
