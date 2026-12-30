@@ -65,12 +65,36 @@ const weather = metrics.weather;
 const atmospheric = ['Hujan', 'Badai', 'Salju'].includes(weather);
 const drawCallBudget = atmospheric ? 20 : 18;
 
+const drawBreakdown = report.scene.drawCalls > drawCallBudget
+  ? await page.evaluate(async () => {
+      const root = window.__game?.scene?.view?.root;
+      if (!root?.children) return { error: 'scene root children unavailable' };
+      const waitFrame = () => new Promise((resolve) => setTimeout(resolve, 120));
+      const samples = [];
+      await waitFrame();
+      const baseline = window.__game.metrics().drawCalls;
+      for (const child of root.children) {
+        const wasVisible = child.visible;
+        child.visible = false;
+        await waitFrame();
+        samples.push({
+          node: child.constructor?.name ?? 'unknown',
+          hiddenDrawCalls: window.__game.metrics().drawCalls,
+          savedDrawCalls: baseline - window.__game.metrics().drawCalls,
+        });
+        child.visible = wasVisible;
+        await waitFrame();
+      }
+      return { baseline, samples };
+    })
+  : null;
+
 assert(report.scene.objects === objects, `objek QA ${report.scene.objects},expected ${objects}`);
 assert(report.quality.tier === tier, `quality tier ${report.quality.tier}, expected ${tier}`);
 assert(report.quality.downgrades === 0, `adaptive downgrade terjadi ${report.quality.downgrades}x`);
 assert(report.p95ms <= 33, `update workload p95 ${report.p95ms} ms melebihi target 33 ms`);
 assert(report.scene.drawCalls <= drawCallBudget,
-  `draw call ${report.scene.drawCalls} melebihi budget ${drawCallBudget} untuk cuaca ${weather}`);
+  `draw call ${report.scene.drawCalls} melebihi budget ${drawCallBudget} untuk cuaca ${weather}; breakdown ${JSON.stringify(drawBreakdown)}`);
 const unexpected = errors.filter((error) => !isKnownShaderWarning(error));
 assert(report.scene.contextLost === false || unexpected.length === 0,
   `error tak terduga: ${JSON.stringify(unexpected)}`);
