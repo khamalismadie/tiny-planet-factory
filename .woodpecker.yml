@@ -1,6 +1,6 @@
 # Tiny Planet Factory — Woodpecker CI
-# One container keeps the installed Chromium browser and OS libraries available
-# to every browser-based QA gate in this pipeline.
+# Keep browser gates in one container so Chromium and its system libraries
+# are shared. Independent CPU-only gates run alongside the production build.
 
 when:
   - event: [push, pull_request]
@@ -15,6 +15,44 @@ steps:
       - node --version
       - npm --version
       - npm ci --prefer-offline
+      - |
+        set +e
+        npm run build > /tmp/tpf-build.log 2>&1 &
+        BUILD_PID=$!
+        npm run test:sim > /tmp/tpf-sim.log 2>&1 &
+        SIM_PID=$!
+        npm run test:scale > /tmp/tpf-scale.log 2>&1 &
+        SCALE_PID=$!
+        npm run test:terrain > /tmp/tpf-terrain.log 2>&1 &
+        TERRAIN_PID=$!
+
+        wait "$BUILD_PID"; BUILD_STATUS=$?
+        wait "$SIM_PID"; SIM_STATUS=$?
+        wait "$SCALE_PID"; SCALE_STATUS=$?
+        wait "$TERRAIN_PID"; TERRAIN_STATUS=$?
+
+        cat /tmp/tpf-build.log /tmp/tpf-sim.log /tmp/tpf-scale.log /tmp/tpf-terrain.log
+        if [ "$BUILD_STATUS" -ne 0 ] || [ "$SIM_STATUS" -ne 0 ] || [ "$SCALE_STATUS" -ne 0 ] || [ "$TERRAIN_STATUS" -ne 0 ]; then
+          echo "Build or parallel simulation gate failed"
+          exit 1
+        fi
       - npx playwright install --with-deps chromium
-      - npm run build
-      - npm test
+      - |
+        npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
+        PREVIEW_PID=$!
+        for attempt in $(seq 1 30); do
+          if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+            echo "Preview server is ready (pid $PREVIEW_PID)"
+            break
+          fi
+          sleep 1
+        done
+        if ! curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+          cat /tmp/tpf-preview.log
+          exit 1
+        fi
+      - npm run test:smoke
+      - npm run test:device
+      - npm run test:qa-load
+      - npm run test:menu
+      - npm run test:layout
