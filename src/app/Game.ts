@@ -931,13 +931,20 @@ export class Game {
           };
           if (!root.children) return { error: 'scene root children unavailable' };
           const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-          await nextFrame();
+          // The ticker snapshots drawCalls before Pixi renders the current RAF.
+          // Wait two frames after each visibility change so the sample reflects
+          // a complete rendered frame rather than the previous frame's counter.
+          const settleFrame = async (): Promise<void> => {
+            await nextFrame();
+            await nextFrame();
+          };
+          await settleFrame();
           const baseline = this.lastDraws;
           const samples: Array<{ node: string; hiddenDrawCalls: number; savedDrawCalls: number }> = [];
           for (const child of root.children) {
             const wasVisible = child.visible;
             child.visible = false;
-            await nextFrame();
+            await settleFrame();
             const hiddenDrawCalls = this.lastDraws;
             samples.push({
               node: child.constructor?.name ?? 'unknown',
@@ -945,7 +952,7 @@ export class Game {
               savedDrawCalls: baseline - hiddenDrawCalls,
             });
             child.visible = wasVisible;
-            await nextFrame();
+            await settleFrame();
           }
           return { baseline, samples };
         },
