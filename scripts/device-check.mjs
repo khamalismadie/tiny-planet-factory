@@ -28,8 +28,8 @@ const topbarLayout = await page.evaluate(() => {
   const container = actions.getBoundingClientRect();
   const scrollable = actions.scrollWidth > actions.clientWidth + 1
     && getComputedStyle(actions).overflowX === 'auto';
-  actions.scrollLeft = actions.scrollWidth;
   const lastButton = actions.querySelector('button:last-of-type');
+  lastButton?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   const last = lastButton?.getBoundingClientRect();
   return {
     containerWithinViewport: container.left >= -1 && container.right <= window.innerWidth + 1,
@@ -38,6 +38,8 @@ const topbarLayout = await page.evaluate(() => {
     clientWidth: actions.clientWidth,
     scrollWidth: actions.scrollWidth,
     lastButton: lastButton?.textContent?.trim() ?? null,
+    scrollLeft: actions.scrollLeft,
+    maxScrollLeft: actions.scrollWidth - actions.clientWidth,
   };
 });
 
