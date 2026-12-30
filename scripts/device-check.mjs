@@ -29,7 +29,9 @@ const topbarLayout = await page.evaluate(() => {
   const scrollable = actions.scrollWidth > actions.clientWidth + 1
     && getComputedStyle(actions).overflowX === 'auto';
   const lastButton = actions.querySelector('button:last-of-type');
-  lastButton?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  if (lastButton) {
+    actions.scrollLeft = Math.max(0, lastButton.offsetLeft + lastButton.offsetWidth - actions.clientWidth);
+  }
   const last = lastButton?.getBoundingClientRect();
   return {
     containerWithinViewport: container.left >= -1 && container.right <= window.innerWidth + 1,
