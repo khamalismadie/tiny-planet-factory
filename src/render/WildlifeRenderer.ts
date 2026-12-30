@@ -137,6 +137,8 @@ export class WildlifeRenderer {
     for (const species of SPECIES_ORDER) {
       const entry = this.batches.get(species)!;
       const list = selected.get(species)!;
+      // Empty species batches have no instances to draw; skip their render submission.
+      entry.batch.visible = list.length > 0;
       for (let slot = 0; slot < PER_SPECIES_CAPACITY; slot++) {
         const agent = list[slot];
         if (!agent) {
