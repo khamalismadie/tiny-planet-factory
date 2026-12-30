@@ -118,6 +118,8 @@ export class PropRenderer {
     for (const type of OBJECT_ORDER) {
       const entry = this.batches.get(type)!;
       const list = byType.get(type)!;
+      // Skip empty per-type batches entirely; hidden batches avoid redundant GPU submissions.
+      entry.batch.visible = list.length > 0;
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
         const object = list[slot];
