@@ -55,6 +55,14 @@ export class Game {
   private lastDraws = 0;
   private drawCallKinds: Record<string, number> = {};
   private lastDrawCallKinds: Record<string, number> = {};
+  private readonly drawProgramIds = new WeakMap<WebGLProgram, number>();
+  private readonly drawVertexArrayIds = new WeakMap<WebGLVertexArrayObject, number>();
+  private nextDrawProgramId = 1;
+  private nextDrawVertexArrayId = 1;
+  private drawCallsByProgram: Record<string, number> = {};
+  private drawCallsByVertexArray: Record<string, number> = {};
+  private lastDrawCallsByProgram: Record<string, number> = {};
+  private lastDrawCallsByVertexArray: Record<string, number> = {};
   private envHistory: Array<{ tick: number; fertility: number; water: number; biodiversity: number; health: number }> = [];
   private ecoSnapshot: { tick: number; stage: number; level: number; fertility: number; water: number; biodiversity: number; health: number; objects: number; species: number } | null = null;
   private readonly journalKey = 'tpf.journal.v1';
@@ -832,6 +840,26 @@ export class Game {
         (gl as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
           this.drawCalls++;
           this.drawCallKinds[name] = (this.drawCallKinds[name] ?? 0) + 1;
+          const program = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
+          if (program) {
+            let id = this.drawProgramIds.get(program);
+            if (!id) {
+              id = this.nextDrawProgramId++;
+              this.drawProgramIds.set(program, id);
+            }
+            const key = `program-${id}`;
+            this.drawCallsByProgram[key] = (this.drawCallsByProgram[key] ?? 0) + 1;
+          }
+          const vertexArray = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
+          if (vertexArray) {
+            let id = this.drawVertexArrayIds.get(vertexArray);
+            if (!id) {
+              id = this.nextDrawVertexArrayId++;
+              this.drawVertexArrayIds.set(vertexArray, id);
+            }
+            const key = `vao-${id}`;
+            this.drawCallsByVertexArray[key] = (this.drawCallsByVertexArray[key] ?? 0) + 1;
+          }
           return (original as (...a: unknown[]) => unknown)(...args);
         };
       }
@@ -883,8 +911,12 @@ export class Game {
       }
       this.lastDraws = this.drawCalls;
       this.lastDrawCallKinds = { ...this.drawCallKinds };
+      this.lastDrawCallsByProgram = { ...this.drawCallsByProgram };
+      this.lastDrawCallsByVertexArray = { ...this.drawCallsByVertexArray };
       this.drawCalls = 0;
       this.drawCallKinds = {};
+      this.drawCallsByProgram = {};
+      this.drawCallsByVertexArray = {};
     }, undefined, UPDATE_PRIORITY.HIGH);
 
     const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
@@ -933,6 +965,8 @@ export class Game {
         drawBreakdown: () => ({
           total: this.lastDraws,
           byWebGLCall: { ...this.lastDrawCallKinds },
+          byProgram: { ...this.lastDrawCallsByProgram },
+          byVertexArray: { ...this.lastDrawCallsByVertexArray },
         }),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
         telemetry: () => this.telemetry.exportJson(),
