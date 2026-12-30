@@ -23,6 +23,7 @@ function easeOutBack(t: number): number {
 
 interface Batch {
   batch: BatchedMesh3D;
+  offset: number;
   ids: (string | null)[];
   ages: Float32Array;
   sizes: Float32Array;
@@ -60,32 +61,37 @@ export class PropRenderer {
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
-    for (const type of OBJECT_ORDER) {
-      const material = new Material3D({
-        baseColor: 0xffffff,
-        vertexColors: true,
-        roughness: 0.9,
-        flatShading: true,
-      });
-      const batch = new BatchedMesh3D({ size: this.capacity });
+    // All prop geometries share one material and opaque pass, so one batch
+    // lets the renderer submit every prop type together instead of 13 draws.
+    const material = new Material3D({
+      baseColor: 0xffffff,
+      vertexColors: true,
+      roughness: 0.9,
+      flatShading: true,
+    });
+    const batch = new BatchedMesh3D({ size: this.capacity * OBJECT_ORDER.length });
+    view.root.addChild(batch);
+    OBJECT_ORDER.forEach((type, typeIndex) => {
+      const offset = typeIndex * this.capacity;
       const asset = this.assets[type];
       const ages = new Float32Array(this.capacity).fill(POP_DURATION);
       for (let slot = 0; slot < this.capacity; slot++) {
-        batch.setGeometryAt(slot, asset.geometry);
-        batch.setMaterialAt(slot, material);
-        batch.setPassesAt(slot, RenderPassBit.OPAQUE);
-        batch.setVisibleAt(slot, false);
+        const index = offset + slot;
+        batch.setGeometryAt(index, asset.geometry);
+        batch.setMaterialAt(index, material);
+        batch.setPassesAt(index, RenderPassBit.OPAQUE);
+        batch.setVisibleAt(index, false);
       }
-      view.root.addChild(batch);
       this.batches.set(type, {
         batch,
+        offset,
         ids: new Array(this.capacity).fill(null),
         ages,
         sizes: new Float32Array(this.capacity),
         positions: new Float32Array(this.capacity * 3),
         rotations: new Float32Array(this.capacity * 4),
       });
-    }
+    });
   }
 
   setSeed(seed: number, terrain: TerrainConfig = this.terrain): void {
@@ -102,7 +108,7 @@ export class PropRenderer {
       const entry = this.batches.get(type)!;
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
-        entry.batch.setGeometryAt(slot, asset.geometry);
+        entry.batch.setGeometryAt(entry.offset + slot, asset.geometry);
       }
     }
   }
@@ -118,14 +124,12 @@ export class PropRenderer {
     for (const type of OBJECT_ORDER) {
       const entry = this.batches.get(type)!;
       const list = byType.get(type)!;
-      // Skip empty per-type batches entirely; hidden batches avoid redundant GPU submissions.
-      entry.batch.visible = list.length > 0;
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
         const object = list[slot];
         if (!object) {
           entry.ids[slot] = null;
-          entry.batch.setVisibleAt(slot, false);
+          entry.batch.setVisibleAt(entry.offset + slot, false);
           continue;
         }
         aliveIds.add(object.id);
@@ -200,7 +204,7 @@ export class PropRenderer {
     const p = slot * 3;
     this.position.set(entry.positions[p], entry.positions[p + 1], entry.positions[p + 2]);
     this.matrix.setPosition(this.position);
-    entry.batch.setMatrixAt(slot, this.matrix);
-    entry.batch.setVisibleAt(slot, true);
+    entry.batch.setMatrixAt(entry.offset + slot, this.matrix);
+    entry.batch.setVisibleAt(entry.offset + slot, true);
   }
 }
