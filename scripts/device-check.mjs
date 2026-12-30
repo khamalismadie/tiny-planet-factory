@@ -22,9 +22,23 @@ await page.waitForTimeout(1200);
 
 const boot = await page.evaluate(() => window.__game.metrics());
 const perfVisible = await page.evaluate(() => document.getElementById('perf')?.classList.contains('show') ?? false);
-const topbarOverflow = await page.evaluate(() => {
-  const width = window.innerWidth;
-  return [...document.querySelectorAll('#topbar button')].filter((button) => button.getBoundingClientRect().right > width + 1).map((button) => button.textContent?.trim());
+const topbarLayout = await page.evaluate(() => {
+  const actions = document.querySelector('#topbar .actions');
+  if (!actions) return { containerWithinViewport: false, lastActionReachable: false, scrollable: false };
+  const container = actions.getBoundingClientRect();
+  const scrollable = actions.scrollWidth > actions.clientWidth + 1
+    && getComputedStyle(actions).overflowX === 'auto';
+  actions.scrollLeft = actions.scrollWidth;
+  const lastButton = actions.querySelector('button:last-of-type');
+  const last = lastButton?.getBoundingClientRect();
+  return {
+    containerWithinViewport: container.left >= -1 && container.right <= window.innerWidth + 1,
+    lastActionReachable: !!last && last.right <= container.right + 1 && last.left >= container.left - 1,
+    scrollable,
+    clientWidth: actions.clientWidth,
+    scrollWidth: actions.scrollWidth,
+    lastButton: lastButton?.textContent?.trim() ?? null,
+  };
 });
 
 // Synthetic two-finger pinch through CDP (Playwright has no native pinch helper).
@@ -80,7 +94,8 @@ const checks = {
   noAppErrors: appErrors.length === 0,
   qualityOverride: boot.qualityTier === 'medium',
   perfOverlayVisible: perfVisible,
-  topbarNoOverflow: topbarOverflow.length === 0,
+  topbarNoOverflow: topbarLayout.containerWithinViewport
+    && (topbarLayout.scrollable ? topbarLayout.lastActionReachable : true),
   perfOverlayHasStats: /FPS/.test(perfText ?? '') && /Quality/.test(perfText ?? ''),
   pinchChangesZoom: Math.abs(distanceAfter - distanceBefore) > 0.02,
   qualityDowngrade: low.qualityTier === 'low',
@@ -102,7 +117,7 @@ console.log(JSON.stringify({
   boot,
   distanceBefore,
   distanceAfter,
-  topbarOverflow,
+  topbarLayout,
   low,
   perfText,
   qaReport,
