@@ -5,12 +5,8 @@ on:
     branches: ["main"]
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
-  build:
-    name: Build and bundle budget
+  gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,215 +15,30 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
       - name: Build
         run: npm run build
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Preview server is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/tpf-preview.log
+          echo "Preview server failed to start"
+          exit 1
+      - name: Eight gates
+        run: npm test
       - name: App chunk budget
         run: |
           APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' | head -n 1)
-          test -n "$APP_JS"
           SIZE=$(stat -c %s "$APP_JS")
           echo "app chunk: $SIZE bytes ($APP_JS)"
           node -e "if (Number(process.argv[1]) >= 100000) { console.error('app chunk >= 100 kB'); process.exit(1); }" "$SIZE"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
-
-  static:
-    name: Static repository checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - name: Whitespace check
         run: git diff --check
-
-  sim:
-    name: Simulation gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run test:sim
-
-  scale:
-    name: Art scale gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run test:scale
-
-  terrain:
-    name: Terrain render gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run test:terrain
-
-  smoke:
-    name: Browser smoke gate
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-      - name: Start preview server
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/tpf-preview.log
-          exit 1
-      - run: npm run test:smoke
-
-  device:
-    name: Device gate
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-      - name: Start preview server
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/tpf-preview.log
-          exit 1
-      - run: npm run test:device
-
-  performance:
-    name: Performance and p95 gate
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-      - name: Start preview server
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/tpf-preview.log
-          exit 1
-      - run: npm run test:qa-load
-
-  menu:
-    name: Menu gate
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-      - name: Start preview server
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/tpf-preview.log
-          exit 1
-      - run: npm run test:menu
-
-  layout:
-    name: Layout gate
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: production-dist
-          path: dist/
-      - name: Start preview server
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/tpf-preview.log
-          exit 1
-      - run: npm run test:layout
-
-  ci-success:
-    name: All eight gates passed
-    if: always()
-    needs: [build, static, sim, scale, terrain, smoke, device, performance, menu, layout]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require every gate
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          echo "$RESULTS"
-          node -e "const jobs=JSON.parse(process.env.RESULTS); const failed=Object.entries(jobs).filter(([name,job])=>job.result!=='success').map(([name,job])=>name+'='+job.result); if(failed.length){console.error('Failed jobs: '+failed.join(', '));process.exit(1)}"
