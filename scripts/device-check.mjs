@@ -40,6 +40,8 @@ const topbarLayout = await page.evaluate(() => {
     clientWidth: actions.clientWidth,
     scrollWidth: actions.scrollWidth,
     lastButton: lastButton?.textContent?.trim() ?? null,
+    containerRect: { left: container.left, right: container.right },
+    lastButtonRect: last ? { left: last.left, right: last.right } : null,
     scrollLeft: actions.scrollLeft,
     maxScrollLeft: actions.scrollWidth - actions.clientWidth,
   };
