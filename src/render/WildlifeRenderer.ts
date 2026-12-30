@@ -38,6 +38,7 @@ interface AgentVisual {
 
 interface Batch {
   batch: BatchedMesh3D;
+  offset: number;
   slots: Array<AgentVisual | null>;
 }
 
@@ -67,24 +68,32 @@ export class WildlifeRenderer {
     this.assets = Object.fromEntries(
       SPECIES_ORDER.map((id) => [id, resolver(id)]),
     ) as Record<SpeciesId, AssetGeometry>;
-    for (const species of SPECIES_ORDER) {
-      const material = new Material3D({
-        baseColor: 0xffffff,
-        vertexColors: true,
-        roughness: 0.85,
-        flatShading: true,
-      });
-      const batch = new BatchedMesh3D({ size: PER_SPECIES_CAPACITY });
+    // Species use distinct geometries but the same opaque material. A shared
+    // BatchedMesh3D submits all living species in one instanced draw.
+    const material = new Material3D({
+      baseColor: 0xffffff,
+      vertexColors: true,
+      roughness: 0.85,
+      flatShading: true,
+    });
+    const batch = new BatchedMesh3D({ size: PER_SPECIES_CAPACITY * SPECIES_ORDER.length });
+    view.root.addChild(batch);
+    SPECIES_ORDER.forEach((species, speciesIndex) => {
+      const offset = speciesIndex * PER_SPECIES_CAPACITY;
       const asset = this.assets[species];
       for (let slot = 0; slot < PER_SPECIES_CAPACITY; slot++) {
-        batch.setGeometryAt(slot, asset.geometry);
-        batch.setMaterialAt(slot, material);
-        batch.setPassesAt(slot, RenderPassBit.OPAQUE);
-        batch.setVisibleAt(slot, false);
+        const index = offset + slot;
+        batch.setGeometryAt(index, asset.geometry);
+        batch.setMaterialAt(index, material);
+        batch.setPassesAt(index, RenderPassBit.OPAQUE);
+        batch.setVisibleAt(index, false);
       }
-      view.root.addChild(batch);
-      this.batches.set(species, { batch, slots: new Array<AgentVisual | null>(PER_SPECIES_CAPACITY).fill(null) });
-    }
+      this.batches.set(species, {
+        batch,
+        offset,
+        slots: new Array<AgentVisual | null>(PER_SPECIES_CAPACITY).fill(null),
+      });
+    });
   }
 
   setBudget(capacity: number): void {
@@ -99,7 +108,7 @@ export class WildlifeRenderer {
       const entry = this.batches.get(species)!;
       const asset = this.assets[species];
       for (let slot = 0; slot < PER_SPECIES_CAPACITY; slot++) {
-        entry.batch.setGeometryAt(slot, asset.geometry);
+        entry.batch.setGeometryAt(entry.offset + slot, asset.geometry);
       }
     }
   }
@@ -134,16 +143,17 @@ export class WildlifeRenderer {
     }
 
     const aliveIds = new Set<string>();
+    const sharedBatch = this.batches.get(SPECIES_ORDER[0])!.batch;
+    sharedBatch.visible = rendered > 0;
     for (const species of SPECIES_ORDER) {
       const entry = this.batches.get(species)!;
       const list = selected.get(species)!;
       // Empty species batches have no instances to draw; skip their render submission.
-      entry.batch.visible = list.length > 0;
       for (let slot = 0; slot < PER_SPECIES_CAPACITY; slot++) {
         const agent = list[slot];
         if (!agent) {
           entry.slots[slot] = null;
-          entry.batch.setVisibleAt(slot, false);
+          entry.batch.setVisibleAt(entry.offset + slot, false);
           continue;
         }
         aliveIds.add(agent.id);
@@ -240,7 +250,8 @@ export class WildlifeRenderer {
     this.scale.set(vis.size * pulse, vis.size * (2 - pulse) * 0.5 + vis.size * 0.5, vis.size);
     this.matrix.scale(this.scale);
     this.matrix.setPosition(this.position);
-    batch.setMatrixAt(slot, this.matrix);
-    batch.setVisibleAt(slot, true);
+    const entry = this.batches.get(vis.species)!;
+    batch.setMatrixAt(entry.offset + slot, this.matrix);
+    batch.setVisibleAt(entry.offset + slot, true);
   }
 }
