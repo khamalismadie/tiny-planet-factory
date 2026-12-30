@@ -1,24 +1,39 @@
-# Tiny Planet Factory — Woodpecker CI
-# Keep browser gates in one container so Chromium and its system libraries
-# are shared. Independent CPU-only gates run alongside the production build.
+# Tiny Planet Factory — primary Woodpecker CI
+# One container keeps npm dependencies and Chromium available across all gates.
+# PRs targeting main and pushes to main use the same validation pipeline.
 
 when:
   - event: [push, pull_request]
     branch: main
 
 steps:
-  - name: build-and-qa
+  - name: validate-and-qa
     image: node:22-bookworm
     environment:
       NODE_OPTIONS: --max-old-space-size=4096
+      CI: "true"
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     commands:
       - node --version
       - npm --version
       - npm ci --prefer-offline
       - |
+        node --input-type=module <<'NODE'
+        import fs from 'node:fs';
+        const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+        const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+        const root = lock.packages?.[''];
+        if (!root || pkg.version !== lock.version || pkg.version !== root.version) {
+          console.error('package.json and package-lock.json versions are out of sync');
+          console.error({ package: pkg.version, lock: lock.version, lockRoot: root?.version });
+          process.exit(1);
+        }
+        console.log('PASS: package and lockfile metadata match');
+        NODE
+      - git diff --check
+      # Keep memory-heavy Vite build separate from CPU-heavy pure QA checks.
+      - |
         set +e
-        npm run build > /tmp/tpf-build.log 2>&1 &
-        BUILD_PID=$!
         npm run test:sim > /tmp/tpf-sim.log 2>&1 &
         SIM_PID=$!
         npm run test:scale > /tmp/tpf-scale.log 2>&1 &
@@ -26,33 +41,53 @@ steps:
         npm run test:terrain > /tmp/tpf-terrain.log 2>&1 &
         TERRAIN_PID=$!
 
-        wait "$BUILD_PID"; BUILD_STATUS=$?
         wait "$SIM_PID"; SIM_STATUS=$?
         wait "$SCALE_PID"; SCALE_STATUS=$?
         wait "$TERRAIN_PID"; TERRAIN_STATUS=$?
 
-        cat /tmp/tpf-build.log /tmp/tpf-sim.log /tmp/tpf-scale.log /tmp/tpf-terrain.log
-        if [ "$BUILD_STATUS" -ne 0 ] || [ "$SIM_STATUS" -ne 0 ] || [ "$SCALE_STATUS" -ne 0 ] || [ "$TERRAIN_STATUS" -ne 0 ]; then
-          echo "Build or parallel simulation gate failed"
+        cat /tmp/tpf-sim.log /tmp/tpf-scale.log /tmp/tpf-terrain.log
+        if [ "$SIM_STATUS" -ne 0 ] || [ "$SCALE_STATUS" -ne 0 ] || [ "$TERRAIN_STATUS" -ne 0 ]; then
+          echo "FAIL: one or more deterministic QA gates failed"
           exit 1
         fi
+      - npm run build
+      - |
+        APP_JS=$(find dist/assets -maxdepth 1 -name 'index-*.js' -print -quit)
+        test -n "$APP_JS"
+        SIZE=$(wc -c < "$APP_JS" | tr -d ' ')
+        echo "app chunk: $SIZE bytes ($APP_JS)"
+        node -e "if (Number(process.argv[1]) >= 100000) { console.error('app chunk >= 100 kB'); process.exit(1); }" "$SIZE"
       - npx playwright install --with-deps chromium
       - |
+        set -eu
         npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/tpf-preview.log 2>&1 &
         PREVIEW_PID=$!
-        for attempt in $(seq 1 30); do
+        cleanup() {
+          kill "$PREVIEW_PID" 2>/dev/null || true
+          wait "$PREVIEW_PID" 2>/dev/null || true
+        }
+        trap cleanup EXIT INT TERM
+
+        READY=0
+        for attempt in $(seq 1 45); do
           if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
-            echo "Preview server is ready (pid $PREVIEW_PID)"
+            READY=1
+            echo "Preview server is ready (attempt $attempt)"
+            break
+          fi
+          if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
             break
           fi
           sleep 1
         done
-        if ! curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+        if [ "$READY" -ne 1 ]; then
           cat /tmp/tpf-preview.log
+          echo "FAIL: preview server did not become ready"
           exit 1
         fi
-      - npm run test:smoke
-      - npm run test:device
-      - npm run test:qa-load
-      - npm run test:menu
-      - npm run test:layout
+
+        npm run test:smoke
+        npm run test:device
+        npm run test:qa-load
+        npm run test:menu
+        npm run test:layout
