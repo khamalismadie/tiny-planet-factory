@@ -53,6 +53,8 @@ export class Game {
   private saveHandle = 0;
   private drawCalls = 0;
   private lastDraws = 0;
+  private drawCallKinds: Record<string, number> = {};
+  private lastDrawCallKinds: Record<string, number> = {};
   private envHistory: Array<{ tick: number; fertility: number; water: number; biodiversity: number; health: number }> = [];
   private ecoSnapshot: { tick: number; stage: number; level: number; fertility: number; water: number; biodiversity: number; health: number; objects: number; species: number } | null = null;
   private readonly journalKey = 'tpf.journal.v1';
@@ -829,6 +831,7 @@ export class Game {
         const original = gl[name].bind(gl);
         (gl as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
           this.drawCalls++;
+          this.drawCallKinds[name] = (this.drawCallKinds[name] ?? 0) + 1;
           return (original as (...a: unknown[]) => unknown)(...args);
         };
       }
@@ -879,7 +882,9 @@ export class Game {
           `Quality ${this.settings.label}${snap.adaptive ? ' (auto)' : ''} · draws ${this.lastDraws}`;
       }
       this.lastDraws = this.drawCalls;
+      this.lastDrawCallKinds = { ...this.drawCallKinds };
       this.drawCalls = 0;
+      this.drawCallKinds = {};
     }, undefined, UPDATE_PRIORITY.HIGH);
 
     const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
@@ -925,37 +930,10 @@ export class Game {
           return config && definition ? scoreHabitat(definition, habitatContextFor(this.state, config)) : null;
         },
         metrics: () => this.metrics(),
-        drawBreakdown: async () => {
-          const root = this.scene.view.root as unknown as {
-            children?: Array<{ visible: boolean; constructor?: { name?: string } }>;
-          };
-          if (!root.children) return { error: 'scene root children unavailable' };
-          const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-          // The ticker snapshots drawCalls before Pixi renders the current RAF.
-          // Wait two frames after each visibility change so the sample reflects
-          // a complete rendered frame rather than the previous frame's counter.
-          const settleFrame = async (): Promise<void> => {
-            await nextFrame();
-            await nextFrame();
-          };
-          await settleFrame();
-          const baseline = this.lastDraws;
-          const samples: Array<{ node: string; hiddenDrawCalls: number; savedDrawCalls: number }> = [];
-          for (const child of root.children) {
-            const wasVisible = child.visible;
-            child.visible = false;
-            await settleFrame();
-            const hiddenDrawCalls = this.lastDraws;
-            samples.push({
-              node: child.constructor?.name ?? 'unknown',
-              hiddenDrawCalls,
-              savedDrawCalls: baseline - hiddenDrawCalls,
-            });
-            child.visible = wasVisible;
-            await settleFrame();
-          }
-          return { baseline, samples };
-        },
+        drawBreakdown: () => ({
+          total: this.lastDraws,
+          byWebGLCall: { ...this.lastDrawCallKinds },
+        }),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
         telemetry: () => this.telemetry.exportJson(),
         camera: () => ({
