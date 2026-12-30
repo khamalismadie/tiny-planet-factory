@@ -30,7 +30,7 @@ const topbarLayout = await page.evaluate(() => {
     && getComputedStyle(actions).overflowX === 'auto';
   const lastButton = actions.querySelector('button:last-of-type');
   if (lastButton) {
-    actions.scrollLeft = Math.max(0, lastButton.offsetLeft + lastButton.offsetWidth - actions.clientWidth);
+    actions.scrollLeft = Math.max(0, actions.scrollWidth - actions.clientWidth);
   }
   const last = lastButton?.getBoundingClientRect();
   return {
