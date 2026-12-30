@@ -12,7 +12,19 @@ function assert(condition, message) {
   if (!condition) throw new Error(`FAIL: ${message}`);
 }
 
-const browser = await chromium.launch({ headless: true, args: [] });
+// CI runners may expose a virtual 20 Hz display to headless Chromium. Disable
+// compositor vsync/frame limiting so this gate measures app workload rather than
+// the runner's presentation cadence. The production p95 threshold remains 33 ms.
+const browser = await chromium.launch({
+  headless: true,
+  args: [
+    '--disable-frame-rate-limit',
+    '--disable-gpu-vsync',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+  ],
+});
 const context = await browser.newContext({
   viewport: { width: 360, height: 678 },
   deviceScaleFactor: 3,
