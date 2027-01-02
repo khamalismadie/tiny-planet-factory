@@ -295,7 +295,8 @@ const checks = {
   eventsUiUpdated: grownDom.events.includes('Event Opsional') && grownDom.events.includes('Hujan Pertama'),
   ecosystemUiUpdated: grownDom.ecosystem.grid && grownDom.ecosystem.meta,
   wildlifeAgentsPresent: grownFauna.agents > 0 && grownFauna.discovered.length > 0,
-  wildlifeUiUpdated: grownDom.ecosystem.includes('Fauna'),
+  wildlifeUiUpdated: grownDom.ecosystem.grid && grownDom.ecosystem.meta
+    && (grownDom.ecosystem.text ?? '').includes('Fauna'),
   ecoDebugHooks: ecoProbe.hasHook && ecoProbe.populations === 12 && ecoProbe.score !== null,
   foodWebDebugHook: ecoProbe.foodWebGuilds === 5,
   ecoPanelHiddenByDefault: dom.ecoPanelHiddenByDefault,
