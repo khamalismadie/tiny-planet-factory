@@ -191,7 +191,7 @@ export class GameScene {
     this.asteroids.setMaxVisible(settings.tier === 'low' ? 4 : settings.tier === 'medium' ? 7 : 10);
     this.disasters.setQuality(settings.tier === 'low' ? 10 : settings.tier === 'medium' ? 16 : 24);
     // The subtle transparent halo costs one standalone draw call; omit it on low tier.
-    this.atmosphere.setEnabled(settings.tier !== 'low');
+    this.atmosphere.setEnabled(settings.tier === 'high');
   }
 
   setQuality(settings: QualitySettings): void {
