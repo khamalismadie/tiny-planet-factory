@@ -79,6 +79,7 @@ const grownDom = await page.evaluate(() => ({
   ecosystem: {
     grid: !!document.querySelector('#ecosystem .eco-grid'),
     meta: !!document.querySelector('#ecosystem .eco-meta'),
+    text: document.querySelector('#ecosystem')?.textContent ?? '',
   },
   campaign: window.__game.campaign?.() ?? null,
   tutorial: window.__game.tutorial?.() ?? null,
