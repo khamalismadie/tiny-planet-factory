@@ -20,6 +20,11 @@ import { detectQuality, QUALITY, type QualitySettings, type QualityTier } from '
 import { PerfMonitor } from './PerfMonitor';
 import { QaProbe, type QaReport } from './QaProbe';
 import { Hud } from '../ui/Hud';
+import { CivPanel, type ActiveTool } from '../ui/CivPanel';
+import { buildAdvisorReport } from '../sim/civ/advisor';
+import { cancelBuilding, castPower, moveBuildingPriority, placeZone, queueBuilding, researchTech, toggleBuildingPause } from '../sim/civ/engine';
+import { BUILDING_DEFS, POWER_DEFS, ZONE_DEFS } from '../content/civilization';
+import type { BuildingType, PowerId, TechId, ZoneKind } from '../sim/civ/types';
 import { OBJECT_ICONS, SPECIES_ICONS } from '../ui/icons';
 import { MainMenu, type MainMenuInfo, type PlanetChoice } from '../ui/MainMenu';
 import { Tutorial, type TutorialSignals } from '../ui/tutorial';
@@ -38,6 +43,7 @@ export class Game {
   private readonly tutorial = new Tutorial();
   private scene!: GameScene;
   private hud!: Hud;
+  private civPanel!: CivPanel;
   private menu!: MainMenu;
   private menuOpen = false;
   private menuWasPaused = false;
@@ -218,6 +224,7 @@ export class Game {
     this.scene.setEnvironment(this.state.environment);
     this.scene.syncObjects(this.state.objects, this.state.environment, false);
     this.scene.syncWildlife(this.state.fauna?.agents ?? []);
+    this.scene.syncCiv(this.state.civ);
     this.scene.setWeather(this.state.weather.type, this.state.weather.intensity);
   }
 
@@ -269,6 +276,55 @@ export class Game {
       this.sfxMuted = false;
     }
     this.hud.setMuted(this.sfxMuted);
+    this.civPanel = new CivPanel({
+      onToolSelect: (tool) => this.selectCivTool(tool),
+      onMovePriority: (id, delta) => {
+        if (moveBuildingPriority(this.state, id, delta)) {
+          this.syncHud();
+          this.sfx('click');
+          this.queueSave();
+        }
+      },
+      onTogglePause: (id) => {
+        if (toggleBuildingPause(this.state, id)) {
+          this.syncHud();
+          this.sfx('click');
+          this.queueSave();
+        }
+      },
+      onCancelBuilding: (id) => {
+        if (cancelBuilding(this.state, id)) {
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          this.sfx('undo');
+          this.hud.notify('Proyek dihapus; 70% bahan dikembalikan.');
+          this.queueSave();
+        }
+      },
+      onResearch: (techId: TechId) => {
+        const res = researchTech(this.state, techId);
+        this.syncHud();
+        this.sfx(res.ok ? 'celebrate' : 'click');
+        this.hud.notify(res.message, res.ok ? 'celebrate' : true);
+        if (res.ok) this.queueSave();
+      },
+      onQuickAction: (kind, target) => {
+        if (kind === 'select-building') this.selectCivTool({ kind: 'building', type: target as BuildingType });
+        else if (kind === 'select-power') this.selectCivTool({ kind: 'power', id: target as PowerId });
+        else if (kind === 'select-zone') this.selectCivTool({ kind: 'zone', zone: target as ZoneKind });
+        else if (kind === 'open-queue') this.civPanel.setRightTab('queue');
+      },
+    });
+    this.scene.syncCiv(this.state.civ);
+    this.syncHud();
+  }
+
+  private selectCivTool(tool: ActiveTool): void {
+    this.civPanel.setActiveTool(tool);
+    this.sfx('click');
+    if (tool.kind === 'building') this.hud.notify(`${BUILDING_DEFS[tool.type].label}: ketuk permukaan planet untuk membangun.`);
+    else if (tool.kind === 'power') this.hud.notify(`${POWER_DEFS[tool.id].label}: ketuk permukaan planet untuk mengaktifkan kuasa.`);
+    else if (tool.kind === 'zone') this.hud.notify(`${ZONE_DEFS[tool.zone].label}: ketuk permukaan planet untuk menandai/hapus zona.`);
     this.syncHud();
   }
 
@@ -967,6 +1023,8 @@ export class Game {
         previewDna: (code: string) => this.previewDna(code),
         commitDna: (code: string) => this.loadDna(code),
         restoreDna: () => this.restorePreview(),
+        civ: () => this.state.civ,
+        advisor: () => buildAdvisorReport(this.state),
         wildlife: () => ({
           agents: this.state.fauna?.agents.length ?? 0,
           discovered: [...(this.state.fauna?.discovered ?? [])],
@@ -987,6 +1045,7 @@ export class Game {
     const tip = this.tutorial.update(this.tutorialSignals());
     this.hud.setTutorialView(this.tutorial.view);
     this.hud.update(this.state, this.selected);
+    this.civPanel?.update(this.state);
     if (tip) this.hud.notify(tip);
   }
 
@@ -1014,12 +1073,49 @@ export class Game {
       return;
     }
     this.selected = type;
+    this.civPanel?.setActiveTool({ kind: 'eco' });
     this.syncHud();
     this.sfx('click');
     this.hud.notify(`${this.hud.describeObject(type)}. Ketuk planet untuk menanam.`);
   }
 
   private place(type: ObjectType, dir: [number, number, number]): void {
+    const tool = this.civPanel?.getActiveTool() ?? { kind: 'eco' };
+    if (tool.kind === 'building') {
+      const res = queueBuilding(this.state, tool.type, dir);
+      this.hud.notify(res.message, !res.ok);
+      if (res.ok) {
+        this.scene.syncCiv(this.state.civ);
+        this.scene.flashPlacement(dir, 'rock');
+        this.sfx('geography');
+        this.queueSave();
+      }
+      this.syncHud();
+      return;
+    }
+    if (tool.kind === 'power') {
+      const res = castPower(this.state, tool.id, dir);
+      this.hud.notify(res.message, res.ok ? (res.kind === 'benevolent' ? 'celebrate' : true) : true);
+      if (res.ok) {
+        this.refreshScene();
+        this.scene.flashPlacement(dir, res.kind === 'benevolent' ? 'lake' : 'fox');
+        this.sfx(res.kind === 'benevolent' ? 'celebrate' : 'undo');
+        this.queueSave();
+      }
+      this.syncHud();
+      return;
+    }
+    if (tool.kind === 'zone') {
+      const res = placeZone(this.state, tool.zone, dir);
+      this.hud.notify(res.message);
+      this.scene.syncCiv(this.state.civ);
+      this.scene.flashPlacement(dir, tool.zone === 'holy' ? 'sand' : 'grass');
+      this.sfx('click');
+      this.syncHud();
+      this.queueSave();
+      return;
+    }
+
     const object = placeObject(this.state, type, dir);
     if (!object) {
       this.hud.notify('Objek ini belum terbuka.', true);

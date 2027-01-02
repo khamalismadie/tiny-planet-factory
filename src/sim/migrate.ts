@@ -5,6 +5,7 @@ import { BIOMES, inferBiome } from './biome';
 import { isSupportedPlanet } from './eco/guilds';
 import { initializeEcosystem } from './eco/manager';
 import { CURRENT_ECOSYSTEM_VERSION, normalizeEcoState } from './eco/state';
+import { normalizeCivState } from './civ/engine';
 import { createPlanet, planetNameFromSeed } from './engine';
 import { missionIdForLevel, preserveLegacyProgression } from './progression';
 import type {
@@ -24,7 +25,7 @@ import type {
 } from './types';
 import { DEFAULT_TERRAIN_CONFIG } from './types';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 const ENV_KEYS: EnvKey[] = [
   'temperature', 'water', 'humidity', 'oxygen',
@@ -180,6 +181,7 @@ export function migratePlanet(raw: unknown, fallbackPlanetId = 'terra'): PlanetS
     planetId,
     ecosystemVersion: Math.max(1, Math.floor(num(raw.ecosystemVersion, CURRENT_ECOSYSTEM_VERSION))),
     eco,
+    civ: normalizeCivState(raw.civ, seed, planetId),
     seed,
     name,
     tick: Math.max(0, Math.floor(num(raw.tick, 0))),

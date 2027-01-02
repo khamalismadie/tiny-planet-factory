@@ -2,7 +2,9 @@ import { AmbientLight, DirectionalLight, View3D } from '@pixi/3d';
 import { OrbitCamera } from '@pixi/3d/extras';
 import type { QualitySettings } from '../app/quality';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type ObjectType, type PlacedObject, type SpeciesId, type TerrainConfig, type WeatherType, type WildlifeAgent } from '../sim/types';
+import type { CivState } from '../sim/civ/types';
 import { AsteroidBelt } from './AsteroidBelt';
+import { CivRenderer } from './CivRenderer';
 import { createAssetResolvers, type AssetGeometry, type AssetResolvers } from './assetGeometry';
 import { PlanetMesh, type BiomePalette } from './PlanetMesh';
 import { PlacementFx } from './PlacementFx';
@@ -30,6 +32,7 @@ export class GameScene {
   private readonly weatherFx: WeatherFx;
   private readonly placementFx: PlacementFx;
   private readonly asteroids: AsteroidBelt;
+  private readonly civRenderer: CivRenderer;
   private seed: number;
   private planetId: string;
   private biomePalette?: BiomePalette;
@@ -93,6 +96,7 @@ export class GameScene {
     this.weatherFx.setBiomeTint(planetId);
     this.asteroids = new AsteroidBelt(this.view);
     this.asteroids.setBiomeTint(planetId);
+    this.civRenderer = new CivRenderer(this.view);
     this.placementFx = new PlacementFx(this.view);
     this.view.root.addChild(this.planet.mesh);
     this.applyBiomeLighting('sunny');
@@ -183,6 +187,11 @@ export class GameScene {
     this.wildlife.sync(agents, this.terrainConfig, this.seed);
   }
 
+  syncCiv(civ: CivState): void {
+    this.civRenderer.sync(civ, this.terrainConfig, this.seed);
+    this.planet.setSeasonFrozen(civ.lakeFrozen);
+  }
+
   setWeather(type: WeatherType, intensity: number): void {
     this.weatherFx.setWeather(type, intensity);
     this.applyBiomeLighting(type);
@@ -193,6 +202,7 @@ export class GameScene {
     this.asteroids.update(deltaSeconds);
     this.props.update(deltaSeconds);
     this.wildlife.update(deltaSeconds);
+    this.civRenderer.update(deltaSeconds);
     this.placementFx.update(deltaSeconds);
   }
 

@@ -1,4 +1,5 @@
 import type { EcoStateV3 } from './eco/types';
+import type { CivState } from './civ/types';
 
 export type EnvKey =
   | 'temperature'
@@ -144,6 +145,7 @@ export interface PlanetState {
   planetId: string;
   ecosystemVersion: number;
   eco: EcoStateV3;
+  civ: CivState;
   seed: number;
   name: string;
   tick: number;

@@ -10,6 +10,7 @@ import { ecosystemConfigFor, ecosystemConfigOf, isSupportedPlanet } from './eco/
 import { CURRENT_ECOSYSTEM_VERSION, createEcoState } from './eco/state';
 import type { PlanetConfig, SeasonConfig } from './eco/types';
 import { levelForXp, MAX_LEVEL, sanitizeLevel } from './progression';
+import { createCivState, simulateCivTick } from './civ/engine';
 import { hashString, mulberry32 } from './rng';
 import { createFauna, simulateWildlife } from './wildlife';
 import type {
@@ -101,12 +102,13 @@ export function createPlanet(seed: number, name = 'Planet Baru', planetId = 'ter
     : { ...config.startingEnvironment };
   const displayName = useLegacyStart || !config ? name : `${config.name} · ${name}`;
   const state: PlanetState = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     revision: 0,
     id: `planet-${seed}-${Date.now().toString(36)}`,
     planetId: resolvedPlanetId,
     ecosystemVersion: CURRENT_ECOSYSTEM_VERSION,
     eco: createEcoState(resolvedPlanetId),
+    civ: createCivState(seed, resolvedPlanetId),
     seed,
     name: displayName,
     tick: 0,
@@ -667,6 +669,7 @@ export function simulateTick(planet: PlanetState, record = true): TickEvents {
   }
 
   events.push(...stepEcosystem(planet));
+  events.push(...simulateCivTick(planet));
 
   const healthy = (Object.keys(IDEAL) as EnvKey[]).filter((key) => inIdeal(planet, key)).length;
   planet.progression.xp += healthy * 0.12 + (eco.vegetation > 20 ? 0.08 : 0);

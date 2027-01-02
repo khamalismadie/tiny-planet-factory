@@ -202,6 +202,7 @@ export class PlanetMesh {
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
   private planetId = 'terra';
   private surfacePalette: SurfacePalette = SURFACE_PALETTES.terra;
+  private seasonFrozen = false;
 
   constructor(
     seed: number,
@@ -268,6 +269,12 @@ export class PlanetMesh {
     this.planetId = planetId;
     this.surfacePalette = deriveSurfacePalette(planetId, biome);
     this.rebuild(seed);
+    this.update(this.env);
+  }
+
+  setSeasonFrozen(frozen: boolean): void {
+    if (this.seasonFrozen === frozen) return;
+    this.seasonFrozen = frozen;
     this.update(this.env);
   }
 
@@ -412,13 +419,19 @@ export class PlanetMesh {
 
       if (isWater) {
         const depth = Math.max(0, Math.min(1, (waterLevel - h) / 0.16));
-        from = shore;
-        to = ocean;
-        mix = 0.55 + depth * 0.45;
+        if (this.seasonFrozen && !isVolcanic) {
+          from = snow;
+          to = shore;
+          mix = 0.55 + depth * 0.25;
+        } else {
+          from = shore;
+          to = ocean;
+          mix = 0.55 + depth * 0.45;
+        }
       } else if (isShore) {
-        from = dry;
+        from = this.seasonFrozen && !isVolcanic ? snow : dry;
         to = shore;
-        mix = 0.35;
+        mix = this.seasonFrozen && !isVolcanic ? 0.5 : 0.35;
       } else if (h > 0.76 || (h > 0.56 && slope > 0.24)) {
         from = rock;
         to = cold > 0.35 || this.planetId === 'glaciere' ? snow : rock;

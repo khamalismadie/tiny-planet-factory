@@ -26,6 +26,16 @@ import { migratePlanet, CURRENT_SCHEMA_VERSION } from '../src/sim/migrate.ts';
 import { cumulativeXp, eraForLevel, levelForXp, MAX_LEVEL, xpStep } from '../src/sim/progression.ts';
 import { replayEvents } from '../src/sim/replay.ts';
 import { deserializePlanet, serializePlanet } from '../src/sim/serialize.ts';
+import {
+  cancelBuilding,
+  castPower,
+  moveBuildingPriority,
+  placeZone,
+  queueBuilding,
+  researchTech,
+  toggleBuildingPause,
+} from '../src/sim/civ/engine.ts';
+import { buildAdvisorReport } from '../src/sim/civ/advisor.ts';
 import type { ObjectType, PlanetState, WeatherType } from '../src/sim/types.ts';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -340,7 +350,7 @@ ecoPlanet.eco.populations.terra_oak = {
 const ecoLoaded = deserializePlanet(serializePlanet(ecoPlanet));
 assert(ecoLoaded?.eco.discovered.includes('terra_oak'), 'save/load harus mempertahankan discovery eco');
 assert(ecoLoaded?.eco.populations.terra_oak?.estimate === 42, 'save/load harus mempertahankan populasi eco');
-assert(ecoLoaded?.schemaVersion === 3, 'save/load harus memakai schema v3');
+assert(ecoLoaded?.schemaVersion === 4, 'save/load harus memakai schema v4');
 
 const longA = createPlanet(7777, 'Long A');
 const longB = createPlanet(7777, 'Long B');
@@ -1311,5 +1321,126 @@ assert(
   unreachableMissions.length === 0,
   `misi campaign aktif tidak reachable:\n${unreachableMissions.join('\n')}`,
 );
+
+// Civilization Phase 1 (Stone -> Medieval): deterministic sim, migration v4, winter freeze, queue, powers, advisor.
+const civBase = createPlanet(12345, 'Terra Civ', 'terra');
+assert(civBase.schemaVersion === 4, 'planet baru harus memakai schemaVersion 4');
+assert(civBase.civ.citizens.length === 5, 'planet awal harus dimulai dengan 5 Warga');
+assert(civBase.civ.buildings.some((b) => b.type === 'town_hall'), 'planet awal harus punya Balai Awal');
+assert(civBase.civ.buildings.some((b) => b.type === 'well'), 'planet awal harus punya 1 Sumur');
+
+// v3 -> v4 migration preserves legacy fields and safely seeds civ state.
+const legacyV3Raw = JSON.parse(JSON.stringify(civBase)) as Record<string, unknown>;
+legacyV3Raw.schemaVersion = 3;
+delete legacyV3Raw.civ;
+const migratedV4 = migratePlanet(legacyV3Raw);
+assert(migratedV4 !== null && migratedV4.schemaVersion === 4, 'migrasi v3->v4 harus menghasilkan schema 4');
+assert(migratedV4!.seed === civBase.seed, 'migrasi v3->v4 harus mempertahankan seed');
+assert(migratedV4!.civ.citizens.length === 5, 'migrasi v3->v4 harus menyiapkan 5 Warga');
+assert(migratedV4!.civ.buildings.some((b) => b.type === 'town_hall'), 'migrasi v3->v4 harus menyiapkan Balai Awal');
+
+// Priority Queue: queue, reorder, pause, cancel with 70% refund.
+const qPlanet = createPlanet(22334, 'Queue Test', 'terra');
+qPlanet.civ.resources.wood = 80;
+qPlanet.civ.resources.stone = 80;
+const wellBefore = qPlanet.civ.resources.wood;
+const q1 = queueBuilding(qPlanet, 'fishing_hut', [0.5, 0.5, 0.7]);
+const q2 = queueBuilding(qPlanet, 'cemetery', [-0.4, 0.6, 0.6]);
+assert(q1.ok && q1.building && q2.ok && q2.building, 'queueBuilding harus menerima bangunan valid');
+assert(qPlanet.civ.resources.wood < wellBefore, 'queueBuilding harus memotong sumber daya');
+const p1Before = q1.building.priority;
+const p2Before = q2.building.priority;
+assert(moveBuildingPriority(qPlanet, q2.building.id, -1), 'moveBuildingPriority harus menaikkan urutan');
+assert(q2.building.priority === p1Before && q1.building.priority === p2Before, 'prioritas kedua bangunan harus tertukar');
+assert(toggleBuildingPause(qPlanet, q1.building.id) && q1.building.paused, 'toggleBuildingPause harus menjeda proyek');
+const woodPreCancel = qPlanet.civ.resources.wood;
+assert(cancelBuilding(qPlanet, q1.building.id), 'cancelBuilding harus menghapus proyek antrean');
+assert(qPlanet.civ.resources.wood > woodPreCancel, 'cancelBuilding harus mengembalikan 70% sumber daya');
+
+// Holy Ground zoning: place and toggle off on nearby tap.
+const zResAdd = placeZone(qPlanet, 'holy', [0.2, 0.9, 0.2]);
+assert(zResAdd.ok && qPlanet.civ.zones.length === 1, 'placeZone harus menambah Tanah Suci');
+const zResDel = placeZone(qPlanet, 'holy', [0.2, 0.9, 0.2]);
+assert(zResDel.ok && qPlanet.civ.zones.length === 0, 'ketuk ulang dekat Tanah Suci harus menghapusnya');
+
+// Powers: benevolent rain/rejuvenate vs wrath lightning/sacrifice.
+const pPlanet = createPlanet(33445, 'Power Test', 'terra');
+pPlanet.civ.creatorPoints = 80;
+pPlanet.civ.resources.waterStored = 20;
+pPlanet.civ.threats.push({ id: 'thr-t1', kind: 'fire', dir: [0, 1, 0], intensity: 50, age: 0 });
+const faithPreRain = pPlanet.civ.faith;
+const rainRes = castPower(pPlanet, 'rain', [0, 1, 0]);
+assert(rainRes.ok && rainRes.kind === 'benevolent', 'kuasa Turunkan Hujan harus berhasil');
+assert(!pPlanet.civ.threats.some((t) => t.kind === 'fire'), 'Turunkan Hujan harus memadamkan api');
+assert(pPlanet.civ.resources.waterStored > 20, 'Turunkan Hujan harus mengisi cadangan air');
+assert(pPlanet.civ.faith > faithPreRain, 'kuasa Rahmat harus menaikkan Iman');
+pPlanet.civ.threats.push({ id: 'thr-t2', kind: 'beast', dir: [0, 1, 0], intensity: 40, age: 0 });
+const fearPreBolt = pPlanet.civ.fear;
+const boltRes = castPower(pPlanet, 'lightning', [0, 1, 0]);
+assert(boltRes.ok && boltRes.kind === 'wrath', 'kuasa Petir harus bertipe Murka');
+assert(pPlanet.civ.fear > fearPreBolt, 'kuasa Murka harus menaikkan Takut');
+assert(!pPlanet.civ.threats.some((t) => t.kind === 'beast'), 'Petir harus melenyapkan ancaman buas');
+
+// Winter thermodynamics: lakeFrozen disables Pump output while Well still produces.
+const wPlanet = createPlanet(44556, 'Winter Test', 'terra');
+wPlanet.civ.season = 'winter';
+wPlanet.civ.lakeFrozen = true;
+wPlanet.civ.resources.waterStored = 15;
+wPlanet.civ.buildings = wPlanet.civ.buildings.filter((b) => b.type === 'town_hall');
+wPlanet.civ.buildings.push({
+  id: 'bld-pump-only', type: 'pump', dir: [0.3, 0.8, 0.5], progress: 1, priority: 2, paused: false, workers: 1, hp: 100, outputBuffer: 0, level: 1, autonomous: false,
+});
+simulateTick(wPlanet, false);
+assert(wPlanet.civ.lakeFrozen, 'musim Dingin harus membekukan danau');
+const waterAfterPumpWinter = wPlanet.civ.resources.waterStored;
+assert(waterAfterPumpWinter < 15, 'Pompa Air harus berhenti memproduksi saat danau beku');
+
+wPlanet.civ.resources.waterStored = 15;
+wPlanet.civ.buildings.push({
+  id: 'bld-well-winter', type: 'well', dir: [-0.3, 0.8, 0.5], progress: 1, priority: 3, paused: false, workers: 1, hp: 100, outputBuffer: 0, level: 1, autonomous: false,
+});
+simulateTick(wPlanet, false);
+assert(wPlanet.civ.resources.waterStored > waterAfterPumpWinter, 'Sumur harus tetap menghasilkan air di musim Dingin');
+
+// Tech research advances Stone -> Medieval.
+const tPlanet = createPlanet(55667, 'Tech Test', 'terra');
+tPlanet.civ.resources.wood = 80;
+tPlanet.civ.resources.stone = 80;
+tPlanet.civ.resources.food = 80;
+assert(researchTech(tPlanet, 'forestry').ok, 'riset Tata Rimba harus berhasil');
+assert(researchTech(tPlanet, 'masonry').ok, 'riset Tata Batu harus berhasil');
+assert(tPlanet.civ.era === 'medieval', 'riset era medieval harus menaikkan era ke Zaman Pertengahan');
+
+// 4-step deterministic advisor covers critical scenarios and includes 4 telemetry fields.
+const advFire = buildAdvisorReport(pPlanet);
+assert(advFire.telemetry.era && advFire.telemetry.biome && advFire.telemetry.citizens >= 0 && advFire.telemetry.crises, 'advisor harus memuat 4 telemetri');
+pPlanet.civ.threats.push({ id: 'thr-adv-fire', kind: 'fire', dir: [0, 1, 0], intensity: 50, age: 0 });
+assert(buildAdvisorReport(pPlanet).code === 'fire', 'advisor harus memprioritaskan kebakaran');
+pPlanet.civ.threats = [];
+pPlanet.civ.lakeFrozen = true;
+pPlanet.civ.resources.waterStored = 6;
+assert(buildAdvisorReport(pPlanet).code === 'water-freeze', 'advisor harus mendiagnosa danau beku / krisis air');
+pPlanet.civ.resources.waterStored = 40;
+pPlanet.civ.lakeFrozen = false;
+pPlanet.civ.plagueLevel = 35;
+assert(buildAdvisorReport(pPlanet).code === 'plague', 'advisor harus mendiagnosa wabah miasma');
+pPlanet.civ.plagueLevel = 0;
+pPlanet.civ.courierRatioOk = false;
+assert(buildAdvisorReport(pPlanet).code === 'courier', 'advisor harus mendiagnosa macet logistik kurir');
+pPlanet.civ.courierRatioOk = true;
+pPlanet.civ.forestStock = 80;
+pPlanet.civ.wildlifeStock = 80;
+pPlanet.civ.resources.food = 40;
+pPlanet.civ.avgCommute = 0.1;
+pPlanet.civ.avgStamina = 90;
+pPlanet.civ.unrest = 0;
+assert(buildAdvisorReport(pPlanet).code === 'steady', 'advisor harus melaporkan kondisi stabil');
+
+// Same-seed determinism across 40 ticks.
+const civDetA = createPlanet(98765, 'Civ Det A', 'terra');
+const civDetB = createPlanet(98765, 'Civ Det B', 'terra');
+tickN(civDetA, 40);
+tickN(civDetB, 40);
+assert(JSON.stringify(civDetA.civ) === JSON.stringify(civDetB.civ), 'simulasi peradaban harus deterministik untuk seed sama');
 
 console.log('PASS: sim');
