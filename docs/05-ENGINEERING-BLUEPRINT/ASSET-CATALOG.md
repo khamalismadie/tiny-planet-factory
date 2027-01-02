@@ -1,6 +1,6 @@
 # Low-Poly Asset Catalog — Tiny Planet Factory
 
-> **Status v0.16.0:** 49 pilihan varian prosedural sudah diimplementasikan. Katalog 1.000 aset dari user adalah **referensi desain**, bukan asset pack produksi.
+> **Status source v0.21.0:** 51 selectable variant slots (41 prop + 10 species) are defined in `src/render/assetGeometry.ts`. Historical v0.16.0 notes recorded 49 slots. The 1,000-asset catalog is a design reference, not a production asset pack.
 
 ## 1. Keputusan produksi
 
@@ -17,7 +17,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 
 ## 2. Varian yang sudah aktif
 
-### Prop — 39 varian
+### Prop — 41 selectable slots
 
 | Tipe | Varian |
 |---|---|
@@ -25,7 +25,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `sand` | Dune, Coastal, Volcanic |
 | `rock` | Granite, Sandstone, Obsidian |
 | `hill` | Forest, Rocky, Mossy |
-| `mountain` | Alpine, Volcanic, Crystal |
+| `mountain` | Alpine, Volcanic, Crystal, Limestone, Basalt |
 | `ocean` | Tropical, Storm, Frozen |
 | `lake` | Clear, Reef, Crystal |
 | `tree` | Oak, Pine, Sakura |
@@ -45,7 +45,7 @@ Katalog marketplace yang dikirim user dipakai hanya sebagai inspirasi siluet dan
 | `fish` | Reef, Koi |
 | `insect` | Beetle, Butterfly |
 
-Total **49 pilihan varian** dengan **43 builder unik**.
+Total **51 selectable slots**: 41 prop entries + 10 species entries. Prop/species paths share the underlying deer, fox, and bird builder functions.
 
 ## 3. Bias planet
 
@@ -101,7 +101,7 @@ Konsumen:
 
 ## 5. Gate
 
-`test:scale` sekarang mengaudit semua varian:
+`test:scale` audits the current selectable source variants:
 
 - tinggi ±5% dari target tiap tipe,
 - triangle dalam `facetRanges`,
@@ -131,4 +131,4 @@ Kategori 5–14 belum diterima lengkap, sehingga tidak dimasukkan ke dokumen ini
 - Biome/planet baru.
 - UI picker varian 1.000 aset.
 
-Semua item di atas tidak mengubah save/DNA saat ini dan tidak masuk rilis v0.16.0.
+Semua item di atas tidak mengubah save/DNA saat ini dan tidak masuk rilis v0.21.0.

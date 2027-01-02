@@ -2,7 +2,7 @@
 
 ## Status
 
-- Phase 0 — Visual baseline and audit: **automated overview + 51-slot gallery captured; human scorecard pending**
+- Phase 0 — Visual baseline and audit: **historical overview/gallery evidence exists; current-main refresh and human scorecard pending**
 - Phase 1 — Vegetation overhaul: **tree builders implemented; bush/grass/flower work next**
 - Later phases — geology, wildlife, terrain/water, lighting, animation: **not authorized by this document**
 
@@ -16,19 +16,19 @@
 | P0-02 | Run existing build and tests | Baseline QA log | All current gates reported |
 | P0-03 | Capture existing deterministic composition | Baseline screenshot + metrics | Same seed reproducible |
 | P0-04 | Capture nine planet overviews | Planet contact sheet | All planet IDs represented |
-| P0-05 | Inspect all 51 selectable variants | Asset evidence + inventory | Every variant has status |
+| P0-05 | Inspect all 51 selectable slots from current source | Asset evidence + inventory | Every variant has status |
 | P0-06 | Inspect vegetation at 390px and close-up | Vegetation scorecard | 12 variants reviewed |
 | P0-07 | Rank visual issues | Issue log | P0/P1 items evidence-backed |
 | P0-08 | Approve Phase 1 scope | Audit sign-off | No speculative defect in scope |
 
 ### Current tooling status
 
-- [x] Added deterministic nine-planet overview capture and isolated 51-slot gallery capture.
-- [x] Captured 18 planet overview images, 51 individual variant images, and 12 mobile vegetation close-ups in [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927).
+- [x] Added deterministic nine-planet overview capture and isolated gallery tooling; catalog must match current source labels.
+- [x] Historical evidence: 18 planet overview images, 51 individual variant images, and 12 mobile vegetation close-ups in [Art Baseline run #33](https://github.com/khamalismadie/tiny-planet-factory/actions/runs/51125664927). This is not current-main evidence and must not be treated as a fresh baseline.
 - [x] Deterministic CI suite, geometry scale gate, 100 KiB app chunk budget, and whitespace check pass.
 - [x] Logged four evidence-backed vegetation issues and rebuilt all 12 vegetation variants.
 - [x] Isolated gallery review found and fixed the Sunflower/Tulip palette-label mismatch.
-- [ ] Recapture after palette fix and complete front/side/3-4 scorecard.
+- [ ] Refresh the current-main gallery after reconciling its catalog against `src/render/assetGeometry.ts`, then complete front/side/3-4 scorecards.
 - [ ] Complete manual front/side/3-4 review and scorecard.
 - [ ] Run strict `test:qa-load` on representative local or physical hardware; GitHub software rendering is not p95 sign-off.
 

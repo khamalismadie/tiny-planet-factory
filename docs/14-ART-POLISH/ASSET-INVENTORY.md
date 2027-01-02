@@ -2,7 +2,7 @@
 
 Status: **Audit worksheet — scores intentionally blank until visual review**
 
-This inventory tracks the 66 selectable variant slots exposed by `scripts/capture-asset-gallery.mjs` and the asset catalog. It is not a claim that every asset has already been visually inspected.
+This inventory tracks the 51 selectable variant slots exposed by `src/render/assetGeometry.ts`: 41 prop slots and 10 wildlife species slots. The gallery script must mirror these source labels exactly. This is not a claim that every asset has already been visually inspected.
 
 ## Variant inventory
 
@@ -12,7 +12,7 @@ This inventory tracks the 66 selectable variant slots exposed by `scripts/captur
 | sand | Dune, Coastal, Volcanic | 3 | Surface profile, color separation | Pending |
 | rock | Granite, Sandstone, Obsidian | 3 | Facet shape, stratification, silhouette | Pending |
 | hill | Forest, Rocky, Mossy | 3 | Terrain massing, slope transitions | Pending |
-| mountain | Alpine, Stratovolcano, Shield, Cinder Cone, Lava Dome, Caldera Rim, Folded Ridge, Fault Block, Mesa, Horn Peak, Arete Ridge, Twin Peaks, Triple Summit, Pinnacle, Basalt Spires, Glacier Crown, Eroded Massif, Layered Butte, Crater Peak, Crystal Spire | 20 | Peak profile, geological structure, silhouette, material read | Pending visual audit |
+| mountain | Alpine, Volcanic, Crystal, Limestone, Basalt | 5 | Peak profile, geological structure, silhouette, material read | Pending visual audit |
 | ocean | Tropical, Storm, Frozen | 3 | Shoreline read, surface identity | Pending |
 | lake | Clear, Reef, Crystal | 3 | Water identity, color depth, edge | Pending |
 | tree | Oak, Pine, Sakura | 3 | Trunk/branch/canopy structure | Builder updated; visual review pending |
@@ -23,7 +23,7 @@ This inventory tracks the 66 selectable variant slots exposed by `scripts/captur
 | bird | Burung, Parrot, Swallow | 3 | Wing, beak, tail silhouette | Pending |
 | fish | Reef, Koi | 2 | Body, fin, tail silhouette | Pending |
 | insect | Beetle, Butterfly | 2 | Segments, antennae, wing read | Pending |
-| **Total** | | **66 selectable slots (56 prop + 10 species)** | **18 catalog groups** | **Pending visual audit** |
+| **Total** | | **51 selectable slots (41 prop + 10 species)** | **18 catalog groups** | **Pending visual audit** |
 
 ## Phase 1 vegetation audit rows
 
@@ -63,7 +63,7 @@ Use 1–5 as defined in `VISUAL-AUDIT.md`.
 
 ## Source of truth
 
-- Variant labels and counts: `docs/05-ENGINEERING-BLUEPRINT/ASSET-CATALOG.md`.
+- Variant labels and counts: `PROP_VARIANT_LABELS` and `SPECIES_VARIANT_LABELS` in `src/render/assetGeometry.ts`.
 - Geometry builders and palette: `src/render/assetGeometry.ts`.
 - World scaling: `src/content/objects.ts`, `src/content/species.ts`.
 - Batch placement and ground contact: `src/render/PropRenderer.ts`, `src/render/WildlifeRenderer.ts`.

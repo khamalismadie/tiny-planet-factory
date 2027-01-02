@@ -92,7 +92,7 @@ FTUE otomatis berjalan untuk save baru. `?tutorial=1` memaksa ulang dari langkah
 - Vendor PixiJS dipisah menjadi `pixi-core` + `pixi-3d`; data konten dan codec DNA berbagi chunk `planet-configs` untuk menghindari inisialisasi circular. App chunk v0.21.0 adalah 80,49 kB (gzip 26,42 kB).
 - Telemetri opt-in (tersimpan lokal, tanpa server) dengan modal penjelasan, ekspor JSON, dan hapus data.
 - Visual polish v0.15.9: satu merged geometry per tipe dengan warna per-facet, AO vertikal + bayangan kontak baked, shade lereng planet, awan 10×6, ground contact dari ekstent geometri, rim light, dan topbar mobile tanpa overflow. Standar visual ada di `docs/05-ENGINEERING-BLUEPRINT/ART-DIRECTION.md`.
-- Asset varian v0.16.0: 49 pilihan (39 prop + 10 fauna) dari 43 builder unik, dipilih deterministik dari `seed + planetId`, satu geometri aktif per tipe, bias visual 9 planet, tanpa tekstur/DNA/draw call baru. Katalog ada di `docs/05-ENGINEERING-BLUEPRINT/ASSET-CATALOG.md`.
+- Asset varian source v0.21.0: 51 selectable slots (41 prop + 10 species) dipilih deterministik dari `seed + planetId`, satu geometri aktif per tipe, bias visual 9 planet, tanpa tekstur/DNA/draw call baru. Catatan v0.16.0 sebelumnya merekam 49 slot; lihat `docs/05-ENGINEERING-BLUEPRINT/ASSET-CATALOG.md` untuk katalog source terbaru. Katalog ada di `docs/05-ENGINEERING-BLUEPRINT/ASSET-CATALOG.md`.
 - Campaign v0.17.0–v0.18.0: 100 level / 10 era, kurva XP kuadratik, 100 main mission dengan 6 tipe quest, HUD era+level+progress, panel `?campaign=1`, dan hook `window.__game.campaign()`. Semua 100 misi aktif sejak v0.18.0; DNA Points/Bio Energy tetap derived. Detail: `docs/03-PRD/CAMPAIGN.md`.
 - Wave fitur etis lokal pasca-preview #41: kompendium + insight habitat/cuaca, tren dan aksi restorasi, milestone/snapshot/jurnal lokal, advisory risiko-respons, ekspor jurnal, pratinjau dampak objek, panel kesiapan offline, lencana ekologi lokal, Indeks Kesehatan Planet (`#70`), advisory Kebun Penyerbuk/Hutan (`#34` + `#3`), dan advisory Perlindungan Satwa/Konservasi (`#6` + `#45`). Semua turunan dari state existing, lokal/unreleased, tanpa schema/gate baru. Katalog sumber: `docs/01-PRODUCT-DISCOVERY/PLANET-CARE-FEATURE-DATABASE.md`; status bundle: `docs/08-DEVELOPMENT/LOCAL-FEATURE-WAVES.md`.
 
@@ -115,7 +115,7 @@ src/
 `npm test` menjalankan 8 gate:
 
 1. **Unit simulasi** — penempatan objek, 150 ticks, misi selesai, level minimal, satwa/populasi, 3 event opsional, kemunculan fauna, determinisme fauna, kepunahan, migrasi state lama, DNA v1/v2 round-trip termasuk fauna, checksum rusak, replay event deterministik, 9 planet, dan siklus musim 100–120 tick.
-2. **Art scale** — budget triangle, facet, tekstur nol, spacing, dan determinisme untuk 49 varian (43 builder unik) di 9 planet.
+2. **Art scale** — budget triangle, facet, tekstur nol, spacing, dan determinisme untuk 51 selectable slots di 9 planet.
 3. **Terrain render** — normalisasi idempoten dan radius 0,85–1,15 untuk kesembilan planet.
 4. **Smoke browser** (Chromium headless) — WebGL2 boot, 13 tombol objek, klik menanam objek, feedback placement aktif, akselerasi 120 ticks, fauna muncul, misi selesai, HUD berubah, persistensi setelah reload, DNA round-trip lewat UI, service worker terdaftar, resize mobile, dan boot/simulasi untuk kesembilan planet.
 5. **Device check** (emulasi mobile Chromium) — quality override, overlay performa, pinch dua jari lewat CDP, dan adaptive downgrade. Context loss/restore tetap diverifikasi manual di perangkat nyata (checklist `docs/10-QA-TESTING/QA-DEVICE.md` #6).
