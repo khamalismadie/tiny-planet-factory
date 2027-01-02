@@ -17,9 +17,9 @@ This program starts with evidence collection and vegetation. It does not authori
 - `PropRenderer` and `WildlifeRenderer` consume merged geometry through batched meshes.
 - Vertex colors, facet tint, baked contact shading, and rough materials are already part of the art direction.
 - Asset variants are selected deterministically from `seed + planetId`.
-- Current code catalog (v0.21.0): 41 prop variants + 10 wildlife variants; 45 unique builders. The older v0.16.0 release note recorded the earlier 39 + 10 catalog.
+- Current source catalog (v0.21.0): 41 selectable prop slots + 10 selectable species slots = 51 slots. `ASSET_BUILDERS` contains 41 prop variant entries and `SPECIES_BUILDERS` contains 10 species variant entries; deer, fox, and bird share their underlying builder functions between prop and species paths. Source labels in `src/render/assetGeometry.ts` are authoritative.
 - Existing art-scale gate checks dimensions, triangle budgets, facet diversity, zero textures, spacing, hierarchy, weather ratios, and deterministic selection.
-- The current visual capture script is `npm run capture:visual -- <output.png> <seed>`; it creates a single Terra-oriented placed-object composition, not a complete nine-planet/asset-gallery audit.
+- The visual tooling includes `capture:art-baseline` for nine-planet desktop/mobile overviews and `capture:asset-gallery` for isolated selectable variants. Both require fresh execution and human inspection; the presence of scripts is not evidence that current-main captures have been completed.
 
 ## Program documents
 
