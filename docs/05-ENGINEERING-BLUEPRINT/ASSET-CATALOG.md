@@ -1,6 +1,6 @@
 # Low-Poly Asset Catalog — Tiny Planet Factory
 
- > **Status source v0.21.0:** 51 selectable variant slots (41 prop + 10 species) are defined in `src/render/assetGeometry.ts`. Historical v0.16.0 notes recorded 49 slots. The 1,000-asset catalog is a design reference, not a production asset pack.
+> **Status source v0.21.0:** 51 selectable variant slots (41 prop + 10 species) are defined in `src/render/assetGeometry.ts`. Historical v0.16.0 notes recorded 49 slots. The 1,000-asset catalog is a design reference, not a production asset pack.
 
 ## 1. Keputusan produksi
 
