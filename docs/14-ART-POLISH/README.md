@@ -1,8 +1,8 @@
 # Art Polish Program
 
 Status: **Phase 0 capture tooling complete; Phase 1 tree overhaul in progress**
-Target branch: `docs/visual-polish-phase-0-1`
-Baseline: repository `main` at v0.21.0 (2026-12-22)
+Target branch: `docs/asset-polish-audit-refresh`
+Baseline target: repository `main` at `fdebbb6d6775346d7423696d05d4b2d2c36d0fd3` (v0.21.0, 2027-01-02); fresh captures pending
 
 ## Goal
 
