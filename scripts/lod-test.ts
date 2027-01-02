@@ -91,7 +91,7 @@ test('SphericalQuadtreeLOD pools nodes without leaks across zoom-in and zoom-out
   assert.equal(lod.snapshot().pooledFree, initialFree);
 });
 
-test('buildLivingPlanetSummary returns bounded scores and readable Indonesian labels', () => {
+test('buildLivingPlanetSummary returns bounded scores, physics profile, and readable Indonesian labels', () => {
   const planet = createPlanet(42, 'Terra', 'terra');
   const summary = buildLivingPlanetSummary(planet);
   assert.ok(summary.personality.length > 0);
@@ -102,4 +102,18 @@ test('buildLivingPlanetSummary returns bounded scores and readable Indonesian la
   assert.equal(typeof summary.oceanLabel, 'string');
   assert.equal(typeof summary.atmosphereLabel, 'string');
   assert.equal(typeof summary.evolutionStage, 'string');
+
+  const p = summary.physics;
+  assert.ok(p.gravityMs2 > 4 && p.gravityMs2 < 20);
+  assert.ok(p.magneticFieldPct >= 0 && p.magneticFieldPct <= 100);
+  assert.ok(p.pressureAtm > 0);
+  const gasSum = p.gases.n2Pct + p.gases.o2Pct + p.gases.co2Pct;
+  assert.ok(Math.abs(gasSum - 100) < 0.5, `gasSum=${gasSum}`);
+  assert.ok(p.oceanPh >= 6 && p.oceanPh <= 9);
+  assert.ok(p.biodiversityScore >= 0 && p.biodiversityScore <= 100);
+  assert.ok(p.evolutionTree.length >= 1);
+
+  const inferna = buildLivingPlanetSummary(createPlanet(7, 'Inferna', 'inferna'));
+  assert.equal(inferna.personality, 'Dunia Vulkanik Muda');
+  assert.ok(inferna.physics.gravityMs2 > 0);
 });

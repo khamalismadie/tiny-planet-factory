@@ -144,7 +144,7 @@ export class PropRenderer {
     for (const object of objects) byType.get(object.type)?.push(object);
 
     const aliveIds = new Set<string>();
-    const vegetationScale = 0.55 + Math.max(0, Math.min(1, (env.oxygen - 8) / 70)) * 0.75;
+    const vegetationScale = 0.88 + Math.max(0, Math.min(1, (env.oxygen - 8) / 70)) * 0.34;
     this.sharedBatch.visible = objects.length > 0;
 
     for (const type of OBJECT_ORDER) {

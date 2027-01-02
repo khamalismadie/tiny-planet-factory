@@ -200,12 +200,11 @@ export class CivRenderer {
       const geo = this.buildingGeos[b.type] ?? this.buildingGeos.hut;
       this.buildingsBatch.setGeometryAt(i, geo);
       const scaleBase =
-        b.type === 'town_hall' ? 0.105
-          : b.type === 'temple' ? 0.095
-            : b.type === 'reservoir' ? 0.088
-              : b.type === 'guard_tower' ? 0.082
-                : b.type === 'cemetery' || b.type === 'warehouse' || b.type === 'brickworks' || b.type === 'sawmill' ? 0.078
-                  : 0.074;
+        b.type === 'town_hall' ? 0.018
+          : b.type === 'temple' ? 0.019
+            : b.type === 'reservoir' || b.type === 'guard_tower' ? 0.023
+              : b.type === 'cemetery' || b.type === 'warehouse' || b.type === 'brickworks' || b.type === 'sawmill' ? 0.022
+                : 0.020;
       const age = this.buildingAges.get(b.id) ?? 0;
       if (!this.buildingAges.has(b.id)) this.buildingAges.set(b.id, 0);
       const pop = b.progress >= 1 ? 1 : 0.78 + 0.22 * easeOutElastic(Math.min(1, age / ELASTIC_DURATION));
@@ -281,16 +280,16 @@ export class CivRenderer {
       if (age < ELASTIC_DURATION) this.buildingAges.set(id, Math.min(ELASTIC_DURATION, age + deltaSeconds));
     }
     const citLod = smoothLodScale(this.camDist, 6.2, 8.8);
-    const citS = 0.036 * this.microScale * citLod;
+    const citS = 0.008 * this.microScale * citLod;
     for (let i = 0; i < this.citizenAnchors.length; i++) {
       const c = this.citizenAnchors[i];
       if (citLod <= 0.05 || isOccludedByHorizon(this.camDir, this.camDist, c.dir, 1.08, 0.12)) {
         this.citizensBatch.setVisibleAt(i, false);
         continue;
       }
-      const bob = Math.abs(Math.sin(this.time * 4.4 + c.phase)) * 0.009;
-      const sway = Math.sin(this.time * 2.2 + c.phase) * 0.22;
-      this.placeOnSphere(c.dir, c.radius + 0.002 + bob, citS, citS, citS, c.yaw + sway);
+      const bob = Math.abs(Math.sin(this.time * 4.4 + c.phase)) * 0.003;
+      const sway = Math.sin(this.time * 2.2 + c.phase) * 0.2;
+      this.placeOnSphere(c.dir, c.radius + 0.001 + bob, citS, citS, citS, c.yaw + sway);
       this.citizensBatch.setMatrixAt(i, this.m);
       this.citizensBatch.setVisibleAt(i, true);
     }
@@ -305,7 +304,7 @@ export class CivRenderer {
       const pulse = 1 + Math.sin(this.time * speed + i) * 0.12;
       const stretchY = t.kind === 'fire' ? 1 + Math.cos(this.time * 11 + i) * 0.16 : 1;
       const yaw = t.kind === 'fire' ? this.time * 0.9 + i : this.time * 0.6 + i * 2;
-      this.placeOnSphere(t.dir, t.radius + 0.006, 0.074 * pulse, 0.082 * pulse * stretchY, 0.074 * pulse, yaw);
+      this.placeOnSphere(t.dir, t.radius + 0.002, 0.019 * pulse, 0.022 * pulse * stretchY, 0.019 * pulse, yaw);
       this.citizensBatch.setMatrixAt(slot, this.m);
       this.citizensBatch.setVisibleAt(slot, true);
     }

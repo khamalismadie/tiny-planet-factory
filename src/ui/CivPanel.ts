@@ -314,6 +314,17 @@ export class CivPanel {
           ${dir ? `<div class="civ-res-row"><span>Fase Sutradara</span><b>${PHASE_LABELS[dir.state] ?? dir.state}</b></div>` : ''}
           ${meta ? `<div class="civ-res-row"><span>Skor Harmoni</span><b>${meta.harmonyScore}/100${meta.seedReady ? ' (Benih Siap)' : ''}</b></div>` : ''}
         </div>
+        <div class="civ-section-label">Fisika, Atmosfer & Laut</div>
+        <div class="civ-res-list">
+          <div class="civ-res-row"><span>Gravitasi · Inti</span><b>${lp.physics.gravityMs2} m/s² · ${lp.physics.coreState.replace('Inti ', '')}</b></div>
+          <div class="civ-res-row"><span>Magnet · Kebocoran</span><b>${lp.physics.magneticShielding} (${lp.physics.magneticFieldPct}%) · ${lp.physics.escapeRisk}</b></div>
+          <div class="civ-res-row"><span>Tekanan · Langit</span><b>${lp.physics.pressureAtm} atm · ${lp.physics.skyTone}</b></div>
+          <div class="civ-res-row"><span>Gas N₂ / O₂ / CO₂</span><b>${lp.physics.gases.n2Pct}% / ${lp.physics.gases.o2Pct}% / ${lp.physics.gases.co2Pct}%</b></div>
+          <div class="civ-res-row"><span>Laut pH · Salinitas</span><b>${lp.physics.oceanPh} · ${lp.physics.salinityPpt}‰</b></div>
+          <div class="civ-res-row"><span>Aurora · O₂ Laut</span><b>${lp.physics.auroraPct}% · ${lp.physics.dissolvedO2Pct}%</b></div>
+        </div>
+        <div class="civ-section-label">Pohon Evolusi (${lp.physics.biodiversityScore}/100)</div>
+        <div class="civ-res-list">${lp.physics.evolutionTree.map((b) => `<div class="lp-event"><span class="lp-time">${b.node}</span><span>← ${b.parent} · ${b.trait}</span></div>`).join('')}</div>
         <div class="civ-section-label">Sejarah Planet</div>
         <div class="civ-res-list">${eventsHtml}</div>
       </details>
