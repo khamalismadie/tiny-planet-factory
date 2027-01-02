@@ -1,4 +1,5 @@
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
+import { mountLanguagePicker } from '../i18n';
 import { advancedSnapshot } from '../sim/advanced';
 import { ensureEventState } from '../content/missions';
 import { OBJECT_DEFS, OBJECT_ORDER, UNLOCK_LEVEL } from '../content/objects';
@@ -22,7 +23,10 @@ import { QaProbe, type QaReport } from './QaProbe';
 import { Hud } from '../ui/Hud';
 import { CivPanel, type ActiveTool } from '../ui/CivPanel';
 import { buildAdvisorReport } from '../sim/civ/advisor';
-import { cancelBuilding, castPower, moveBuildingPriority, placeZone, queueBuilding, researchTech, toggleBuildingPause } from '../sim/civ/engine';
+import { advanceDisasterMotion, igniteCell, launchMeteor, spawnStorm, spawnTsunami } from '../sim/civ/disasters';
+import { buildLivingPlanetSummary } from '../sim/civ/livingPlanet';
+import { cancelBuilding, castPower, getPlanetGrid, moveBuildingPriority, placeZone, queueBuilding, researchTech, toggleBuildingPause } from '../sim/civ/engine';
+import { selectArtifactCard, type ArtifactId } from '../sim/civ/meta';
 import { BUILDING_DEFS, POWER_DEFS, ZONE_DEFS } from '../content/civilization';
 import type { BuildingType, PowerId, TechId, ZoneKind } from '../sim/civ/types';
 import { OBJECT_ICONS, SPECIES_ICONS } from '../ui/icons';
@@ -59,6 +63,18 @@ export class Game {
   private saveHandle = 0;
   private drawCalls = 0;
   private lastDraws = 0;
+  private drawCallKinds: Record<string, number> = {};
+  private lastDrawCallKinds: Record<string, number> = {};
+  private readonly drawProgramIds = new WeakMap<WebGLProgram, number>();
+  private readonly drawVertexArrayIds = new WeakMap<WebGLVertexArrayObject, number>();
+  private nextDrawProgramId = 1;
+  private nextDrawVertexArrayId = 1;
+  private drawCallsByProgram: Record<string, number> = {};
+  private drawCallsByVertexArray: Record<string, number> = {};
+  private drawCallSignatures: Record<string, number> = {};
+  private lastDrawCallSignatures: Record<string, number> = {};
+  private lastDrawCallsByProgram: Record<string, number> = {};
+  private lastDrawCallsByVertexArray: Record<string, number> = {};
   private envHistory: Array<{ tick: number; fertility: number; water: number; biodiversity: number; health: number }> = [];
   private ecoSnapshot: { tick: number; stage: number; level: number; fertility: number; water: number; biodiversity: number; health: number; objects: number; species: number } | null = null;
   private readonly journalKey = 'tpf.journal.v1';
@@ -179,6 +195,7 @@ export class Game {
     this.buildScene();
     this.buildHud();
     this.buildMenu();
+    mountLanguagePicker();
     this.setupCampaignPanel(params.has('campaign'));
     this.setupEcopediaPanel();
     this.buildInput();
@@ -194,10 +211,21 @@ export class Game {
     else this.openMenu();
   }
 
+  private replayPersistedCraters(): void {
+    const ids = this.state.civ.craterCellIds ?? [];
+    if (ids.length === 0) return;
+    const grid = getPlanetGrid(this.state.seed, this.state.planetId, this.state);
+    const dirs = ids
+      .map((id) => grid[id]?.normal)
+      .filter((d): d is [number, number, number] => Array.isArray(d));
+    if (dirs.length > 0) this.scene.replayCraters(dirs);
+  }
+
   private buildScene(): void {
     const palette = ecosystemConfigFor(this.state.planetId)?.palette;
     this.scene = new GameScene(this.state.seed, this.settings, this.state.terrainConfig, this.state.planetId, palette);
     this.app.stage.addChild(this.scene.view);
+    this.replayPersistedCraters();
     this.scene.setEnvironment(this.state.environment);
     this.scene.syncObjects(this.state.objects, this.state.environment, false);
     this.scene.setWeather(this.state.weather.type, this.state.weather.intensity);
@@ -217,12 +245,13 @@ export class Game {
     // loss can invalidate shader resources on constrained devices.
     const palette = ecosystemConfigFor(this.state.planetId)?.palette;
     this.scene.reseed(this.state.seed, this.state.terrainConfig, this.state.planetId, palette);
+    this.replayPersistedCraters();
     this.refreshScene();
   }
 
-  private refreshScene(): void {
+  private refreshScene(includeProceduralFlora = true): void {
     this.scene.setEnvironment(this.state.environment);
-    this.scene.syncObjects(this.state.objects, this.state.environment, false);
+    this.scene.syncObjects(this.state.objects, this.state.environment, false, includeProceduralFlora);
     this.scene.syncWildlife(this.state.fauna?.agents ?? []);
     this.scene.syncCiv(this.state.civ);
     this.scene.setWeather(this.state.weather.type, this.state.weather.intensity);
@@ -313,6 +342,13 @@ export class Game {
         else if (kind === 'select-power') this.selectCivTool({ kind: 'power', id: target as PowerId });
         else if (kind === 'select-zone') this.selectCivTool({ kind: 'zone', zone: target as ZoneKind });
         else if (kind === 'open-queue') this.civPanel.setRightTab('queue');
+      },
+      onSelectArtifact: (id: ArtifactId) => {
+        const res = selectArtifactCard(this.state, id);
+        this.hud.notify(res.message, res.ok ? 'celebrate' : true);
+        this.sfx(res.ok ? 'celebrate' : 'click');
+        this.syncHud();
+        if (res.ok) this.queueSave();
       },
     });
     this.scene.syncCiv(this.state.civ);
@@ -885,15 +921,58 @@ export class Game {
         const original = gl[name].bind(gl);
         (gl as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
           this.drawCalls++;
+          this.drawCallKinds[name] = (this.drawCallKinds[name] ?? 0) + 1;
+          const program = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
+          if (program) {
+            let id = this.drawProgramIds.get(program);
+            if (!id) {
+              id = this.nextDrawProgramId++;
+              this.drawProgramIds.set(program, id);
+            }
+            const key = `program-${id}`;
+            this.drawCallsByProgram[key] = (this.drawCallsByProgram[key] ?? 0) + 1;
+          }
+          const vertexArray = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
+          let vertexArrayId = 0;
+          if (vertexArray) {
+            let id = this.drawVertexArrayIds.get(vertexArray);
+            if (!id) {
+              id = this.nextDrawVertexArrayId++;
+              this.drawVertexArrayIds.set(vertexArray, id);
+            }
+            vertexArrayId = id;
+            const key = `vao-${id}`;
+            this.drawCallsByVertexArray[key] = (this.drawCallsByVertexArray[key] ?? 0) + 1;
+          }
+          const signature = `${name}|${args.map((value) => (typeof value === 'number' ? value : String(value))).join(',')}|vao-${vertexArrayId}`;
+          this.drawCallSignatures[signature] = (this.drawCallSignatures[signature] ?? 0) + 1;
           return (original as (...a: unknown[]) => unknown)(...args);
         };
       }
     }
     this.app.ticker.add((ticker) => {
+      const frameWorkStartedAt = performance.now();
       this.scene.updateCamera();
       this.walkUpdate(ticker.deltaMS / 1000);
       this.scene.update(ticker.deltaMS / 1000);
-      if (!this.paused && !this.menuOpen) {
+      if (!this.paused && !this.menuOpen && !this.scene.isHitStopped) {
+        const motionGrid = getPlanetGrid(this.state.seed, this.state.planetId, this.state);
+        const { impactedMeteor } = advanceDisasterMotion(this.state, motionGrid, ticker.deltaMS / 1000);
+        if (impactedMeteor) {
+          if (impactedMeteor.isOcean) {
+            this.scene.triggerShake(0.05, 0.32);
+            this.hud.notify('Meteor menghantam laut! Gelombang tsunami menyapu pesisir.', true);
+          } else {
+            this.scene.applyCrater(impactedMeteor.targetDir);
+            this.scene.triggerHitStop(0.06);
+            this.scene.triggerShake(0.08, 0.4);
+            this.hud.notify('Tumbukan meteor membentuk kawah permanen & memicu api!', true);
+          }
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          this.sfx('undo');
+          this.queueSave();
+        }
         this.accumulator += ticker.deltaMS * this.simSpeed;
         let guard = 0;
         while (this.accumulator >= TICK_MS && guard++ < 8) {
@@ -914,7 +993,8 @@ export class Game {
         this.telemetry.record('objective_shown', this.telemetryContext());
       }
       this.perf.add(ticker.deltaMS);
-      this.qa?.add(ticker.deltaMS);
+      // Measure application update work separately from the runner's RAF cadence.
+      this.qa?.add(ticker.deltaMS, performance.now() - frameWorkStartedAt);
       const qaReport = this.qa?.tick(performance.now());
       if (qaReport) this.finishQa(qaReport);
       this.frameCount++;
@@ -922,6 +1002,7 @@ export class Game {
         const from = this.settings.tier;
         this.settings = QUALITY[this.perf.tier];
         this.scene.setQuality(this.settings);
+        this.scene.syncObjects(this.state.objects, this.state.environment, false);
         this.telemetry.record('quality_downgrade', { from, to: this.settings.tier, p95ms: Number(this.perf.snapshot().p95ms.toFixed(1)) });
       }
       this.perfTimer += ticker.deltaMS;
@@ -933,12 +1014,20 @@ export class Game {
           `Quality ${this.settings.label}${snap.adaptive ? ' (auto)' : ''} · draws ${this.lastDraws}`;
       }
       this.lastDraws = this.drawCalls;
+      this.lastDrawCallKinds = { ...this.drawCallKinds };
+      this.lastDrawCallsByProgram = { ...this.drawCallsByProgram };
+      this.lastDrawCallsByVertexArray = { ...this.drawCallsByVertexArray };
+      this.lastDrawCallSignatures = { ...this.drawCallSignatures };
       this.drawCalls = 0;
+      this.drawCallKinds = {};
+      this.drawCallsByProgram = {};
+      this.drawCallsByVertexArray = {};
+      this.drawCallSignatures = {};
     }, undefined, UPDATE_PRIORITY.HIGH);
 
     const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
     if (debug) {
-      (window as unknown as Record<string, unknown>).__game = {
+      const debugApi: Record<string, unknown> = {
         state: () => this.state,
         campaign: () => {
           const view = missionView(this.state);
@@ -979,7 +1068,16 @@ export class Game {
           return config && definition ? scoreHabitat(definition, habitatContextFor(this.state, config)) : null;
         },
         metrics: () => this.metrics(),
+        drawBreakdown: () => ({
+          total: this.lastDraws,
+          byWebGLCall: { ...this.lastDrawCallKinds },
+          byProgram: { ...this.lastDrawCallsByProgram },
+          byVertexArray: { ...this.lastDrawCallsByVertexArray },
+          bySignature: { ...this.lastDrawCallSignatures },
+        }),
         qaReport: () => this.qaReport ?? this.qa?.report() ?? null,
+        lod: () => this.scene.lodSnapshot(),
+        livingPlanet: () => buildLivingPlanetSummary(this.state),
         telemetry: () => this.telemetry.exportJson(),
         camera: () => ({
           azimuth: this.scene.orbit.azimuthAngle,
@@ -1024,6 +1122,38 @@ export class Game {
         commitDna: (code: string) => this.loadDna(code),
         restoreDna: () => this.restorePreview(),
         civ: () => this.state.civ,
+        equilibrium: () => this.state.civ.equilibrium,
+        director: () => this.state.civ.director,
+        meta: () => this.state.civ.meta,
+        grid: () => getPlanetGrid(this.state.seed, this.state.planetId, this.state),
+        disasters: () => this.state.civ.disasters,
+        triggerMeteor: (cellId = 20, warningSeconds = 3.0) => {
+          const g = getPlanetGrid(this.state.seed, this.state.planetId, this.state);
+          const ev = launchMeteor(this.state, g, Math.max(0, Math.min(g.length - 1, cellId)), warningSeconds);
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          return ev;
+        },
+        triggerFire: (cellId = 12) => {
+          const g = getPlanetGrid(this.state.seed, this.state.planetId, this.state);
+          const f = igniteCell(this.state, g, Math.max(0, Math.min(g.length - 1, cellId)), 0.78);
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          return f;
+        },
+        triggerStorm: (cellId = 12) => {
+          const g = getPlanetGrid(this.state.seed, this.state.planetId, this.state);
+          const s = spawnStorm(this.state, g, Math.max(0, Math.min(g.length - 1, cellId)), 8, true);
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          return s;
+        },
+        triggerTsunami: (dir: [number, number, number] = [0, 0.5, 0.86]) => {
+          const w = spawnTsunami(this.state, dir, 0.036);
+          this.scene.syncCiv(this.state.civ);
+          this.syncHud();
+          return w;
+        },
         advisor: () => buildAdvisorReport(this.state),
         wildlife: () => ({
           agents: this.state.fauna?.agents.length ?? 0,
@@ -1037,6 +1167,17 @@ export class Game {
           ),
         }),
       };
+      (window as unknown as Record<string, unknown>).__game = debugApi;
+      void import('./debugAssetPreview').then(({ createDebugAssetPreviewHooks }) => {
+        Object.assign(debugApi, createDebugAssetPreviewHooks({
+          getState: () => this.state,
+          // Asset gallery previews exclude render-only procedural flora.
+          refreshScene: () => this.refreshScene(false),
+          setPreviewMountainVariant: (index: number | null) => this.scene.setPreviewMountainVariant(index),
+          orbit: this.scene.orbit,
+          camera: this.scene.view.camera,
+        }));
+      });
     }
   }
 
@@ -1085,6 +1226,8 @@ export class Game {
       const res = queueBuilding(this.state, tool.type, dir);
       this.hud.notify(res.message, !res.ok);
       if (res.ok) {
+        const heavy = tool.type === 'brickworks' || tool.type === 'sawmill' || tool.type === 'warehouse' || tool.type === 'temple' || tool.type === 'town_hall' || tool.type === 'guard_tower';
+        if (heavy) this.scene.triggerShake(0.02, 0.12);
         this.scene.syncCiv(this.state.civ);
         this.scene.flashPlacement(dir, 'rock');
         this.sfx('geography');

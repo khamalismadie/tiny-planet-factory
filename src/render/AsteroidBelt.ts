@@ -158,6 +158,7 @@ export class AsteroidBelt {
   private readonly scale = new Vector3();
   private readonly rotation = new Quaternion();
   private time = 0;
+  private activeCount = ASTEROID_SPECS.length;
 
   constructor(view: View3D) {
     const geometry = buildAsteroidGeometry();
@@ -189,9 +190,16 @@ export class AsteroidBelt {
                   : 0xffffff;
   }
 
+  setMaxVisible(count: number): void {
+    this.activeCount = Math.max(0, Math.min(ASTEROID_SPECS.length, count));
+    for (let i = 0; i < ASTEROID_SPECS.length; i++) {
+      this.batch.setVisibleAt(i, i < this.activeCount);
+    }
+  }
+
   update(deltaSeconds: number): void {
     this.time += deltaSeconds;
-    for (let i = 0; i < ASTEROID_SPECS.length; i++) {
+    for (let i = 0; i < this.activeCount; i++) {
       const rock = ASTEROID_SPECS[i];
       const theta = rock.angle + this.time * rock.speed;
       const ring = Math.sqrt(Math.max(0.1, 1 - rock.lat * rock.lat));

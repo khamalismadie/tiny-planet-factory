@@ -7,6 +7,7 @@ import {
   srgbToLinear,
 } from '@pixi/3d';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type TerrainConfig } from '../sim/types';
+import { mexicanHatCraterDelta } from '../sim/civ/disasters';
 import { terrainRadius } from './terrain';
 
 export interface BiomePalette {
@@ -203,6 +204,7 @@ export class PlanetMesh {
   private planetId = 'terra';
   private surfacePalette: SurfacePalette = SURFACE_PALETTES.terra;
   private seasonFrozen = false;
+  private craters: Array<{ dir: [number, number, number]; depth: number; radius: number; sigma: number }> = [];
 
   constructor(
     seed: number,
@@ -278,7 +280,109 @@ export class PlanetMesh {
     this.update(this.env);
   }
 
+  craterOffset(nx: number, ny: number, nz: number): number {
+    if (this.craters.length === 0) return 0;
+    let total = 0;
+    for (const c of this.craters) {
+      const dot = Math.max(-1, Math.min(1, nx * c.dir[0] + ny * c.dir[1] + nz * c.dir[2]));
+      total += mexicanHatCraterDelta(Math.acos(dot), c.depth, c.radius, c.sigma);
+    }
+    return total;
+  }
+
+  /**
+   * Deformasi kawah permanen (Mexican Hat) langsung pada BufferAttribute posisi planet.
+   * Memanggil buffer.update() hanya 1× per tumbukan (0 draw call tambahan).
+   */
+  applyCrater(dir: [number, number, number], depth = 0.068, craterRadius = 0.22, sigma = 0.14): void {
+    const lenD = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+    const dx = dir[0] / lenD;
+    const dy = dir[1] / lenD;
+    const dz = dir[2] / lenD;
+    this.craters.push({ dir: [dx, dy, dz], depth, radius: craterRadius, sigma });
+    let touched = false;
+    const scorch = linear(0x4f3e36);
+    let minX = this.geometry.bounds3D.min.x;
+    let minY = this.geometry.bounds3D.min.y;
+    let minZ = this.geometry.bounds3D.min.z;
+    let maxX = this.geometry.bounds3D.max.x;
+    let maxY = this.geometry.bounds3D.max.y;
+    let maxZ = this.geometry.bounds3D.max.z;
+
+    for (let f = 0; f < this.faceCount; f++) {
+      const fBase = f * 3;
+      let faceTouched = false;
+      for (let k = 0; k < 3; k++) {
+        const o = (fBase + k) * 3;
+        const px = this.positions[o];
+        const py = this.positions[o + 1];
+        const pz = this.positions[o + 2];
+        const r = Math.hypot(px, py, pz) || 1;
+        const nx = px / r;
+        const ny = py / r;
+        const nz = pz / r;
+        const dot = Math.max(-1, Math.min(1, nx * dx + ny * dy + nz * dz));
+        const arcDist = Math.acos(dot);
+        const delta = mexicanHatCraterDelta(arcDist, depth, craterRadius, sigma);
+        if (Math.abs(delta) > 0.0005) {
+          const newR = Math.max(0.72, r + delta);
+          const wx = nx * newR;
+          const wy = ny * newR;
+          const wz = nz * newR;
+          this.positions[o] = wx;
+          this.positions[o + 1] = wy;
+          this.positions[o + 2] = wz;
+          minX = Math.min(minX, wx); minY = Math.min(minY, wy); minZ = Math.min(minZ, wz);
+          maxX = Math.max(maxX, wx); maxY = Math.max(maxY, wy); maxZ = Math.max(maxZ, wz);
+          faceTouched = true;
+          touched = true;
+        }
+      }
+      if (faceTouched) {
+        const o0 = fBase * 3;
+        const o1 = (fBase + 1) * 3;
+        const o2 = (fBase + 2) * 3;
+        const ux = this.positions[o1] - this.positions[o0];
+        const uy = this.positions[o1 + 1] - this.positions[o0 + 1];
+        const uz = this.positions[o1 + 2] - this.positions[o0 + 2];
+        const vx = this.positions[o2] - this.positions[o0];
+        const vy = this.positions[o2 + 1] - this.positions[o0 + 1];
+        const vz = this.positions[o2 + 2] - this.positions[o0 + 2];
+        let fnx = uy * vz - uz * vy;
+        let fny = uz * vx - ux * vz;
+        let fnz = ux * vy - uy * vx;
+        const nLen = Math.hypot(fnx, fny, fnz) || 1;
+        fnx /= nLen; fny /= nLen; fnz /= nLen;
+        const mx = (this.positions[o0] + this.positions[o1] + this.positions[o2]) / 3;
+        const my = (this.positions[o0 + 1] + this.positions[o1 + 1] + this.positions[o2 + 1]) / 3;
+        const mz = (this.positions[o0 + 2] + this.positions[o1 + 2] + this.positions[o2 + 2]) / 3;
+        if (fnx * mx + fny * my + fnz * mz < 0) {
+          fnx = -fnx; fny = -fny; fnz = -fnz;
+        }
+        for (let k = 0; k < 3; k++) {
+          const o = (fBase + k) * 3;
+          this.normals[o] = fnx;
+          this.normals[o + 1] = fny;
+          this.normals[o + 2] = fnz;
+          const co = (fBase + k) * 4;
+          this.colors[co] = this.colors[co] * 0.52 + scorch[0] * 0.48;
+          this.colors[co + 1] = this.colors[co + 1] * 0.52 + scorch[1] * 0.48;
+          this.colors[co + 2] = this.colors[co + 2] * 0.52 + scorch[2] * 0.48;
+        }
+      }
+    }
+
+    if (touched) {
+      this.geometry.bounds3D.set({ x: minX, y: minY, z: minZ }, { x: maxX, y: maxY, z: maxZ });
+      this.geometry.boundsSphere.setFromBox(this.geometry.bounds3D);
+      this.geometry.attributes.aPosition.buffer.update();
+      this.geometry.attributes.aNormal.buffer.update();
+      this.geometry.attributes.aColor.buffer.update();
+    }
+  }
+
   private rebuild(seed: number): void {
+    this.craters = [];
     const vertCount = this.sourcePositions.length / 3;
     const displaced = new Float32Array(this.sourcePositions.length);
     const heights = new Float32Array(vertCount);
@@ -409,9 +513,9 @@ export class PlanetMesh {
       const h = this.faceHeights[f];
       const slope = this.faceIsLandSlope[f];
       const lowland = isOceanWorld ? h < 0.72 : h < 0.44;
-      const waterLevel = isVolcanic ? 0.22 : isOceanWorld ? 0.56 + (1 - wet) * 0.06 : 0.19 + (1 - wet) * 0.11;
-      const isWater = lowland && (isVolcanic ? h < waterLevel : wet > 0.3 && h < waterLevel);
-      const isShore = !isWater && !isVolcanic && wet > 0.34 && h < waterLevel + (isOceanWorld ? 0.07 : 0.055);
+      const waterLevel = isVolcanic ? 0.22 : isOceanWorld ? 0.56 + (1 - wet) * 0.06 : 0.22 + (1 - wet) * 0.1;
+      const isWater = lowland && (isVolcanic ? h < waterLevel : wet > 0.2 && h < waterLevel);
+      const isShore = !isWater && !isVolcanic && (wet > 0.28 && h < waterLevel + (isOceanWorld ? 0.07 : 0.055));
 
       let from: [number, number, number];
       let to: [number, number, number];
@@ -438,7 +542,8 @@ export class PlanetMesh {
         mix = this.planetId === 'glaciere' ? Math.max(0.68, cold) : cold > 0.35 ? cold : 0;
       } else {
         // Warm cocoa/biome crust with crisp green/lush meadow patches where thriving.
-        const patchBoost = green * 1.18 + (h > 0.46 && h < 0.68 ? 0.1 : -0.14);
+        const starterLift = this.planetId === 'terra' ? 0.58 : 0;
+        const patchBoost = green * 1.1 + starterLift + (h > 0.4 && h < 0.68 ? 0.14 : -0.14);
         const lushMask = Math.max(0, Math.min(1, patchBoost));
         if (lushMask < 0.38) {
           from = barren;

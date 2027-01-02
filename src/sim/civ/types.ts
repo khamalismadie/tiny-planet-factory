@@ -1,3 +1,8 @@
+import type { DirectorState } from './director';
+import type { DisasterState } from './disasters';
+import type { EquilibriumState } from './equilibrium';
+import type { MetaProgressState } from './meta';
+
 export type CivEra = 'stone' | 'medieval';
 
 export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -64,6 +69,7 @@ export interface Citizen {
   belief: number;
   age: number;
   sick: boolean;
+  vel?: [number, number, number]; // vektor tangen untuk spherical steering
 }
 
 export interface Building {
@@ -127,6 +133,12 @@ export interface CivState {
   nextThreatId: number;
   lastPowerNote: string | null;
   lastNotice: string | null;
+  equilibrium?: EquilibriumState;
+  director?: DirectorState;
+  meta?: MetaProgressState;
+  disasters?: DisasterState;
+  craterCellIds?: number[];
+  floodedCellIds?: number[];
 }
 
 export interface AdvisorReport {

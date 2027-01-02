@@ -36,6 +36,28 @@ import {
   toggleBuildingPause,
 } from '../src/sim/civ/engine.ts';
 import { buildAdvisorReport } from '../src/sim/civ/advisor.ts';
+import {
+  buildCellMap,
+  buildIcosphereGrid,
+  BUILDING_SYNERGY_RULES,
+  calculateCellEfficiency,
+  getAdaptiveMicroScale,
+  populateCellAssets,
+} from '../src/sim/civ/grid.ts';
+import { stepEquilibrium } from '../src/sim/civ/equilibrium.ts';
+import { stepDirector } from '../src/sim/civ/director.ts';
+import { selectArtifactCard } from '../src/sim/civ/meta.ts';
+import {
+  advanceDisasterMotion,
+  igniteCell,
+  launchMeteor,
+  mexicanHatCraterDelta,
+  spawnStorm,
+  spawnTsunami,
+  sphericalBasis,
+  stepDisasterTick,
+  tsunamiWaveHeight,
+} from '../src/sim/civ/disasters.ts';
 import type { ObjectType, PlanetState, WeatherType } from '../src/sim/types.ts';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -1442,5 +1464,123 @@ const civDetB = createPlanet(98765, 'Civ Det B', 'terra');
 tickN(civDetA, 40);
 tickN(civDetB, 40);
 assert(JSON.stringify(civDetA.civ) === JSON.stringify(civDetB.civ), 'simulasi peradaban harus deterministik untuk seed sama');
+
+// --- Retention-Driven Architecture, Stylized Diorama Scale & Spherical Disasters ---
+const testGrid = buildIcosphereGrid(4242, 'terra', 2);
+assert(testGrid.length === 162, `Icosphere S=3 harus 162 sel, dapat ${testGrid.length}`);
+const pentagons = testGrid.filter((c) => c.neighbors.length === 5).length;
+const hexagons = testGrid.filter((c) => c.neighbors.length === 6).length;
+assert(pentagons === 12 && hexagons === 150, `Harus 12 pentagon & 150 hexagon, dapat ${pentagons}/${hexagons}`);
+
+const cellMap = buildCellMap(testGrid);
+const targetCell = testGrid.find((c) => c.biome === 'PLAINS') ?? testGrid[0];
+targetCell.hasCrater = true;
+const effCrater = calculateCellEfficiency(targetCell, BUILDING_SYNERGY_RULES.brickworks, cellMap);
+assert(effCrater >= 0.1 && effCrater <= 3.0, 'efisiensi sel harus terikat [0.1, 3.0]');
+targetCell.hasCrater = false;
+const effPlain = calculateCellEfficiency(targetCell, BUILDING_SYNERGY_RULES.brickworks, cellMap);
+assert(effCrater > effPlain, 'tepi kawah harus menambah efisiensi Pabrik Bata +15%');
+
+const placedSub = populateCellAssets(0.75, [
+  { type: 'TREE', radius: 0.12, baseScale: 1 },
+  { type: 'TREE', radius: 0.12, baseScale: 1 },
+  { type: 'ROCK', radius: 0.09, baseScale: 0.8 },
+  { type: 'BUSH', radius: 0.08, baseScale: 0.9 },
+], 77);
+const placedSubTwin = populateCellAssets(0.75, [
+  { type: 'TREE', radius: 0.12, baseScale: 1 },
+  { type: 'TREE', radius: 0.12, baseScale: 1 },
+  { type: 'ROCK', radius: 0.09, baseScale: 0.8 },
+  { type: 'BUSH', radius: 0.08, baseScale: 0.9 },
+], 77);
+assert(JSON.stringify(placedSub) === JSON.stringify(placedSubTwin), 'Poisson-disc harus deterministik');
+for (let i = 0; i < placedSub.length; i++) {
+  for (let j = i + 1; j < placedSub.length; j++) {
+    const d = Math.hypot(
+      placedSub[i].localOffset[0] - placedSub[j].localOffset[0],
+      placedSub[i].localOffset[1] - placedSub[j].localOffset[1],
+    );
+    assert(d >= placedSub[i].footprintRadius + placedSub[j].footprintRadius, 'sub-asset tidak boleh bertabrakan');
+  }
+}
+
+assert(Math.abs(getAdaptiveMicroScale(1.4, 1.0) - 1.0) < 0.001, 'skala mikro dekat harus 1.0×');
+assert(Math.abs(getAdaptiveMicroScale(3.8, 1.0) - 1.85) < 0.001, 'skala mikro jauh harus 1.85×');
+
+const eqPlanet = createPlanet(777, 'Equilibrium', 'terra');
+eqPlanet.civ.buildings.push(
+  { id: 'bw-1', type: 'brickworks', dir: [0, 1, 0], progress: 1, priority: 2, paused: false, workers: 1, hp: 100, outputBuffer: 0, level: 1, autonomous: false },
+  { id: 'bw-2', type: 'brickworks', dir: [0.3, 0.95, 0], progress: 1, priority: 3, paused: false, workers: 1, hp: 100, outputBuffer: 0, level: 1, autonomous: false },
+  { id: 'bw-3', type: 'brickworks', dir: [-0.3, 0.95, 0], progress: 1, priority: 4, paused: false, workers: 1, hp: 100, outputBuffer: 0, level: 1, autonomous: false },
+);
+const eqGrid = buildIcosphereGrid(eqPlanet.seed, 'terra', 2);
+const co2Start = eqPlanet.civ.equilibrium!.co2Ppm;
+stepEquilibrium(eqPlanet, eqGrid);
+assert(eqPlanet.civ.equilibrium!.co2Ppm > co2Start, 'CO₂ harus naik saat Pabrik Bata aktif');
+eqPlanet.civ.equilibrium!.globalTempC = 32;
+stepEquilibrium(eqPlanet, eqGrid);
+assert(eqPlanet.civ.equilibrium!.seaLevel > eqPlanet.civ.equilibrium!.baseSeaLevel, 'permukaan air laut harus naik saat suhu > 22°C');
+
+const dirPlanet = createPlanet(888, 'Director', 'terra');
+const dirGrid = buildIcosphereGrid(dirPlanet.seed, 'terra', 2);
+dirPlanet.civ.director!.timeSinceLastEvent = 54;
+dirPlanet.civ.equilibrium!.ecosystemStability = 0.85;
+stepDirector(dirPlanet, dirGrid, () => 0.25);
+assert(dirPlanet.civ.director!.state === 'BUILD_UP', 'Director harus masuk BUILD_UP');
+dirPlanet.civ.director!.timeSinceLastEvent = 66;
+stepDirector(dirPlanet, dirGrid, () => 0.25);
+assert(dirPlanet.civ.director!.state === 'CRISIS_EVENT', 'Director harus memicu CRISIS_EVENT');
+dirPlanet.civ.director!.crisisTicksLeft = 1;
+dirPlanet.civ.threats = [];
+const cpPreRec = dirPlanet.civ.creatorPoints;
+stepDirector(dirPlanet, dirGrid, () => 0.25);
+assert(dirPlanet.civ.director!.state === 'RECOVERY' && dirPlanet.civ.creatorPoints > cpPreRec, 'Director harus masuk RECOVERY dan memberi bonus');
+
+const artRes = selectArtifactCard(dirPlanet, 'photosynthesis_overdrive');
+assert(artRes.ok && dirPlanet.civ.meta!.selectedArtifacts.includes('photosynthesis_overdrive'), 'selectArtifactCard harus mengaktifkan artefak');
+assert(!selectArtifactCard(dirPlanet, 'photosynthesis_overdrive').ok, 'artefak ganda harus ditolak');
+
+// Spherical Particle Physics & Disasters
+const basis = sphericalBasis([1, 0, 0], [0, 0, 0], 9.81, 0.4);
+assert(Math.abs(basis.up[0] - 1) < 1e-4 && basis.gravity[0] < -9.8, 'gravitasi sferis harus mengarah ke pusat planet');
+assert(Math.abs(basis.up[0] * basis.wind[0] + basis.up[1] * basis.wind[1] + basis.up[2] * basis.wind[2]) < 1e-4, 'angin tangen harus tegak lurus normal permukaan');
+
+assert(mexicanHatCraterDelta(0, 0.068, 0.2, 0.14) < -0.05, 'pusat kawah Mexican Hat harus cekung');
+assert(mexicanHatCraterDelta(0.28, 0.068, 0.2, 0.14) > 0, 'bibir kawah Mexican Hat harus sedikit terangkat');
+
+const disPlanet = createPlanet(9991, 'Disaster', 'terra');
+const disGrid = buildIcosphereGrid(disPlanet.seed, 'terra', 2);
+const landCell = disGrid.find((c) => c.biome === 'PLAINS' || c.biome === 'FOREST')!;
+const desertCell = disGrid.find((c) => c.biome === 'DESERT');
+const oceanCell = disGrid.find((c) => c.biome === 'OCEAN')!;
+
+// Fire + Rain extinguishing
+const fEntry = igniteCell(disPlanet, disGrid, landCell.id, 0.8);
+assert(fEntry !== null && disPlanet.civ.disasters!.fires.length === 1, 'igniteCell harus menyalakan api');
+spawnStorm(disPlanet, disGrid, landCell.id, 4, true);
+stepDisasterTick(disPlanet, disGrid, () => 0.99, 1.0);
+assert((disPlanet.civ.disasters!.fires[0]?.intensity ?? 0) < 0.5, 'hujan badai harus menurunkan intensitas api sebesar 0.45/tick');
+
+if (desertCell) {
+  desertCell.moisture = 0.5;
+  spawnStorm(disPlanet, disGrid, desertCell.id, 3, true);
+  stepDisasterTick(disPlanet, disGrid, () => 0.99, 1.0);
+  assert(desertCell.biome === 'PLAINS', 'hujan terus-menerus harus mengubah DESERT menjadi PLAINS');
+}
+
+// 3-stage meteor impact on land creates crater + fires
+const metLand = launchMeteor(disPlanet, disGrid, landCell.id, 0.08);
+assert(metLand && metLand.stage === 'warning', 'meteor harus mulai pada tahap warning');
+const impLand = advanceDisasterMotion(disPlanet, disGrid, 0.1, () => 0.1);
+assert(impLand.impactedMeteor !== null && landCell.hasCrater, 'tumbukan meteor darat harus membentuk kawah permanen');
+
+// Ocean meteor spawns tsunami wave capped at 3
+if (oceanCell) {
+  for (let i = 0; i < 4; i++) spawnTsunami(disPlanet, oceanCell.normal, 0.035);
+  assert(disPlanet.civ.disasters!.tsunamis.length === 3, 'gelombang tsunami aktif maksimal 3');
+  const w0 = disPlanet.civ.disasters!.tsunamis[0];
+  w0.age = 0.01;
+  assert(Math.abs(tsunamiWaveHeight(oceanCell.normal, w0)) > 0, 'tsunami harus mengangkat tinggi air dekat episentrum');
+}
 
 console.log('PASS: sim');

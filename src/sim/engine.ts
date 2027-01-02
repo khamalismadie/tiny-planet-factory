@@ -660,8 +660,11 @@ export function simulateTick(planet: PlanetState, record = true): TickEvents {
     events.push(`Cuaca berubah menjadi ${WEATHER_DEFS[planet.weather.type].label}.`);
   }
 
-  if (e.water < 25) {
-    planet.warning = 'Kekeringan: persediaan air rendah!';
+  const reservoirLow = planet.civ.resources.waterStored < 14 || planet.civ.waterCapacity <= 0;
+  if (e.water < 20 && reservoirLow) {
+    planet.warning = 'Kekeringan: air alam dan waduk sama-sama menipis!';
+  } else if (reservoirLow && !planet.civ.lakeFrozen) {
+    planet.warning = 'Air waduk menipis — tambah Sumur atau Pompa Air.';
   } else if (e.stability < 35) {
     planet.warning = 'Ekosistem tidak stabil. Seimbangkan parameter!';
   } else {

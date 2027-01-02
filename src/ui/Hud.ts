@@ -12,6 +12,7 @@ import { eraForLevel } from '../sim/progression';
 import type { EnvKey, ObjectType, PlanetState } from '../sim/types';
 import type { TutorialView } from './tutorial';
 import { CATEGORY_ICONS, ENV_ICONS, OBJECT_ICONS, UI_ICONS, weatherEmojiIcon } from './icons';
+import { t } from '../i18n';
 
 export interface HudCallbacks {
   onSelect: (type: ObjectType) => void;
@@ -88,6 +89,9 @@ export class Hud {
   private tutorialView: TutorialView | null = null;
   private tutorialFocus: HTMLElement | null = null;
   private toastTimer = 0;
+  private isPaused = false;
+  private lastPlanet: PlanetState | null = null;
+  private lastSelected: ObjectType | null = null;
 
   constructor(callbacks: HudCallbacks) {
     this.callbacks = callbacks;
@@ -95,6 +99,31 @@ export class Hud {
     this.buildBuildPanel();
     this.buildStats();
     this.bindTopBar();
+    window.addEventListener('tpf:localechange', () => this.applyLocale());
+  }
+
+  private applyLocale(): void {
+    for (const section of this.categoryRoot.querySelectorAll<HTMLElement>('.category')) {
+      const cat = section.dataset.category as keyof typeof CATEGORY_LABELS | undefined;
+      const label = section.querySelector<HTMLElement>('.category-title > span');
+      if (cat && label) label.textContent = t(cat);
+    }
+    for (const button of this.categoryRoot.querySelectorAll<HTMLButtonElement>('[data-type]')) {
+      const type = button.dataset.type as ObjectType;
+      const label = button.querySelector<HTMLElement>('.tool-label');
+      if (label) label.textContent = t(type);
+    }
+    for (const button of this.objectList.querySelectorAll<HTMLButtonElement>('[data-object]')) {
+      const type = button.dataset.object as ObjectType;
+      const label = button.querySelector<HTMLElement>('.tool-label');
+      if (label) label.textContent = t(type);
+    }
+    for (const key of ENV_KEYS) {
+      const label = this.statsRoot.querySelector<HTMLElement>(`[data-stat="${key}"] .stat-label > span`);
+      if (label) label.textContent = t(key);
+    }
+    this.setPaused(this.isPaused);
+    if (this.lastPlanet) this.update(this.lastPlanet, this.lastSelected);
   }
 
   private buildBuildPanel(): void {
@@ -144,7 +173,7 @@ export class Hud {
   private bindTopBar(): void {
     this.pauseButton.setAttribute('aria-pressed', 'false');
     this.pauseButton.addEventListener('click', () => {
-      const paused = this.pauseButton.textContent === 'Jeda';
+      const paused = !this.isPaused;
       this.callbacks.onPause(paused);
       this.setPaused(paused);
     });
@@ -269,7 +298,8 @@ export class Hud {
   }
 
   setPaused(paused: boolean): void {
-    this.pauseButton.textContent = paused ? 'Lanjut' : 'Jeda';
+    this.isPaused = paused;
+    this.pauseButton.textContent = paused ? t('resume') : t('pause');
     this.pauseButton.setAttribute('aria-pressed', String(paused));
     this.pauseButton.classList.toggle('active', paused);
   }
@@ -297,8 +327,10 @@ export class Hud {
   }
 
   update(planet: PlanetState, selected: ObjectType | null): void {
+    this.lastPlanet = planet;
+    this.lastSelected = selected;
     this.nameLabel.textContent = planet.name;
-    this.stageLabel.textContent = `Tahap ${planet.stage} — ${STAGE_NAMES[planet.stage]}`;
+    this.stageLabel.textContent = `${t('stage')} ${planet.stage} — ${STAGE_NAMES[planet.stage]}`;
     const level = planet.progression.level;
     const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
     this.levelLabel.textContent = compact
@@ -326,25 +358,25 @@ export class Hud {
     const fauna = planet.fauna;
     const extinctLabels = (fauna?.extinct ?? []).map((id) => SPECIES_DEFS[id].label).join(', ');
     this.ecosystem.innerHTML =
-      `<strong class="section-head">${UI_ICONS.leaf}<span>Ekosistem</span></strong>` +
+      `<strong class="section-head">${UI_ICONS.leaf}<span>${t('ecosystem')}</span></strong>` +
       `<div class="eco-grid">` +
-      `<div class="eco-cell"><span>Vegetasi</span><b>${Math.round(eco.vegetation)}</b></div>` +
-      `<div class="eco-cell"><span>Satwa</span><b>${Math.round(eco.wildlife)}</b></div>` +
-      `<div class="eco-cell"><span>Populasi</span><b>${eco.population}</b></div>` +
-      `<div class="eco-cell"><span>Kesehatan</span><b>${eco.health}</b></div>` +
+      `<div class="eco-cell"><span>${t('vegetation')}</span><b>${Math.round(eco.vegetation)}</b></div>` +
+      `<div class="eco-cell"><span>${t('wildlife')}</span><b>${Math.round(eco.wildlife)}</b></div>` +
+      `<div class="eco-cell"><span>${t('population')}</span><b>${eco.population}</b></div>` +
+      `<div class="eco-cell"><span>${t('health')}</span><b>${eco.health}</b></div>` +
       `</div>` +
-      `<div class="eco-meta">Fauna ${fauna?.agents.length ?? 0} agen · ${fauna?.discovered.length ?? 0} spesies ditemukan</div>` +
-      (extinctLabels ? `<div class="eco-extinct">Punah: ${extinctLabels}</div>` : '');
+      `<div class="eco-meta">${t('fauna')} ${fauna?.agents.length ?? 0} ${t('agents')} · ${fauna?.discovered.length ?? 0} ${t('speciesFound')}</div>` +
+      (extinctLabels ? `<div class="eco-extinct">${t('extinct')}: ${extinctLabels}</div>` : '');
     this.renderEcoDetail(planet);
 
     const weather = WEATHER_DEFS[planet.weather.type];
     this.weatherRoot.innerHTML =
-      `<strong class="section-head">${weatherEmojiIcon(planet.weather.type)}<span>Cuaca: ${weather.label}</span></strong>` +
-      `<div class="weather-meta">Intensitas ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} tick lagi</div>`;
+      `<strong class="section-head">${weatherEmojiIcon(planet.weather.type)}<span>${t('weather')}: ${t(weather.type)}</span></strong>` +
+      `<div class="weather-meta">${t('intensity')} ${Math.round(planet.weather.intensity * 100)}% · ${planet.weather.remainingTicks} ${t('ticksRemaining')}</div>`;
 
     if (!planet.events) planet.events = {};
     this.eventsRoot.innerHTML =
-      `<strong class="section-head">${UI_ICONS.flag}<span>Event Opsional</span></strong>` +
+      `<strong class="section-head">${UI_ICONS.flag}<span>${t('optionalEvents')}</span></strong>` +
       EVENT_DEFS.map((event) => {
         const progress = planet.events[event.id] ?? { status: 'active', progress: 0 };
         const done = progress.status === 'complete';
@@ -378,7 +410,7 @@ export class Hud {
       const locked = !planet.progression.unlockedObjects.includes(type);
       const isSelected = !locked && selected === type;
       button.disabled = locked;
-      button.title = locked ? `Terbuka di level ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
+      button.title = locked ? `${t('unlockedAt')} ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
       button.classList.toggle('active', isSelected);
       button.setAttribute('aria-pressed', String(isSelected));
     }
@@ -387,7 +419,7 @@ export class Hud {
       const locked = !planet.progression.unlockedObjects.includes(type);
       const isSelected = !locked && selected === type;
       button.disabled = locked;
-      button.title = locked ? `Terbuka di level ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
+      button.title = locked ? `${t('unlockedAt')} ${UNLOCK_LEVEL[type]}` : this.describeObject(type);
       button.classList.toggle('active', isSelected);
       button.setAttribute('aria-pressed', String(isSelected));
     }

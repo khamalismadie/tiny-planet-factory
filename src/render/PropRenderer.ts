@@ -8,6 +8,7 @@ import {
   View3D,
 } from '@pixi/3d';
 import { OBJECT_DEFS, OBJECT_ORDER } from '../content/objects';
+import { isOccludedByHorizon, smoothLodScale, type Vec3 } from '../sim/civ/lod';
 import { DEFAULT_TERRAIN_CONFIG, type Environment, type ObjectType, type PlacedObject, type TerrainConfig } from '../sim/types';
 import { ASSET_GEOMETRY, type AssetGeometry, type PropResolver } from './assetGeometry';
 import { terrainRadius } from './terrain';
@@ -15,14 +16,16 @@ import { terrainRadius } from './terrain';
 const CAPACITY = 96;
 const POP_DURATION = 0.32;
 
-function easeOutBack(t: number): number {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+function easeOutElastic(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  if (x === 0 || x === 1) return x;
+  const c4 = (2 * Math.PI) / 3;
+  return Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * c4) + 1;
 }
 
 interface Batch {
   batch: BatchedMesh3D;
+  offset: number;
   ids: (string | null)[];
   ages: Float32Array;
   sizes: Float32Array;
@@ -32,6 +35,7 @@ interface Batch {
 
 export class PropRenderer {
   private readonly batches = new Map<ObjectType, Batch>();
+  private readonly sharedBatch: BatchedMesh3D;
   private assets: Record<ObjectType, AssetGeometry>;
   private readonly capacity: number;
   private readonly up = new Vector3(0, 1, 0);
@@ -46,6 +50,10 @@ export class PropRenderer {
   private seed: number;
   private terrain: TerrainConfig = { ...DEFAULT_TERRAIN_CONFIG };
   private time = 0;
+  private camDir: Vec3 = [0, 0.38, 0.92];
+  private camDist = 4.7;
+  private camDirty = true;
+  private craterOffsetFn: (nx: number, ny: number, nz: number) => number = () => 0;
 
   constructor(
     view: View3D,
@@ -60,38 +68,61 @@ export class PropRenderer {
     this.assets = Object.fromEntries(
       OBJECT_ORDER.map((type) => [type, resolver(type)]),
     ) as Record<ObjectType, AssetGeometry>;
-    for (const type of OBJECT_ORDER) {
-      const material = new Material3D({
-        baseColor: 0xffffff,
-        vertexColors: true,
-        roughness: 0.9,
-        flatShading: true,
-      });
-      const batch = new BatchedMesh3D({ size: this.capacity });
+    // All prop geometries share one opaque material, so one BatchedMesh3D
+    // submits every placed and procedural prop type together.
+    const sharedMaterial = new Material3D({
+      baseColor: 0xffffff,
+      vertexColors: true,
+      roughness: 0.9,
+      flatShading: true,
+    });
+    const batch = new BatchedMesh3D({ size: this.capacity * OBJECT_ORDER.length });
+    this.sharedBatch = batch;
+    view.root.addChild(batch);
+    OBJECT_ORDER.forEach((type, typeIndex) => {
+      const offset = typeIndex * this.capacity;
       const asset = this.assets[type];
       const ages = new Float32Array(this.capacity).fill(POP_DURATION);
       for (let slot = 0; slot < this.capacity; slot++) {
-        batch.setGeometryAt(slot, asset.geometry);
-        batch.setMaterialAt(slot, material);
-        batch.setPassesAt(slot, RenderPassBit.OPAQUE);
-        batch.setVisibleAt(slot, false);
+        const index = offset + slot;
+        batch.setGeometryAt(index, asset.geometry);
+        batch.setMaterialAt(index, sharedMaterial);
+        batch.setPassesAt(index, RenderPassBit.OPAQUE);
+        batch.setVisibleAt(index, false);
       }
-      view.root.addChild(batch);
       this.batches.set(type, {
         batch,
+        offset,
         ids: new Array(this.capacity).fill(null),
         ages,
         sizes: new Float32Array(this.capacity),
         positions: new Float32Array(this.capacity * 3),
         rotations: new Float32Array(this.capacity * 4),
       });
-    }
+    });
   }
 
   setSeed(seed: number, terrain: TerrainConfig = this.terrain): void {
     this.seed = seed;
     this.terrain = { ...terrain };
     this.ageById.clear();
+  }
+
+  setCraterOffset(fn: (nx: number, ny: number, nz: number) => number): void {
+    this.craterOffsetFn = fn;
+  }
+
+  setCameraState(camDir: Vec3, camDist: number): void {
+    const moved =
+      Math.abs(camDist - this.camDist) > 1e-4 ||
+      Math.abs(camDir[0] - this.camDir[0]) > 1e-4 ||
+      Math.abs(camDir[1] - this.camDir[1]) > 1e-4 ||
+      Math.abs(camDir[2] - this.camDir[2]) > 1e-4;
+    if (moved) {
+      this.camDir = camDir;
+      this.camDist = camDist;
+      this.camDirty = true;
+    }
   }
 
   setAssets(resolver: PropResolver): void {
@@ -102,7 +133,7 @@ export class PropRenderer {
       const entry = this.batches.get(type)!;
       const asset = this.assets[type];
       for (let slot = 0; slot < this.capacity; slot++) {
-        entry.batch.setGeometryAt(slot, asset.geometry);
+        entry.batch.setGeometryAt(entry.offset + slot, asset.geometry);
       }
     }
   }
@@ -114,6 +145,7 @@ export class PropRenderer {
 
     const aliveIds = new Set<string>();
     const vegetationScale = 0.55 + Math.max(0, Math.min(1, (env.oxygen - 8) / 70)) * 0.75;
+    this.sharedBatch.visible = objects.length > 0;
 
     for (const type of OBJECT_ORDER) {
       const entry = this.batches.get(type)!;
@@ -123,7 +155,7 @@ export class PropRenderer {
         const object = list[slot];
         if (!object) {
           entry.ids[slot] = null;
-          entry.batch.setVisibleAt(slot, false);
+          entry.batch.setVisibleAt(entry.offset + slot, false);
           continue;
         }
         aliveIds.add(object.id);
@@ -137,7 +169,8 @@ export class PropRenderer {
         const [x, y, z] = object.dir;
         const length = Math.hypot(x, y, z) || 1;
         this.normal.set(x / length, y / length, z / length);
-        const radius = terrainRadius(this.normal.x, this.normal.y, this.normal.z, this.seed, this.terrain);
+        const radius = terrainRadius(this.normal.x, this.normal.y, this.normal.z, this.seed, this.terrain)
+          + this.craterOffsetFn(this.normal.x, this.normal.y, this.normal.z);
         const def = OBJECT_DEFS[type];
         const growth = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass' ? vegetationScale : 1;
         const size = def.scale * object.scale * growth;
@@ -165,6 +198,8 @@ export class PropRenderer {
 
   update(deltaSeconds: number): void {
     this.time += deltaSeconds;
+    const camMoved = this.camDirty;
+    this.camDirty = false;
     for (const [type, entry] of this.batches.entries()) {
       const sways = type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass';
       for (let slot = 0; slot < this.capacity; slot++) {
@@ -175,14 +210,34 @@ export class PropRenderer {
           entry.ages[slot] = Math.min(POP_DURATION, entry.ages[slot] + deltaSeconds);
           this.ageById.set(id, entry.ages[slot]);
         }
-        if (popping || sways) this.writeSlot(type, entry, slot);
+        if (popping || sways || camMoved) this.writeSlot(type, entry, slot);
       }
     }
   }
 
   private writeSlot(type: ObjectType, entry: Batch, slot: number): void {
+    const p = slot * 3;
+    const px = entry.positions[p];
+    const py = entry.positions[p + 1];
+    const pz = entry.positions[p + 2];
+    const plen = Math.hypot(px, py, pz) || 1;
+    const nx = px / plen;
+    const ny = py / plen;
+    const nz = pz / plen;
+    // Horizon Culling + Smooth Distance Scale Ramp (tanpa pop-in)
+    if (isOccludedByHorizon(this.camDir, this.camDist, [nx, ny, nz], 1.08, 0.14)) {
+      entry.batch.setVisibleAt(entry.offset + slot, false);
+      return;
+    }
+    const isTiny = type === 'flower' || type === 'grass' || type === 'bush';
+    const lodFactor = isTiny ? smoothLodScale(this.camDist, 6.4, 9.2) : smoothLodScale(this.camDist, 7.6, 10.6);
+    if (lodFactor <= 0.04) {
+      entry.batch.setVisibleAt(entry.offset + slot, false);
+      return;
+    }
+
     const t = Math.min(1, Math.max(0, entry.ages[slot] / POP_DURATION));
-    const pop = 0.45 + 0.55 * easeOutBack(t);
+    const pop = 0.35 + 0.65 * easeOutElastic(t);
     const r = slot * 4;
     this.q.set(entry.rotations[r], entry.rotations[r + 1], entry.rotations[r + 2], entry.rotations[r + 3]);
     if (type === 'tree' || type === 'bush' || type === 'flower' || type === 'grass') {
@@ -192,13 +247,12 @@ export class PropRenderer {
       this.q.multiply(this.swayQ);
     }
     this.matrix.makeRotationFromQuaternion(this.q);
-    const size = entry.sizes[slot] * pop;
+    const size = entry.sizes[slot] * pop * lodFactor;
     this.scale.set(size, size, size);
     this.matrix.scale(this.scale);
-    const p = slot * 3;
-    this.position.set(entry.positions[p], entry.positions[p + 1], entry.positions[p + 2]);
+    this.position.set(px, py, pz);
     this.matrix.setPosition(this.position);
-    entry.batch.setMatrixAt(slot, this.matrix);
-    entry.batch.setVisibleAt(slot, true);
+    entry.batch.setMatrixAt(entry.offset + slot, this.matrix);
+    entry.batch.setVisibleAt(entry.offset + slot, true);
   }
 }

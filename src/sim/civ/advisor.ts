@@ -14,6 +14,12 @@ function activeCrisesText(planet: PlanetState): string {
   if (civ.forestStock < 28) list.push('Hutan Kritis');
   if (!civ.courierRatioOk) list.push('Macet Kurir');
   if (civ.unrest > 40) list.push('Keraguan/Pembangkang');
+  if ((civ.equilibrium?.co2Ppm ?? 0) > 60) list.push('CO₂ Tinggi');
+  if ((civ.equilibrium?.floodedCells ?? 0) > 0) list.push(`Pesisir Terendam (${civ.equilibrium!.floodedCells})`);
+  if (civ.director?.activeCrisis) list.push(`Krisis: ${civ.director.activeCrisis}`);
+  if ((civ.disasters?.meteors.length ?? 0) > 0) list.push(`Meteor (${civ.disasters!.meteors.length})`);
+  if ((civ.disasters?.fires.length ?? 0) > 0) list.push(`Titik Api (${civ.disasters!.fires.length})`);
+  if ((civ.disasters?.tsunamis.length ?? 0) > 0) list.push(`Tsunami (${civ.disasters!.tsunamis.length})`);
   return list.length ? list.join(', ') : 'Tidak ada';
 }
 
@@ -95,6 +101,32 @@ export function buildAdvisorReport(planet: PlanetState): AdvisorReport {
       ],
       nextEra: 'Setelah wabah turun, stabilitas populasi membaik — pantau stok pangan agar tidak defisit.',
       quickAction: { label: 'Bangun Pemakaman', kind: 'select-building', target: 'cemetery' },
+    };
+  }
+
+  // 3b. Keseimbangan Iklim (CO₂ Tinggi / Hujan Asam / Permukaan Laut Naik)
+  const eq = civ.equilibrium;
+  if (eq && (eq.co2Ppm > 55 || eq.floodedCells > 0 || civ.director?.activeCrisis === 'acid_rain')) {
+    return {
+      severity: eq.co2Ppm > 70 || civ.director?.activeCrisis === 'acid_rain' ? 'critical' : 'warn',
+      code: 'climate-co2',
+      headline: civ.director?.activeCrisis === 'acid_rain'
+        ? 'Hujan Asam Melanda Planet'
+        : eq.floodedCells > 0
+          ? 'Permukaan Laut Naik: Pesisir Terendam'
+          : 'Emisi CO₂ Melebihi Serapan Hutan',
+      telemetry,
+      diagnosis: `Kadar CO₂ mencapai ${Math.round(eq.co2Ppm)} ppm (Δ ${eq.lastEmissionDelta >= 0 ? '+' : ''}${eq.lastEmissionDelta}/tick), suhu global ${eq.globalTempC.toFixed(1)}°C, dan ${eq.floodedCells} sel pesisir terendam.`,
+      triage: [
+        'Aktifkan kuasa Pulihkan Alam untuk mendongkrak kesehatan hutan dan serapan karbon.',
+        'Jeda sementara Pabrik Bata / Penggergajian di tab Antrean bila emisi melonjak.',
+      ],
+      structural: [
+        'Tambah Pondok Rimba di sel Hutan (+30% sinergi) untuk menutup defisit penyerapan CO₂.',
+        'Raih Skor Harmoni untuk memilih kartu artefak Fotosintesis Turbo atau Inti Panas Bumi.',
+      ],
+      nextEra: 'Bila suhu melampaui 22°C terlalu lama, lebih banyak bangunan pesisir akan terdampak banjir laut.',
+      quickAction: { label: 'Bangun Pondok Rimba', kind: 'select-building', target: 'forester' },
     };
   }
 

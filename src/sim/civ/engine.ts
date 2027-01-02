@@ -8,6 +8,11 @@ import {
 } from '../../content/civilization';
 import { hashString, mulberry32 } from '../rng';
 import type { PlanetState } from '../types';
+import { stepDirector, createDirectorState, normalizeDirectorState } from './director';
+import { createDisasterState, normalizeDisasterState, spawnStorm, stepDisasterTick } from './disasters';
+import { createEquilibriumState, normalizeEquilibriumState, stepEquilibrium, syncBuildingsToGrid } from './equilibrium';
+import { buildCellMap, buildIcosphereGrid, BUILDING_SYNERGY_RULES, calculateCellEfficiency, nearestCellId, type CellNode } from './grid';
+import { createMetaState, normalizeMetaState, stepMetaProgression } from './meta';
 import type {
   Building,
   BuildingType,
@@ -19,6 +24,76 @@ import type {
   TechId,
   ZoneKind,
 } from './types';
+
+const GRID_TEMPLATE_CACHE = new Map<string, CellNode[]>();
+const PLANET_GRIDS = new WeakMap<PlanetState, CellNode[]>();
+
+function cloneGrid(src: CellNode[]): CellNode[] {
+  return src.map((c) => ({
+    ...c,
+    position: [c.position[0], c.position[1], c.position[2]],
+    normal: [c.normal[0], c.normal[1], c.normal[2]],
+    neighbors: [...c.neighbors],
+  }));
+}
+
+function getTemplateGrid(seed: number, planetId: string): CellNode[] {
+  const key = `${seed >>> 0}:${planetId}`;
+  let grid = GRID_TEMPLATE_CACHE.get(key);
+  if (!grid) {
+    if (GRID_TEMPLATE_CACHE.size > 12) GRID_TEMPLATE_CACHE.clear();
+    grid = buildIcosphereGrid(seed, planetId, 2);
+    GRID_TEMPLATE_CACHE.set(key, grid);
+  }
+  return grid;
+}
+
+export function getPlanetGrid(seed: number, planetId: string, planet?: PlanetState): CellNode[] {
+  if (planet) {
+    let owned = PLANET_GRIDS.get(planet);
+    if (!owned) {
+      owned = cloneGrid(getTemplateGrid(seed, planetId));
+      PLANET_GRIDS.set(planet, owned);
+    }
+    return owned;
+  }
+  return cloneGrid(getTemplateGrid(seed, planetId));
+}
+
+/** Memajukan agen di permukaan bola dengan spherical tangent-plane steering agar tidak terjadi drift. */
+function stepSphericalSteering(
+  pos: [number, number, number],
+  vel: [number, number, number] | undefined,
+  theta: number,
+): { dir: [number, number, number]; vel: [number, number, number] } {
+  const p = normDir(pos);
+  let v = vel ? [vel[0], vel[1], vel[2]] as [number, number, number] : null;
+  if (!v || Math.hypot(v[0], v[1], v[2]) < 1e-4) {
+    const helper: [number, number, number] = Math.abs(p[1]) < 0.85 ? [0, 1, 0] : [1, 0, 0];
+    v = normDir([
+      helper[1] * p[2] - helper[2] * p[1],
+      helper[2] * p[0] - helper[0] * p[2],
+      helper[0] * p[1] - helper[1] * p[0],
+    ]);
+  } else {
+    // Proyeksikan ke bidang tangen tegak lurus terhadap p
+    const dot = p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
+    v = normDir([v[0] - p[0] * dot, v[1] - p[1] * dot, v[2] - p[2] * dot]);
+  }
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  const pNew = normDir([
+    p[0] * c + v[0] * s,
+    p[1] * c + v[1] * s,
+    p[2] * c + v[2] * s,
+  ]);
+  const vNew = normDir([
+    -p[0] * s + v[0] * c,
+    -p[1] * s + v[1] * c,
+    -p[2] * s + v[2] * c,
+  ]);
+  return { dir: pNew, vel: vNew };
+}
 
 const SEASONS: SeasonId[] = ['spring', 'summer', 'autumn', 'winter'];
 const MAX_CITIZENS = 80;
@@ -154,6 +229,12 @@ export function createCivState(seed: number, planetId = 'terra'): CivState {
     nextThreatId: 1,
     lastPowerNote: null,
     lastNotice: null,
+    equilibrium: createEquilibriumState(planetId),
+    director: createDirectorState(),
+    meta: createMetaState(),
+    disasters: createDisasterState(),
+    craterCellIds: [],
+    floodedCellIds: [],
   };
 }
 
@@ -249,6 +330,12 @@ export function normalizeCivState(raw: unknown, seed: number, planetId: string):
     nextThreatId: Math.max(threats.length + 1, Math.floor(num(r.nextThreatId, base.nextThreatId))),
     lastPowerNote: typeof r.lastPowerNote === 'string' ? r.lastPowerNote : null,
     lastNotice: typeof r.lastNotice === 'string' ? r.lastNotice : null,
+    equilibrium: normalizeEquilibriumState(r.equilibrium, planetId),
+    director: normalizeDirectorState(r.director),
+    meta: normalizeMetaState(r.meta),
+    disasters: normalizeDisasterState(r.disasters),
+    craterCellIds: Array.isArray(r.craterCellIds) ? r.craterCellIds.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)) : [],
+    floodedCellIds: Array.isArray(r.floodedCellIds) ? r.floodedCellIds.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)) : [],
   };
 }
 
@@ -428,12 +515,24 @@ export function castPower(
       civ.resources.waterStored = Math.min(civ.waterCapacity, civ.resources.waterStored + 28);
       const extinguished = civ.threats.filter((t) => t.kind === 'fire').length;
       civ.threats = civ.threats.filter((t) => t.kind !== 'fire');
+      const rainGrid = getPlanetGrid(planet.seed, planet.planetId, planet);
+      const rainCell = nearestCellId(rainGrid, target);
+      spawnStorm(planet, rainGrid, rainCell, 6, true);
+      if (civ.disasters) {
+        // Padamkan api seketika di bawah badai pemain (-0.45) & tetangga (50%).
+        const centerNode = rainGrid[rainCell];
+        civ.disasters.fires = civ.disasters.fires.filter((f) => {
+          if (f.cellId === rainCell) f.intensity = Math.max(0, f.intensity - 0.55);
+          else if (centerNode?.neighbors.includes(f.cellId)) f.intensity = Math.max(0, f.intensity - 0.28);
+          return f.intensity > 0.05;
+        });
+      }
       planet.weather = { type: 'rain', intensity: 0.78, remainingTicks: 6 };
       planet.environment.water = clamp(planet.environment.water + 8);
       civ.faith = clamp(civ.faith + 4);
       civ.lastPowerNote = extinguished > 0
         ? `Turunkan Hujan memadamkan ${extinguished} kebakaran dan mengisi waduk (+28 air).`
-        : 'Turunkan Hujan mengisi waduk (+28 air) dan melembapkan tanah.';
+        : 'Turunkan Hujan menurunkan awan badai lokal, mengisi waduk (+28 air), dan melembapkan tanah.';
       return { ok: true, message: civ.lastPowerNote, kind: 'benevolent' };
     }
     case 'telekinesis': {
@@ -507,9 +606,24 @@ export function simulateCivTick(planet: PlanetState): string[] {
     messages.push('Danau membeku! Pompa Air terhenti, andalkan Sumur & Waduk.');
   }
 
+  // Sinkronkan 162-sel Hex-Pentagon Icosphere & efisiensi sinergi (adjacency)
+  const grid = getPlanetGrid(planet.seed, planet.planetId, planet);
+  syncBuildingsToGrid(planet, grid);
+  const cellMap = buildCellMap(grid);
+
   // Hitung bangunan aktif (selesai & tidak dijeda)
   const done = civ.buildings.filter((b) => b.progress >= 1);
   const count = (type: BuildingType) => done.filter((b) => b.type === type && !b.paused).length;
+  const effAvg = (type: BuildingType): number => {
+    const list = done.filter((b) => b.type === type && !b.paused);
+    if (list.length === 0) return 1;
+    let sum = 0;
+    for (const b of list) {
+      const cell = cellMap.get(nearestCellId(grid, b.dir));
+      sum += cell ? calculateCellEfficiency(cell, BUILDING_SYNERGY_RULES[type], cellMap) : 1;
+    }
+    return sum / list.length;
+  };
   const hall = done.find((b) => b.type === 'town_hall') ?? civ.buildings[0];
 
   // 2. Kapasitas air & hunian
@@ -584,19 +698,20 @@ export function simulateCivTick(planet: PlanetState): string[] {
   const warehouseCount = count('warehouse');
   const guardCount = count('guard_tower');
 
-  const waterIn = (wellCount * 3.6 + (civ.lakeFrozen ? 0 : pumpCount * 6.5)) * prodFactor;
+  const waterEff = (wellCount * 3.6 * effAvg('well') + (civ.lakeFrozen ? 0 : pumpCount * 6.5 * effAvg('pump')));
+  const waterIn = waterEff * prodFactor;
   const waterOut = pop * 0.34 * (civ.season === 'summer' ? 1.15 : 1);
   civ.resources.waterStored = clamp(civ.resources.waterStored + waterIn - waterOut, 0, civ.waterCapacity);
 
   const wildlifeFactor = clamp(civ.wildlifeStock / 40, 0.2, 1.1);
-  const foodIn = (fishCount * 3.8 + huntCount * 3.4) * wildlifeFactor * prodFactor + 1.6;
+  const foodIn = (fishCount * 3.8 * effAvg('fishing_hut') + huntCount * 3.4 * effAvg('hunting_lodge')) * wildlifeFactor * prodFactor + 1.6;
   const foodOut = pop * 0.42 * (civ.season === 'winter' ? 1.18 : 1);
   civ.resources.food = Math.max(0, Math.min(400, civ.resources.food + foodIn - foodOut));
 
   const forestFactor = clamp(civ.forestStock / 35, 0.25, 1.15);
-  civ.resources.wood = Math.max(0, Math.min(400, civ.resources.wood + (1.2 + foresterCount * 2.6 * forestFactor) * prodFactor));
+  civ.resources.wood = Math.max(0, Math.min(400, civ.resources.wood + (1.2 + foresterCount * 2.6 * effAvg('forester') * forestFactor) * prodFactor));
   civ.resources.stone = Math.max(0, Math.min(400, civ.resources.stone + (0.9 + (civ.era === 'medieval' ? 0.6 : 0)) * prodFactor));
-  civ.resources.herbs = Math.max(0, Math.min(200, civ.resources.herbs + herbCount * 1.4));
+  civ.resources.herbs = Math.max(0, Math.min(200, civ.resources.herbs + herbCount * 1.4 * effAvg('herb_hut')));
 
   // Rantai bahan olahan (Penggergajian & Pabrik Bata) + buffer Pos Kurir
   const refinedProducers = sawmillCount + brickCount;
@@ -747,8 +862,21 @@ export function simulateCivTick(planet: PlanetState): string[] {
     }
     const anchor = done.find((b) => b.id === (idx % 2 === 0 ? c.workId : c.homeId)) ?? hall;
     if (anchor) {
-      const orbit = (planet.tick * 0.45 + idx * 1.9) % (Math.PI * 2);
-      c.dir = tangentOffset(anchor.dir, orbit, 0.065 + (idx % 3) * 0.032);
+      const dist = angularDistance(c.dir, anchor.dir);
+      if (dist > 0.22) {
+        // Kembalikan perlahan ke sekitar jangkar rumah/kerja memakai interpolasi tangen
+        const step = stepSphericalSteering(c.dir, c.vel, 0.045);
+        c.dir = normDir([
+          c.dir[0] * 0.8 + anchor.dir[0] * 0.2,
+          c.dir[1] * 0.8 + anchor.dir[1] * 0.2,
+          c.dir[2] * 0.8 + anchor.dir[2] * 0.2,
+        ]);
+        c.vel = step.vel;
+      } else {
+        const steered = stepSphericalSteering(c.dir, c.vel, 0.042 + (idx % 3) * 0.008);
+        c.dir = steered.dir;
+        c.vel = steered.vel;
+      }
     }
   });
 
@@ -788,6 +916,22 @@ export function simulateCivTick(planet: PlanetState): string[] {
     civ.era = 'medieval';
     messages.push('Peradaban berkembang ke Zaman Pertengahan!');
   }
+
+  // 11. Dynamic Equilibrium (CO₂, inersia suhu, permukaan laut dinamis)
+  const eqMsgs = stepEquilibrium(planet, grid);
+  messages.push(...eqMsgs);
+
+  // 12. Director AI (pacing ketegangan & bencana kontekstual)
+  const dirMsgs = stepDirector(planet, grid, rand);
+  messages.push(...dirMsgs);
+
+  // 12b. Cellular Fire Spread, Badai Hujan Lokal & Pemadaman
+  const disMsgs = stepDisasterTick(planet, grid, rand, 1.0);
+  messages.push(...disMsgs);
+
+  // 13. Meta-Progression (Skor Harmoni & Ekstraksi Benih)
+  const metaMsgs = stepMetaProgression(planet);
+  messages.push(...metaMsgs);
 
   // Sinkronkan populasi ekosistem ringan agar tampilan lama tetap hidup
   planet.ecosystem.population = Math.max(planet.ecosystem.population, civ.citizens.length);

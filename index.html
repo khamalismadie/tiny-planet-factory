@@ -241,7 +241,7 @@
       #civ-meta {
         font: 700 10.5px var(--mono); font-variant-numeric: tabular-nums;
         color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        max-width: 340px; padding-left: 10px; margin-left: 6px;
+        max-width: 410px; padding-left: 10px; margin-left: 6px;
         border-left: 1.5px solid var(--line-soft);
       }
       @media (max-width: 1280px) { #civ-meta { display: none; } }
@@ -266,7 +266,9 @@
         gap: 2px; padding: 7px 9px; min-height: 48px;
       }
       .civ-card-btn[data-locked="1"] { opacity: .66; }
-      .civ-card-title { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+      .civ-card-head { display: flex; align-items: center; gap: 6px; width: 100%; }
+      .civ-icon { width: 22px; height: 22px; flex: 0 0 22px; display: block; }
+      .civ-card-title { font-size: 11.5px; font-weight: 800; color: var(--ink); line-height: 1.15; }
       .civ-card-meta { font: 700 9.5px var(--mono); color: var(--warn); font-variant-numeric: tabular-nums; }
       .civ-card-desc { font-size: 10px; font-weight: 500; color: var(--muted); line-height: 1.3; }
       .civ-subnote { font-size: 10.5px; color: var(--muted); line-height: 1.35; margin-bottom: 4px; }
@@ -282,8 +284,8 @@
         margin: 8px 0 4px; padding-top: 6px; border-top: 1px dashed var(--line-soft);
       }
       .civ-res-list { display: grid; gap: 3px; }
-      .civ-res-row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-      .civ-res-row b { color: var(--ink); font-family: var(--mono); }
+      .civ-res-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .civ-res-row b { color: var(--ink); font-family: var(--mono); text-align: right; }
       .civ-queue-row { padding: 6px 7px; border-radius: 8px; background: var(--paper-shade); border: 1px solid var(--line-soft); margin-bottom: 6px; }
       .civ-queue-head { display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 4px; gap: 4px; }
       .civ-queue-head span { font: 700 10px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -306,6 +308,24 @@
       .adv-text { margin: 0 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--ink); }
       .adv-list { margin: 0 0 4px; padding-left: 15px; font-size: 10.5px; line-height: 1.42; color: var(--muted); }
       .adv-cta { width: 100%; margin-top: 8px; min-height: 38px; font-size: 11px; background: var(--paper-active); }
+      .civ-synergy { font: 700 9px var(--mono); color: var(--good); line-height: 1.25; }
+      .civ-artifact-list { display: grid; gap: 5px; margin-top: 4px; }
+      .civ-artifact-card {
+        display: grid; gap: 2px; text-align: left; width: 100%;
+        padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--line-soft);
+        background: var(--paper-shade); color: var(--ink); cursor: pointer;
+      }
+      .civ-artifact-card.active { background: rgba(79, 209, 165, .18); border-color: rgba(24, 107, 76, .45); opacity: .9; cursor: default; }
+      .civ-artifact-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 10.5px; }
+      .civ-artifact-head span { font: 700 9px var(--mono); color: var(--good); white-space: nowrap; }
+      .adv-details { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line-soft); }
+      .adv-details > summary { cursor: pointer; font-size: 10.5px; font-weight: 800; color: var(--ink); padding: 3px 0; list-style: none; }
+      .adv-details > summary::-webkit-details-marker { display: none; }
+      .adv-details > summary::before { content: "▸ "; color: var(--planet-water); }
+      .adv-details[open] > summary::before { content: "▾ "; }
+      .tip-row { cursor: help; border-bottom: 1px dotted rgba(38, 51, 77, .18); padding-bottom: 2px; }
+      .lp-event { display: flex; gap: 8px; align-items: baseline; font-size: 10px; line-height: 1.35; color: var(--muted); }
+      .lp-time { flex: 0 0 auto; white-space: nowrap; font: 700 9.5px var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 
       /* Categories & build tool buttons */
       .category { margin-bottom: 12px; }
@@ -518,13 +538,14 @@
 
       /* Dev/QA overlays */
       #perf {
-        position: fixed; z-index: 20; left: 10px; bottom: 140px; display: none;
-        padding: 8px 10px; border-radius: 10px;
-        background: rgba(8, 12, 24, .92); border: 2px solid var(--stage-text);
-        color: var(--stage-text); font: 11px/1.5 var(--mono);
+        position: fixed; z-index: 20; left: 10px; bottom: 10px; display: none;
+        padding: 6px 9px; border-radius: 9px;
+        background: rgba(8, 12, 24, .92); border: 1.5px solid var(--stage-text);
+        color: var(--stage-text); font: 10px/1.4 var(--mono);
         white-space: pre-line; pointer-events: none; font-variant-numeric: tabular-nums;
       }
       #perf.show { display: block; }
+      @media (max-width: 720px) { #perf.show { display: none; } }
       #qa {
         position: fixed; z-index: 25; inset: 12px; display: none;
         flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--r-panel);
@@ -894,6 +915,17 @@
         #object-info { display: none !important; }
         #objective-strip { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px); }
       }
+      .language-picker {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        margin-top: 8px; color: var(--muted); font-size: 11px; font-weight: 700;
+      }
+      .language-picker select {
+        min-height: 36px; min-width: 142px; padding: 5px 10px;
+        border: 2px solid var(--line); border-radius: 10px;
+        background: var(--paper-shade); color: var(--ink); font: inherit;
+      }
+      .language-picker select:focus-visible { outline: 3px solid var(--planet-primary); outline-offset: 2px; }
+      button, select, input, textarea { touch-action: manipulation; }
     </style>
   </head>
   <body>

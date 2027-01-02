@@ -43,11 +43,17 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/@pixi/3d')) return 'pixi-3d';
           if (id.includes('node_modules/@pixi') || id.includes('node_modules/pixi.js')) return 'pixi-core';
-          if (id.includes('src/ui/icons.ts') || id.includes('src/ui/MainMenu.ts')) return 'ui-shell';
-          if (id.includes('src/ui/CivPanel.ts')) return 'civ-ui';
+          if (id.includes('src/ui/icons.ts') || id.includes('src/ui/MainMenu.ts') || id.includes('src/i18n.ts')) return 'ui-shell';
+          if (id.includes('src/ui/CivPanel.ts') || id.includes('src/ui/civIcons.ts')) return 'civ-ui';
           if (id.includes('src/sim/civ/') || id.includes('src/content/civilization.ts')) return 'civ-sim';
-          if (id.includes('src/render/CivRenderer.ts') || id.includes('src/render/civGeometry.ts')) return 'civ-render';
+          if (
+            id.includes('src/render/CivRenderer.ts') ||
+            id.includes('src/render/civGeometry.ts') ||
+            id.includes('src/render/AtmosphereHalo.ts') ||
+            id.includes('src/render/DisasterRenderer.ts')
+          ) return 'civ-render';
           if (id.includes('src/render/assetGeometry.ts')) return 'asset-geometry';
+          if (id.includes('src/render/vegetationDistribution.ts')) return 'vegetation';
           if (
             id.includes('src/render/PlanetMesh.ts') ||
             id.includes('src/render/WeatherFx.ts') ||
