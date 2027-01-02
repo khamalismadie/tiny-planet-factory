@@ -2,7 +2,7 @@ export type Locale = 'id' | 'en' | 'es' | 'ja';
 
 const dictionaries: Record<Locale, Record<string, string>> = {
   id: {
-    language: 'Bahasa', objects: 'objek', noSave: 'Belum ada planet tersimpan di perangkat ini.', menu: 'Menu', guide: 'Panduan', walk: 'Modus FPS', gallery: 'Galeri',
+    language: 'Bahasa', status: 'Status', closeStatus: 'Tutup status', objects: 'objek', noSave: 'Belum ada planet tersimpan di perangkat ini.', menu: 'Menu', guide: 'Panduan', walk: 'Modus FPS', gallery: 'Galeri',
     pause: 'Jeda', resume: 'Lanjut', telemetry: 'Telemetri', dna: 'Planet DNA', newPlanet: 'Baru',
     categories: 'Kategori', ecosystem: 'Ekosistem', campaign: 'Kampanye Planet',
     optionalEvents: 'Event Opsional', weather: 'Cuaca', intensity: 'Intensitas', effectsPerTick: 'efek per tick', sunny: 'Cerah', rain: 'Hujan', snow: 'Salju', storm: 'Badai', population: 'Populasi', health: 'Kesehatan', fauna: 'Fauna', agents: 'agen', speciesFound: 'spesies ditemukan', extinct: 'Punah', unlockedAt: 'Terbuka di level', ticksRemaining: 'tick lagi',
@@ -24,7 +24,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     languageChanged: 'Bahasa diperbarui.',
   },
   en: {
-    language: 'Language', objects: 'objects', noSave: 'No saved planet on this device.', menu: 'Menu', guide: 'Guide', walk: 'Walk mode', gallery: 'Gallery',
+    language: 'Language', status: 'Status', closeStatus: 'Close status', objects: 'objects', noSave: 'No saved planet on this device.', menu: 'Menu', guide: 'Guide', walk: 'Walk mode', gallery: 'Gallery',
     pause: 'Pause', resume: 'Resume', telemetry: 'Telemetry', dna: 'Planet DNA', newPlanet: 'New',
     categories: 'Categories', ecosystem: 'Ecosystem', campaign: 'Planet Campaign',
     optionalEvents: 'Optional Events', weather: 'Weather', intensity: 'Intensity', effectsPerTick: 'effects per tick', sunny: 'Sunny', rain: 'Rain', snow: 'Snow', storm: 'Storm', population: 'Population', health: 'Health', fauna: 'Wildlife', agents: 'agents', speciesFound: 'species discovered', extinct: 'Extinct', unlockedAt: 'Unlocked at level', ticksRemaining: 'ticks remaining',
@@ -46,7 +46,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     languageChanged: 'Language updated.',
   },
   es: {
-    language: 'Idioma', objects: 'objetos', noSave: 'No hay planetas guardados en este dispositivo.', menu: 'Menú', guide: 'Guía', walk: 'Modo paseo', gallery: 'Galería',
+    language: 'Idioma', status: 'Estado', closeStatus: 'Cerrar estado', objects: 'objetos', noSave: 'No hay planetas guardados en este dispositivo.', menu: 'Menú', guide: 'Guía', walk: 'Modo paseo', gallery: 'Galería',
     pause: 'Pausar', resume: 'Continuar', telemetry: 'Telemetría', dna: 'ADN del planeta', newPlanet: 'Nuevo',
     categories: 'Categorías', ecosystem: 'Ecosistema', campaign: 'Campaña planetaria',
     optionalEvents: 'Eventos opcionales', weather: 'Clima', intensity: 'Intensidad', effectsPerTick: 'efectos por tick', sunny: 'Despejado', rain: 'Lluvia', snow: 'Nieve', storm: 'Tormenta', population: 'Población', health: 'Salud', fauna: 'Fauna', agents: 'agentes', speciesFound: 'especies descubiertas', extinct: 'Extintas', unlockedAt: 'Disponible en el nivel', ticksRemaining: 'turnos restantes',
@@ -66,7 +66,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     selectLanguage: 'Seleccionar idioma', languageChanged: 'Idioma actualizado.',
   },
   ja: {
-    language: '言語', objects: '個', noSave: 'この端末には保存された惑星がありません。', menu: 'メニュー', guide: 'ガイド', walk: 'ウォークモード', gallery: 'ギャラリー',
+    language: '言語', status: 'ステータス', closeStatus: '閉じる', objects: '個', noSave: 'この端末には保存された惑星がありません。', menu: 'メニュー', guide: 'ガイド', walk: 'ウォークモード', gallery: 'ギャラリー',
     pause: '一時停止', resume: '再開', telemetry: 'テレメトリー', dna: '惑星DNA', newPlanet: '新規',
     categories: 'カテゴリー', ecosystem: '生態系', campaign: '惑星キャンペーン',
     optionalEvents: 'イベント', weather: '天気', intensity: '強度', effectsPerTick: 'ティックごとの効果', sunny: '晴れ', rain: '雨', snow: '雪', storm: '嵐', population: '個体数', health: '健康度', fauna: '動物相', agents: 'エージェント', speciesFound: '発見した種', extinct: '絶滅', unlockedAt: '解放レベル', ticksRemaining: 'ティック残り',

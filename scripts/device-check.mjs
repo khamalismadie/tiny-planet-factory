@@ -85,6 +85,16 @@ await page.waitForTimeout(400);
 const low = await page.evaluate(() => window.__game.metrics());
 const perfText = await page.textContent('#perf');
 
+// Mobile status panel is hidden by default to preserve the planet interaction area,
+// but remains reachable through the topbar disclosure control.
+const statusToggle = page.locator('#status-toggle-btn');
+const statusToggleVisible = await statusToggle.isVisible();
+await statusToggle.click();
+const statusPanelOpens = await page.locator('#stats-panel').evaluate((el) => getComputedStyle(el).display !== 'none');
+const statusExpanded = await statusToggle.getAttribute('aria-expanded');
+await statusToggle.click();
+const statusPanelCloses = await page.locator('#stats-panel').evaluate((el) => getComputedStyle(el).display === 'none');
+
 // QA probe generates an exportable device report without user interaction.
 const qaUrl = `${base}${base.includes('?') ? '&' : '?'}debug=1&qa=1&qaObjects=30&qaSeconds=1&quality=low`;
 const qaPage = await context.newPage();
@@ -118,6 +128,7 @@ const checks = {
     && typeof qaReport?.network?.online === 'boolean'
     && typeof qaReport?.orientation?.type === 'string'
     && typeof qaReport?.runtime?.scriptSrc === 'string',
+  statusPanelToggleWorks: statusToggleVisible && statusPanelOpens && statusExpanded === 'true' && statusPanelCloses,
   qaLayoutEvidence: qaReport?.layout?.centerElement === 'CANVAS'
     && qaReport?.layout?.planetCenterVisible === true
     && qaReport?.layout?.objectiveOverlapsInventory === false

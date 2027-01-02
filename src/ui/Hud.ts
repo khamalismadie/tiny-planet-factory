@@ -69,6 +69,8 @@ export class Hud {
   private readonly weatherRoot = document.getElementById('weather')!;
   private readonly eventsRoot = document.getElementById('events')!;
   private readonly mission = document.getElementById('mission')!;
+  private readonly statsPanel = document.getElementById('stats-panel')!;
+  private readonly statsToggle = document.getElementById('status-toggle-btn') as HTMLButtonElement | null;
   private readonly objectiveStrip = document.getElementById('objective-strip')!;
   private readonly objectInfo = document.getElementById('object-info');
   private readonly nameLabel = document.getElementById('planet-name')!;
@@ -123,6 +125,10 @@ export class Hud {
       if (label) label.textContent = t(key);
     }
     this.setPaused(this.isPaused);
+    if (this.statsToggle) {
+      const open = this.statsPanel.classList.contains('mobile-open');
+      this.statsToggle.textContent = t(open ? 'closeStatus' : 'status');
+    }
     if (this.lastPlanet) this.update(this.lastPlanet, this.lastSelected);
   }
 
@@ -192,6 +198,12 @@ export class Hud {
     const closeTelemetry = (): void => {
       this.telemetryModal.classList.add('hidden');
     };
+    this.statsToggle?.addEventListener('click', () => {
+      const open = !this.statsPanel.classList.contains('mobile-open');
+      this.statsPanel.classList.toggle('mobile-open', open);
+      this.statsToggle?.setAttribute('aria-expanded', String(open));
+      this.statsToggle!.textContent = t(open ? 'closeStatus' : 'status');
+    });
     document.getElementById('menu-btn')!.addEventListener('click', () => this.callbacks.onMenu());
     document.getElementById('dna-btn')!.addEventListener('click', () => this.openDna());
     document.getElementById('dna-close')!.addEventListener('click', closeDna);
@@ -205,6 +217,7 @@ export class Hud {
       if (event.key !== 'Escape') return;
       if (!this.modal.classList.contains('hidden')) closeDna();
       else if (!this.telemetryModal.classList.contains('hidden')) closeTelemetry();
+      else if (this.statsPanel.classList.contains('mobile-open')) this.statsToggle?.click();
     });
     const copy = async (text: string, label: string): Promise<void> => {
       try {

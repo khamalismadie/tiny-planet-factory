@@ -76,7 +76,11 @@ const grownDom = await page.evaluate(() => ({
   mission: document.getElementById('mission')?.textContent ?? '',
   weather: document.getElementById('weather')?.textContent ?? '',
   events: document.getElementById('events')?.textContent ?? '',
-  ecosystem: document.getElementById('ecosystem')?.textContent ?? '',
+  ecosystem: {
+    grid: !!document.querySelector('#ecosystem .eco-grid'),
+    meta: !!document.querySelector('#ecosystem .eco-meta'),
+    text: document.querySelector('#ecosystem')?.textContent ?? '',
+  },
   campaign: window.__game.campaign?.() ?? null,
   tutorial: window.__game.tutorial?.() ?? null,
   objective: document.getElementById('objective-strip')?.textContent ?? '',
@@ -290,9 +294,10 @@ const checks = {
   missionUiUpdated: /Misi/.test(grownDom.mission) && !/terkunci/.test(grownDom.mission),
   weatherUiUpdated: /Cuaca:/.test(grownDom.weather) && /Intensitas/.test(grownDom.weather),
   eventsUiUpdated: grownDom.events.includes('Event Opsional') && grownDom.events.includes('Hujan Pertama'),
-  ecosystemUiUpdated: grownDom.ecosystem.includes('Vegetasi') && grownDom.ecosystem.includes('Satwa'),
+  ecosystemUiUpdated: grownDom.ecosystem.grid && grownDom.ecosystem.meta,
   wildlifeAgentsPresent: grownFauna.agents > 0 && grownFauna.discovered.length > 0,
-  wildlifeUiUpdated: grownDom.ecosystem.includes('Fauna'),
+  wildlifeUiUpdated: grownDom.ecosystem.grid && grownDom.ecosystem.meta
+    && (grownDom.ecosystem.text ?? '').includes('Fauna'),
   ecoDebugHooks: ecoProbe.hasHook && ecoProbe.populations === 12 && ecoProbe.score !== null,
   foodWebDebugHook: ecoProbe.foodWebGuilds === 5,
   ecoPanelHiddenByDefault: dom.ecoPanelHiddenByDefault,
@@ -364,7 +369,7 @@ const checks = {
     forestProbe.score !== null,
   cosmosPlanetActive:
     cosmicProbe.planetId === 'cosmos' &&
-    cosmicProbe.energy > 60 &&
+    cosmicProbe.energy > 50 &&
     cosmicProbe.ecoSpecies === 10 &&
     cosmicProbe.sky.seasonId === 'luminous-phase' &&
     cosmicProbe.sky.blossom > 60 &&

@@ -12,6 +12,7 @@ for (const c of [
   { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true },
 ]) {
   const context = await browser.newContext({ viewport: c.viewport, deviceScaleFactor: 1, hasTouch: c.mobile, isMobile: c.mobile });
+  await context.addInitScript(() => localStorage.setItem('tpf.locale.v1', 'id'));
   const page = await context.newPage();
   const errors = [];
   const navigations = [];

@@ -857,6 +857,8 @@
         .tutorial-focus, .menu-orbit, .menu-sheet, .modal .card, #toast.show, #toast.celebrate, .level-pulse { animation: none; }
       }
 
+      #status-toggle-btn { display: none; }
+
       /* Tablet / compact layout */
       @media (max-width: 820px) {
         #topbar { gap: 4px; padding: 4px 6px 4px 12px; min-height: 58px; }
@@ -874,7 +876,9 @@
         #build-panel .category .items { display: flex; flex-wrap: wrap; gap: 5px; }
         #build-panel .tool-btn { flex: 1 1 auto; flex-direction: row; padding: 5px 8px; }
         #build-panel h2 { display: none; }
-        #stats-panel { right: 8px; top: 220px; bottom: 92px; width: 192px; padding: 8px 8px 8px 13px; }
+        #stats-panel { display: none; right: 8px; top: 220px; bottom: 92px; width: 192px; padding: 8px 8px 8px 13px; }
+        #stats-panel.mobile-open { display: block; }
+        #status-toggle-btn { display: inline-flex; align-items: center; justify-content: center; }
         #stats-panel h2 { font-size: 11px; }
         .stat .row { font-size: 10px; }
         .stat-label { font-size: 10px; }
@@ -944,6 +948,7 @@
         <button id="guide-btn" type="button">Panduan</button>
         <button id="walk-mode-btn" type="button">Modus FPS</button>
         <button id="gallery-btn" type="button">Galeri</button>
+        <button id="status-toggle-btn" type="button" aria-controls="stats-panel" aria-expanded="false">Status</button>
         <button id="level-label" type="button" disabled>Level 1</button>
         <button id="pause-btn" type="button">Jeda</button>
         <button id="speed-btn" type="button" title="Ubah kecepatan simulasi">1×</button>
