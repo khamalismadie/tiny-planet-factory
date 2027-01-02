@@ -125,6 +125,10 @@ export class Hud {
       if (label) label.textContent = t(key);
     }
     this.setPaused(this.isPaused);
+    if (this.statsToggle) {
+      const open = this.statsPanel.classList.contains('mobile-open');
+      this.statsToggle.textContent = t(open ? 'closeStatus' : 'status');
+    }
     if (this.lastPlanet) this.update(this.lastPlanet, this.lastSelected);
   }
 
@@ -198,7 +202,7 @@ export class Hud {
       const open = !this.statsPanel.classList.contains('mobile-open');
       this.statsPanel.classList.toggle('mobile-open', open);
       this.statsToggle?.setAttribute('aria-expanded', String(open));
-      this.statsToggle!.textContent = open ? 'Tutup status' : 'Status';
+      this.statsToggle!.textContent = t(open ? 'closeStatus' : 'status');
     });
     document.getElementById('menu-btn')!.addEventListener('click', () => this.callbacks.onMenu());
     document.getElementById('dna-btn')!.addEventListener('click', () => this.openDna());
