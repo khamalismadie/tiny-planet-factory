@@ -49,6 +49,10 @@ export class AtmosphereHalo {
     view.root.addChild(this.mesh);
   }
 
+  setEnabled(enabled: boolean): void {
+    this.mesh.visible = enabled;
+  }
+
   sync(eq?: EquilibriumState): void {
     if (!eq) {
       this.targetColor = COLOR_HEALTHY;
