@@ -60,6 +60,7 @@ export class PlacementFx {
       wildlife: new Material3D({ baseColor: CATEGORY_COLORS.wildlife, roughness: 0.5, flatShading: true }),
     };
     this.batch = new BatchedMesh3D({ size: CAPACITY + 1 });
+    this.batch.visible = false;
     for (let slot = 0; slot <= CAPACITY; slot++) {
       this.batch.setGeometryAt(slot, geometry);
       this.batch.setMaterialAt(slot, this.materials.vegetation);
@@ -90,6 +91,7 @@ export class PlacementFx {
     const y = dir[1] / length;
     const z = dir[2] / length;
     this.hoverActive = true;
+    this.batch.visible = true;
     this.hoverNormal = [x, y, z];
     this.hoverContact = terrainRadius(x, y, z, seed, terrain) + 0.015;
     this.batch.setMaterialAt(HOVER_SLOT, this.materials[OBJECT_DEFS[type].category]);
@@ -104,6 +106,7 @@ export class PlacementFx {
     const slot = this.cursor;
     const pulse = this.pulses[slot];
     pulse.active = true;
+    this.batch.visible = true;
     pulse.age = 0;
     pulse.normal = [x, y, z];
     pulse.contact = terrainRadius(x, y, z, seed, terrain) + 0.014;
@@ -122,6 +125,7 @@ export class PlacementFx {
     this.hoverActive = false;
     this.batch.setVisibleAt(HOVER_SLOT, false);
     this.cursor = 0;
+    this.batch.visible = false;
   }
 
   snapshot(): Array<{ active: boolean; age: number; progress: number }> {
@@ -148,6 +152,14 @@ export class PlacementFx {
       this.hoverTime += deltaSeconds;
       this.writeHover();
     }
+    let hasActivePulse = false;
+    for (let slot = 0; slot < CAPACITY; slot++) {
+      if (this.pulses[slot].active) {
+        hasActivePulse = true;
+        break;
+      }
+    }
+    this.batch.visible = this.hoverActive || hasActivePulse;
   }
 
   private writeHover(): void {
